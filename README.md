@@ -1,4 +1,4 @@
-# Gym Tracker Pro
+# Hopset
 
 Trainings-Tracker für Leute, die in **mehreren Studios** trainieren (z. B. mit Urban Sports Club).
 Jedes Gerät gehört zu einem Gym, Geräte sind Herstellermodellen zugeordnet – so werden Werte am

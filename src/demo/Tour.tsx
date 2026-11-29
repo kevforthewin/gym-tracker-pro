@@ -49,9 +49,16 @@ export function Tour({ onDone }: { onDone: () => void }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-[2rem] bg-slate-900">
-          <s.icon size={44} strokeWidth={1.6} />
-        </div>
+        {i === 0 ? (
+          <>
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="mb-3 h-24 w-24 rounded-[1.6rem] ring-1 ring-white/10" />
+            <p className="mb-6 text-sm font-semibold uppercase tracking-widest text-slate-400">Willkommen bei Hopset</p>
+          </>
+        ) : (
+          <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-[2rem] bg-slate-900">
+            <s.icon size={44} strokeWidth={1.6} />
+          </div>
+        )}
         <h1 className="text-3xl font-bold tracking-tight">{s.title}</h1>
         <p className="mt-4 max-w-sm text-base leading-relaxed text-slate-400">{s.text}</p>
       </div>

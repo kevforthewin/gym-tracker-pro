@@ -12,10 +12,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Gym Tracker Pro',
-        short_name: 'GymPro',
+        name: 'Hopset',
+        short_name: 'Hopset',
         description: 'Training pro Gym und Gerät – für alle, die in mehreren Studios trainieren',
         lang: 'de',
         theme_color: '#000000',

@@ -33,7 +33,7 @@ export function ProfilePage() {
     const blob = new Blob([JSON.stringify({ format: 'gym-tracker-pro', version: 1, exportedAt: Date.now(), tables })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `gym-tracker-pro-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `hopset-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
 
