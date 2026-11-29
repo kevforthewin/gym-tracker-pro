@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta } from '../../local/db';
-import { importLegacy } from '../../import/applyImport';
+import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, signInWithEmail, signOut, useSyncStore, verifyEmailCode } from '../../sync/useSync';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
@@ -20,8 +20,7 @@ export function ProfilePage() {
 
   const onImport = async (f: File) => {
     try {
-      const r = await importLegacy(JSON.parse(await f.text()));
-      setMsg(`✓ ${r.sessions} Trainings mit ${r.sets} Sätzen übernommen (${r.mapped} Übungen dem Katalog zugeordnet, ${r.custom} eigene).`);
+      setMsg(await importBackupFile(JSON.parse(await f.text())));
     } catch (e) {
       setMsg(`Fehler: ${(e as Error).message}`);
     }
@@ -30,6 +29,7 @@ export function ProfilePage() {
   const exportJson = async () => {
     const tables: Record<string, unknown[]> = {};
     for (const t of [...SHARED_TABLES, ...PRIVATE_TABLES]) tables[t] = await db.table(t).toArray();
+    tables.meta = await db.meta.toArray();
     const blob = new Blob([JSON.stringify({ format: 'gym-tracker-pro', version: 1, exportedAt: Date.now(), tables })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -56,7 +56,7 @@ export function ProfilePage() {
         <Card className="space-y-2">
           <h2 className="font-semibold">Daten</h2>
           <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
-            Backup der bisherigen App importieren
+            Sicherung einlesen
           </Button>
           <input
             ref={file}
@@ -64,8 +64,12 @@ export function ProfilePage() {
             accept="application/json,.json"
             className="hidden"
             data-testid="legacy-input"
-            onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])}
+            onChange={(e) => {
+              if (e.target.files?.[0]) onImport(e.target.files[0]);
+              e.target.value = '';
+            }}
           />
+          <p className="text-xs text-slate-500">Hopset-Sicherung (hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.</p>
           {msg && <p className="text-sm text-slate-300">{msg}</p>}
           <Button variant="secondary" className="w-full" onClick={exportJson}>
             Alle Daten exportieren (JSON)

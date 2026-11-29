@@ -1,5 +1,5 @@
-import { all, save } from '../local/db';
-import type { SyncTable } from '../model/types';
+import { all, db, save } from '../local/db';
+import { PRIVATE_TABLES, SHARED_TABLES, type SyncTable } from '../model/types';
 import { isLegacyBackup, planImport } from './legacyBackup';
 
 /** Backup der alten App einlesen und als eigene Daten speichern (werden beim nächsten Sync hochgeladen). */
@@ -28,4 +28,54 @@ export async function importLegacy(json: unknown) {
     }
   }
   return { ...plan.stats, rows: n, sessions: plan.rows.sessions.length, sets: plan.rows.sets.length };
+}
+
+/** Eigene Sicherung (Profil → „Alle Daten exportieren“) */
+export function isOwnBackup(x: unknown): x is { format: string; tables: Record<string, Record<string, unknown>[]> } {
+  const b = x as { format?: string; tables?: unknown };
+  return !!b && b.format === 'gym-tracker-pro' && typeof b.tables === 'object' && b.tables !== null;
+}
+
+/**
+ * Eigene Sicherung wiederherstellen. Vorhandene Einträge bleiben, wenn sie gleich alt oder neuer sind –
+ * so kann man dieselbe Datei auch mehrfach einlesen, ohne etwas doppelt anzulegen.
+ */
+export async function restoreOwnBackup(json: unknown) {
+  if (!isOwnBackup(json)) throw new Error('Keine Hopset-Sicherung.');
+  const order: SyncTable[] = [...SHARED_TABLES, ...PRIVATE_TABLES];
+  let restored = 0;
+  let sessions = 0;
+  for (const table of order) {
+    const rows = json.tables[table];
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      const id = row.id as string | undefined;
+      if (!id) continue;
+      const existing = (await db.table(table).get(id)) as { updatedAt?: number } | undefined;
+      if (existing && (existing.updatedAt ?? 0) >= ((row.updatedAt as number) ?? 0)) continue;
+      if (!existing && row.deletedAt) continue;
+      await save(table, row as never);
+      restored++;
+      if (table === 'sessions') sessions++;
+    }
+  }
+  // Einstellungen (Wochenziel, aktiver Plan, angeheftete Charts …)
+  const meta = json.tables.meta;
+  if (Array.isArray(meta)) for (const m of meta) if (typeof m.key === 'string') await db.meta.put(m as never);
+  return { restored, sessions };
+}
+
+/** Eine Datei einlesen: Hopset-Sicherung oder Backup der bisherigen App */
+export async function importBackupFile(json: unknown): Promise<string> {
+  if (isOwnBackup(json)) {
+    const r = await restoreOwnBackup(json);
+    return r.restored
+      ? `✓ Sicherung wiederhergestellt: ${r.restored} Einträge (${r.sessions} Trainings).`
+      : '✓ Sicherung geprüft – alles war schon auf dem neuesten Stand.';
+  }
+  if (isLegacyBackup(json)) {
+    const r = await importLegacy(json);
+    return `✓ ${r.sessions} Trainings mit ${r.sets} Sätzen übernommen (${r.mapped} Übungen dem Katalog zugeordnet, ${r.custom} eigene).`;
+  }
+  throw new Error('Diese Datei kenne ich nicht. Möglich sind eine Hopset-Sicherung (hopset-….json) oder das Backup der bisherigen App.');
 }
