@@ -150,12 +150,12 @@ export type Gear =
   | { k: 'barbell' }
   | { k: 'barBack' }
   | { k: 'dumbbell' }
-  | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean }
+  | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean; tower?: boolean }
   | { k: 'kneePad' }
   | { k: 'anklePad' }
   | { k: 'shinPadBack' }
   | { k: 'thighPad' }
-  | { k: 'footPlate' }
+  | { k: 'footPlate'; dir?: [number, number] }
   | { k: 'pullupBar' }
   | { k: 'dipBars' }
   | { k: 'step' }
@@ -165,7 +165,8 @@ export type Gear =
   | { k: 'chestPad' }
   | { k: 'beltWeight' }
   | { k: 'lever' }
-  | { k: 'barHip' };
+  | { k: 'barHip' }
+  | { k: 'shoulderBench' };
 
 export interface Movement {
   id: string;

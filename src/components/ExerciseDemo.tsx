@@ -93,6 +93,16 @@ function GearBack({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
       const n = downNormal(j0.shoulder, j0.elbow);
       return bar(add(a, scale(n, 7)), add(j0.elbow, scale(n, 7)), 8, PAD);
     }
+    case 'shoulderBench': {
+      // Bankkante unter den Schulterblättern
+      const c = add(j0.shoulder, scale(downNormal(j0.pelvis, j0.neck), 12));
+      return (
+        <g>
+          <rect x={c[0] - 26} y={c[1]} width={30} height={9} rx={3} fill={EQUIP} />
+          <rect x={c[0] - 22} y={c[1] + 9} width={22} height={Math.max(0, 190 - c[1] - 9)} fill={EQUIP} />
+        </g>
+      );
+    }
     case 'dipBars':
       return (
         <g>
@@ -142,9 +152,12 @@ function GearFront({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
           <rect x={j.hand[0] + 8} y={j.hand[1] - 6} width={5} height={12} rx={2} fill={METAL} />
         </g>
       );
-    case 'cable':
+    case 'cable': {
+      // Säule des Kabelzugs (nicht beim Latzug – da hängt die Rolle über dem Kopf)
+      const awayFromBody = g.from[0] > j.hand[0] ? 3 : -3;
       return (
         <g>
+          {g.tower !== false && <rect x={g.from[0] + awayFromBody - 3} y={Math.min(g.from[1], 20) - 6} width={6} height={190 - Math.min(g.from[1], 20) + 6} rx={2} fill="#2c2c2e" />}
           <circle cx={g.from[0]} cy={g.from[1]} r={4.5} fill={EQUIP} />
           <line x1={g.from[0]} y1={g.from[1]} x2={j.hand[0]} y2={j.hand[1]} stroke={METAL} strokeWidth={1.4} />
           {g.bar && <rect x={j.hand[0] - 12} y={j.hand[1] - 2} width={24} height={4} rx={2} fill={METAL} />}
@@ -153,6 +166,7 @@ function GearFront({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
           )}
         </g>
       );
+    }
     case 'kneePad':
       return <rect x={j0.knee[0] - 12} y={j0.knee[1] - 17} width={24} height={8} rx={4} fill={PAD} />;
     case 'anklePad': {
@@ -174,7 +188,8 @@ function GearFront({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
       return bar(a, b, 7, PAD);
     }
     case 'footPlate': {
-      const u = unit(j0.pelvis, j0.ankle);
+      // Platte steht senkrecht zur Schlittenbahn
+      const u = g.dir ? unit([0, 0], g.dir) : unit(j0.pelvis, j0.ankle);
       const n: P = [-u[1], u[0]];
       const c = add(j.ankle, scale(u, 7));
       return bar(add(c, scale(n, 16)), add(c, scale(n, -16)), 6, EQUIP);
@@ -197,7 +212,7 @@ function GearFront({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
       return null;
   }
 }
-const BACK_KINDS = new Set<Gear['k']>(['seat', 'backrest', 'bench', 'backPad', 'chestPad', 'hipPad', 'step', 'armPad', 'dipBars']);
+const BACK_KINDS = new Set<Gear['k']>(['seat', 'backrest', 'bench', 'backPad', 'chestPad', 'hipPad', 'step', 'armPad', 'dipBars', 'shoulderBench']);
 
 /** Ausschnitt so wählen, dass die Figur über die ganze Bewegung groß im Bild ist */
 function viewBoxFor(m: Movement): string {
