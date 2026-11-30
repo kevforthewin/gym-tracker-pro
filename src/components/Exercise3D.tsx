@@ -143,7 +143,7 @@ function buildGear(scene: THREE.Scene, m: Move3D, b: Body3D): GearState {
   };
 }
 
-export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; /** fester Zeitpunkt (Screenshots) */ progress?: number; azimuth?: number }) {
+export default function Exercise3D({ move, progress, azimuth, distance }: { move: Move3D; /** fester Zeitpunkt (Screenshots) */ progress?: number; azimuth?: number; distance?: number }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
@@ -161,7 +161,7 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, w / h, 0.05, 30);
-    const dist = 3.3;
+    const dist = distance ?? 3.3;
     const az = azimuth ?? move.azimuth ?? 35;
     camera.position.set(Math.sin(THREE.MathUtils.degToRad(az)) * dist, move.focusY + 0.35, Math.cos(THREE.MathUtils.degToRad(az)) * dist);
 
@@ -176,6 +176,9 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
     key.shadow.camera.top = 3;
     key.shadow.camera.bottom = -1;
     key.shadow.radius = 4;
+    // gegen Schatten-Akne auf der eigenen Haut
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.025;
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fb7ff, 1.4);
     rim.position.set(-3, 2.5, -3);
@@ -251,7 +254,7 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
-  }, [move, progress, azimuth]);
+  }, [move, progress, azimuth, distance]);
 
   return <div ref={host} className="h-80 w-full touch-none" aria-label={`3D-Animation: ${move.title} – zum Drehen wischen`} role="img" />;
 }

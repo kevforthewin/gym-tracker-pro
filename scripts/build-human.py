@@ -221,6 +221,9 @@ def main(folder):
         nbr[b] += [a, c]
         nbr[c] += [a, b]
     nbr = [np.unique(n) for n in nbr]
+    # Einzelne Ausreißer entfernen: Mehrheit der Nachbarn (mehrfach)
+    for _ in range(4):
+        R = np.array([np.bincount(np.append(R[n], R[i]), minlength=len(REGIONS)).argmax() for i, n in enumerate(nbr)])
     M = np.zeros((len(P), len(REGIONS)))
     M[np.arange(len(P)), R] = 1
     for _ in range(3):
@@ -229,6 +232,56 @@ def main(folder):
     strength = M[np.arange(len(P)), best]
     strength = np.clip((strength - 0.15) / 0.55, 0, 1)
     best[strength == 0] = 0
+
+    # ---------- Muskelgrenzen (Trennfugen) ----------
+    # nur Grenzen zwischen zwei Muskeln (Anteil der Nachbarn mit anderem Muskel)
+    edge = np.array([((R[n] != R[i]) & (R[n] > 0)).mean() * 2 if R[i] else 0.0 for i, n in enumerate(nbr)])
+    # Bauch: Mittellinie (Linea alba) und Querzüge des Sixpacks
+    absm = R == rid['abs']
+    rect = absm & (ax < 0.78)
+    edge[rect] = np.maximum(edge[rect], np.clip(1 - ax[rect] / 0.06, 0, 1) * 0.8)
+    for level in (2.05, 2.85, 3.45):
+        edge[rect] = np.maximum(edge[rect], np.clip(1 - np.abs(y[rect] - level) / 0.1, 0, 1))
+    edge = np.clip(edge, 0, 1)
+
+    # ---------- Faserrichtung ----------
+    # Pro Vertex ein Winkel (als cos/sin, damit nichts springt); der Shader zeichnet Linien bei festen Winkeln.
+    # Gliedmaßen: Winkel um die Segmentachse → Linien laufen entlang des Muskels.
+    # Flächige Muskeln: Abstand senkrecht zur Faserrichtung (25 rad pro Meter ≈ 5 mm Linienabstand).
+    reg_f = np.where(best > 0, best, R)
+    ang = np.zeros(len(P))
+    has = np.zeros(len(P), dtype=bool)
+    def limb(mask, a_name, b_name):
+        for S in 'RL':
+            m = mask & ((x < 0) if S == 'R' else (x >= 0))
+            a, b2 = J[a_name.format(S=S)], J[b_name.format(S=S)]
+            d = (b2 - a) / np.linalg.norm(b2 - a)
+            ref = np.cross(d, [0, 0, 1.0]); ref /= np.linalg.norm(ref)
+            ref2 = np.cross(d, ref)
+            q = Q[m] - a
+            ang[m] = np.arctan2(q @ ref2, q @ ref)
+            has[m] = True
+    def plane(mask, fx, fy):
+        for sgn in (-1, 1):
+            m = mask & (np.sign(x) == sgn) if sgn == 1 else mask & (x < 0)
+            f = np.array([sgn * fx, fy, 0.0]); f /= np.linalg.norm(f)
+            perp = np.array([f[1], -f[0], 0.0])
+            ang[m] = (P[m] @ perp) * 25
+            has[m] = True
+    rg = lambda *names: np.isin(reg_f, [rid[n] for n in names])
+    limb(rg('frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps'), 'upperarm01.{S}____head', 'lowerarm01.{S}____head')
+    limb(rg('forearm'), 'lowerarm01.{S}____head', 'wrist.{S}____head')
+    limb(rg('quads', 'hamstrings', 'adductors', 'abductors'), 'upperleg01.{S}____head', 'lowerleg01.{S}____head')
+    limb(rg('calves'), 'lowerleg01.{S}____head', 'foot.{S}____head')
+    plane(rg('chest'), 1, 0.3)
+    plane(rg('traps'), 1, -0.55)
+    plane(rg('lats'), 0.7, 1)
+    plane(rg('lowerBack'), 0, 1)
+    plane(rg('abs') & (ax < 0.78), 0, 1)
+    plane(rg('abs') & (ax >= 0.78), -0.7, -1)
+    plane(rg('glutes'), 1, -0.8)
+    fib = np.zeros((len(P), 2))
+    fib[has, 0], fib[has, 1] = np.cos(ang[has]), np.sin(ang[has])
 
     # Gelenke (Meter) + Ende jedes Segments + Griffpunkt und Augen
     joints = []
@@ -254,7 +307,9 @@ def main(folder):
     reg = best.astype('u1')
     stg = np.round(strength * 255).astype('u1')
     with open(os.path.join(out_dir, 'human.bin'), 'wb') as fh:
-        for arr in (pos, ind, si, sw, reg, stg):
+        edg = np.round(edge * 255).astype('u1')
+        fbq = np.round(fib * 32767).astype('<i2')
+        for arr in (pos, ind, si, sw, reg, stg, edg, fbq):
             fh.write(arr.tobytes())
             fh.write(b'\0' * ((-arr.nbytes) % 4))
     meta = {

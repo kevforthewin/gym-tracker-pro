@@ -11,7 +11,7 @@ export default function Dev3D() {
   return (
     <div style={{ width: 360, height: 320, background: '#0b0b0c' }}>
       <Suspense fallback={null}>
-        <Exercise3D move={move} progress={Number(p.get('k') ?? 0)} azimuth={Number(p.get('az') ?? 35)} />
+        <Exercise3D move={move} progress={Number(p.get('k') ?? 0)} azimuth={Number(p.get('az') ?? 35)} distance={p.get('d') ? Number(p.get('d')) : undefined} />
       </Suspense>
     </div>
   );

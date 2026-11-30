@@ -83,7 +83,63 @@ function sections(buf: ArrayBuffer) {
     skinWeight: take((o, l) => new Uint8Array(buf, o, l), n * 4, n * 4),
     region: take((o, l) => new Uint8Array(buf, o, l), n, n),
     strength: take((o, l) => new Uint8Array(buf, o, l), n, n),
+    edge: take((o, l) => new Uint8Array(buf, o, l), n, n),
+    fiber: take((o, l) => new Int16Array(buf, o, l), n * 4, n * 2),
   };
+}
+
+/**
+ * Haut-Material mit Muskelzeichnung wie in der 2D-Figur:
+ *  - Faserstränge: feine Linien in Faserrichtung (Winkel pro Vertex als cos/sin, 50 Linien pro Umdrehung)
+ *  - Trennfugen zwischen den Muskeln (und Sixpack-Linien) als dunkle Rillen
+ * Bei kleiner Darstellung blenden die Linien aus, damit nichts flimmert.
+ */
+function muscleMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.03 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute float muscle;
+attribute float edge;
+attribute vec2 fiber;
+attribute float role;
+varying float vRole;
+varying float vMuscle;
+varying float vEdge;
+varying vec2 vFiber;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vMuscle = muscle; vEdge = edge; vFiber = fiber; vRole = role;`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying float vMuscle;
+varying float vEdge;
+varying vec2 vFiber;
+varying float vRole;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  float a = atan(vFiber.y, vFiber.x) / 6.2831853 * 50.0;
+  float w = fwidth(a);
+  float fade = 1.0 - smoothstep(0.25, 0.55, w);
+  float d = abs(fract(a) - 0.5) * 2.0;           // 0 = Linie, 1 = zwischen den Linien
+  float line = 1.0 - smoothstep(0.0, 0.32 + w, d);
+  float fib = line * fade * vMuscle * step(0.2, length(vFiber));
+  diffuseColor.rgb *= 1.0 - mix(0.07, 0.24, vRole) * fib;
+  diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.25, 0.9, vEdge);
+}`,
+      );
+  };
+  return mat;
 }
 
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -98,6 +154,12 @@ export async function loadHuman(buffer?: ArrayBuffer): Promise<Body3D> {
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(s.skinIndex), 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from(s.skinWeight, (w) => w / 255), 4));
   g.computeVertexNormals();
+  g.setAttribute('muscle', new THREE.BufferAttribute(new Float32Array(Array.from(s.strength, (v) => v / 255)), 1));
+  g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(Array.from(s.edge, (v) => v / 255)), 1));
+  // 0 = inaktiv, 0,6 = hilft mit, 1 = Zielmuskel (steuert, wie deutlich die Fasern gezeichnet werden)
+  const roles = new Float32Array(M.vertices);
+  g.setAttribute('role', new THREE.BufferAttribute(roles, 1));
+  g.setAttribute('fiber', new THREE.BufferAttribute(new Float32Array(Array.from(s.fiber, (v) => v / 32767)), 2));
   const colors = new Float32Array(M.vertices * 3);
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
@@ -127,7 +189,7 @@ export async function loadHuman(buffer?: ArrayBuffer): Promise<Body3D> {
   // Hand folgt dem Unterarm ohne eigene Verdrehung
   for (const S of ['R', 'L'] as const) rest[`wrist${S}`] = rest[`elbow${S}`]!.clone();
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.03 });
+  const mat = muscleMaterial();
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -162,13 +224,20 @@ export async function loadHuman(buffer?: ArrayBuffer): Promise<Body3D> {
       const name = M.regions[s.region[i]] as Highlight;
       const k = s.strength[i] / 255;
       c.copy(COLORS.skin);
-      if (primary.includes(name)) c.lerp(COLORS.primary, k);
-      else if (secondary.includes(name)) c.lerp(COLORS.secondary, k * 0.9);
+      roles[i] = 0;
+      if (primary.includes(name)) {
+        c.lerp(COLORS.primary, k);
+        roles[i] = 1;
+      } else if (secondary.includes(name)) {
+        c.lerp(COLORS.secondary, k * 0.9);
+        roles[i] = 0.6;
+      }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
     }
     g.attributes.color.needsUpdate = true;
+    g.attributes.role.needsUpdate = true;
   };
   setRoles([], []);
 
