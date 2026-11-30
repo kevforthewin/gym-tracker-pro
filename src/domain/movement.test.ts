@@ -40,4 +40,20 @@ describe('Animationen', () => {
     const without = strength.filter((e) => movementViewsFor(e).length === 0).map((e) => e.id);
     expect(without.sort()).toEqual(['glute-machine', 'lunges', 'rotary-torso'].sort());
   });
+  it('Hände bleiben an festen Griffen (Klimmzug, Dips, Beinheben) an derselben Stelle', () => {
+    for (const id of ['pullup', 'dips', 'leg-raise']) {
+      const m = ALL_MOVEMENTS.find((x) => x.id === id)!;
+      if (isFront(m)) throw new Error('erwartet Seitenansicht');
+      const a = joints(lerpPose(m.start, m.end, 0)).hand;
+      const b = joints(lerpPose(m.start, m.end, 1)).hand;
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1]), id).toBeLessThan(1.5);
+    }
+  });
+  it('Kreuzheben: Start mit Hüfte über den Knien, Stange über dem Mittelfuß', () => {
+    const m = ALL_MOVEMENTS.find((x) => x.id === 'deadlift')!;
+    if (isFront(m)) throw new Error('erwartet Seitenansicht');
+    const j = joints(m.start);
+    expect(j.pelvis[1]).toBeLessThan(j.knee[1]);
+    expect(Math.abs(j.hand[0] - j.ankle[0])).toBeLessThan(14);
+  });
 });
