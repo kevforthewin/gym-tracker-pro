@@ -106,7 +106,7 @@ const SLIDES = [
     visual: GymsVisual,
     kicker: 'Mehrere Studios',
     title: 'Deine Gewichte. In jedem Gym.',
-    text: 'Hopset merkt sich jedes Gerät, das du benutzt. Egal ob du heute in Ehrenfeld oder in der Südstadt trainierst: Du siehst sofort, was du dort zuletzt geschafft hast.',
+    text: 'HopTrack merkt sich jedes Gerät, das du benutzt. Egal ob du heute in Ehrenfeld oder in der Südstadt trainierst: Du siehst sofort, was du dort zuletzt geschafft hast.',
   },
   {
     visual: SetVisual,
@@ -159,7 +159,7 @@ export function Tour({ onDone }: { onDone: () => void }) {
       </div>
       <div className="relative mt-4 flex items-center justify-between">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7 rounded-lg" /> Hopset
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7 rounded-lg" /> HopTrack
         </span>
         <button type="button" className="text-sm text-slate-500" onClick={() => finish(false)}>
           Überspringen

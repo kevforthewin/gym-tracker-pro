@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { all, db, save } from '../local/db';
 import { importBackupFile } from './applyImport';
 
-describe('Hopset-Sicherung wiederherstellen', () => {
+describe('HopTrack-Sicherung wiederherstellen', () => {
   beforeEach(async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
   });

@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Hopset',
-        short_name: 'Hopset',
+        name: 'HopTrack',
+        short_name: 'HopTrack',
         description: 'Training pro Gym und Gerät – für alle, die in mehreren Studios trainieren',
         lang: 'de',
         theme_color: '#000000',

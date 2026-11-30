@@ -41,7 +41,7 @@ export function isOwnBackup(x: unknown): x is { format: string; tables: Record<s
  * so kann man dieselbe Datei auch mehrfach einlesen, ohne etwas doppelt anzulegen.
  */
 export async function restoreOwnBackup(json: unknown) {
-  if (!isOwnBackup(json)) throw new Error('Keine Hopset-Sicherung.');
+  if (!isOwnBackup(json)) throw new Error('Keine HopTrack-Sicherung.');
   const order: SyncTable[] = [...SHARED_TABLES, ...PRIVATE_TABLES];
   let restored = 0;
   let sessions = 0;
@@ -65,7 +65,7 @@ export async function restoreOwnBackup(json: unknown) {
   return { restored, sessions };
 }
 
-/** Eine Datei einlesen: Hopset-Sicherung oder Backup der bisherigen App */
+/** Eine Datei einlesen: HopTrack-Sicherung oder Backup der bisherigen App */
 export async function importBackupFile(json: unknown): Promise<string> {
   if (isOwnBackup(json)) {
     const r = await restoreOwnBackup(json);
@@ -77,5 +77,5 @@ export async function importBackupFile(json: unknown): Promise<string> {
     const r = await importLegacy(json);
     return `✓ ${r.sessions} Trainings mit ${r.sets} Sätzen übernommen (${r.mapped} Übungen dem Katalog zugeordnet, ${r.custom} eigene).`;
   }
-  throw new Error('Diese Datei kenne ich nicht. Möglich sind eine Hopset-Sicherung (hopset-….json) oder das Backup der bisherigen App.');
+  throw new Error('Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.');
 }

@@ -33,7 +33,7 @@ export function ProfilePage() {
     const blob = new Blob([JSON.stringify({ format: 'gym-tracker-pro', version: 1, exportedAt: Date.now(), tables })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `hopset-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `hoptrack-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
 
@@ -69,7 +69,7 @@ export function ProfilePage() {
               e.target.value = '';
             }}
           />
-          <p className="text-xs text-slate-500">Hopset-Sicherung (hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.</p>
+          <p className="text-xs text-slate-500">HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.</p>
           {msg && <p className="text-sm text-slate-300">{msg}</p>}
           <Button variant="secondary" className="w-full" onClick={exportJson}>
             Alle Daten exportieren (JSON)
