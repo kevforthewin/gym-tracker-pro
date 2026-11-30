@@ -1,17 +1,19 @@
 /** Nur in der Entwicklung: 3D-Figur mit festem Zeitpunkt und Blickwinkel (für Screenshots) */
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MOVES_3D } from '../three/moves3d';
+import { setLook } from '../three/human3d';
 
 const Exercise3D = lazy(() => import('../components/Exercise3D'));
 
 export default function Dev3D() {
   const [p] = useSearchParams();
-  const move = MOVES_3D.find((m) => m.id === p.get('id')) ?? MOVES_3D[0];
+  setLook(p.get('look') ?? 'mitte1');
+  (globalThis as { HT_NOSKIN?: boolean }).HT_NOSKIN = p.get('noskin') === '1';
+  const az = p.get('az');
   return (
     <div style={{ width: 360, height: 320, background: '#0b0b0c' }}>
       <Suspense fallback={null}>
-        <Exercise3D move={move} progress={Number(p.get('k') ?? 0)} azimuth={Number(p.get('az') ?? 35)} distance={p.get('d') ? Number(p.get('d')) : undefined} />
+        <Exercise3D ids={[p.get('id') ?? 'squat']} progress={Number(p.get('k') ?? 0)} azimuth={az === null || az === 'auto' ? undefined : Number(az)} distance={p.get('d') ? Number(p.get('d')) : undefined} />
       </Suspense>
     </div>
   );

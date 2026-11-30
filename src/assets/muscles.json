@@ -1,0 +1,303 @@
+{
+ "source": "BodyParts3D, (c) The Database Center for Life Science, CC BY-SA 2.1 Japan / CC BY 4.0 \u2013 adapted (simplified, fitted to MakeHuman, mirrored)",
+ "vertices": 27052,
+ "triangles": 50730,
+ "skinVertices": 13380,
+ "parts": [
+  {
+   "fma": "FMA34690",
+   "name": "pectoralis major (clavicular)",
+   "region": "chest"
+  },
+  {
+   "fma": "FMA79979",
+   "name": "pectoralis major (sternocostal)",
+   "region": "chest"
+  },
+  {
+   "fma": "FMA45874",
+   "name": "pectoralis major (abdominal)",
+   "region": "chest"
+  },
+  {
+   "fma": "FMA34680",
+   "name": "deltoid (anterior)",
+   "region": "frontDelt"
+  },
+  {
+   "fma": "FMA34682",
+   "name": "deltoid (lateral)",
+   "region": "sideDelt"
+  },
+  {
+   "fma": "FMA34684",
+   "name": "deltoid (posterior)",
+   "region": "rearDelt"
+  },
+  {
+   "fma": "FMA33586",
+   "name": "trapezius (descending)",
+   "region": "traps"
+  },
+  {
+   "fma": "FMA33584",
+   "name": "trapezius (transverse)",
+   "region": "traps"
+  },
+  {
+   "fma": "FMA33581",
+   "name": "trapezius (ascending)",
+   "region": "traps"
+  },
+  {
+   "fma": "FMA13381",
+   "name": "rhomboid major",
+   "region": "traps"
+  },
+  {
+   "fma": "FMA13358",
+   "name": "latissimus dorsi",
+   "region": "lats"
+  },
+  {
+   "fma": "FMA32551",
+   "name": "teres major",
+   "region": "lats"
+  },
+  {
+   "fma": "FMA32547",
+   "name": "infraspinatus",
+   "region": "rearDelt"
+  },
+  {
+   "fma": "FMA13377",
+   "name": "rectus abdominis",
+   "region": "abs"
+  },
+  {
+   "fma": "FMA13336",
+   "name": "external oblique",
+   "region": "abs"
+  },
+  {
+   "fma": "FMA13398",
+   "name": "serratus anterior",
+   "region": "none"
+  },
+  {
+   "fma": "FMA13408",
+   "name": "sternocleidomastoid",
+   "region": "none"
+  },
+  {
+   "fma": "FMA22740",
+   "name": "iliocostalis lumborum",
+   "region": "lowerBack"
+  },
+  {
+   "fma": "FMA22751",
+   "name": "longissimus thoracis",
+   "region": "lowerBack"
+  },
+  {
+   "fma": "FMA37684",
+   "name": "biceps brachii (short head)",
+   "region": "biceps"
+  },
+  {
+   "fma": "FMA37686",
+   "name": "biceps brachii (long head)",
+   "region": "biceps"
+  },
+  {
+   "fma": "FMA37668",
+   "name": "brachialis",
+   "region": "biceps"
+  },
+  {
+   "fma": "FMA37695",
+   "name": "triceps (medial head)",
+   "region": "triceps"
+  },
+  {
+   "fma": "FMA37697",
+   "name": "triceps (lateral head)",
+   "region": "triceps"
+  },
+  {
+   "fma": "FMA37699",
+   "name": "triceps (long head)",
+   "region": "triceps"
+  },
+  {
+   "fma": "FMA38486",
+   "name": "brachioradialis",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38495",
+   "name": "extensor carpi radialis longus",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38498",
+   "name": "extensor carpi radialis brevis",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38501",
+   "name": "extensor digitorum",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38507",
+   "name": "extensor carpi ulnaris",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38460",
+   "name": "flexor carpi radialis",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38463",
+   "name": "palmaris longus",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38617",
+   "name": "flexor carpi ulnaris (humeral)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38619",
+   "name": "flexor carpi ulnaris (ulnar)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38560",
+   "name": "pronator teres (humeral)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38562",
+   "name": "pronator teres (ulnar)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38638",
+   "name": "flexor digitorum superficialis (humeroulnar)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA38640",
+   "name": "flexor digitorum superficialis (radial)",
+   "region": "forearm"
+  },
+  {
+   "fma": "FMA22328",
+   "name": "gluteus maximus",
+   "region": "glutes"
+  },
+  {
+   "fma": "FMA22330",
+   "name": "gluteus medius",
+   "region": "abductors"
+  },
+  {
+   "fma": "FMA22425",
+   "name": "tensor fasciae latae",
+   "region": "abductors"
+  },
+  {
+   "fma": "FMA38928",
+   "name": "rectus femoris",
+   "region": "quads"
+  },
+  {
+   "fma": "FMA38930",
+   "name": "vastus lateralis",
+   "region": "quads"
+  },
+  {
+   "fma": "FMA38932",
+   "name": "vastus medialis",
+   "region": "quads"
+  },
+  {
+   "fma": "FMA22354",
+   "name": "sartorius",
+   "region": "none"
+  },
+  {
+   "fma": "FMA22456",
+   "name": "adductor longus",
+   "region": "adductors"
+  },
+  {
+   "fma": "FMA22459",
+   "name": "adductor magnus",
+   "region": "adductors"
+  },
+  {
+   "fma": "FMA43883",
+   "name": "gracilis",
+   "region": "adductors"
+  },
+  {
+   "fma": "FMA22450",
+   "name": "pectineus",
+   "region": "adductors"
+  },
+  {
+   "fma": "FMA45888",
+   "name": "biceps femoris (long head)",
+   "region": "hamstrings"
+  },
+  {
+   "fma": "FMA45891",
+   "name": "biceps femoris (short head)",
+   "region": "hamstrings"
+  },
+  {
+   "fma": "FMA22358",
+   "name": "semitendinosus",
+   "region": "hamstrings"
+  },
+  {
+   "fma": "FMA22448",
+   "name": "semimembranosus",
+   "region": "hamstrings"
+  },
+  {
+   "fma": "FMA45957",
+   "name": "gastrocnemius (medial)",
+   "region": "calves"
+  },
+  {
+   "fma": "FMA45960",
+   "name": "gastrocnemius (lateral)",
+   "region": "calves"
+  },
+  {
+   "fma": "FMA22558",
+   "name": "soleus",
+   "region": "calves"
+  },
+  {
+   "fma": "FMA22544",
+   "name": "tibialis anterior",
+   "region": "none"
+  },
+  {
+   "fma": "FMA22552",
+   "name": "fibularis longus",
+   "region": "none"
+  },
+  {
+   "fma": "FMA22548",
+   "name": "extensor digitorum longus",
+   "region": "none"
+  }
+ ]
+}

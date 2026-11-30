@@ -1,0 +1,205 @@
+/**
+ * Haltung der 3D-Figur aus Zielpunkten (wie die 2D-Figur): Becken + Rumpfneigung,
+ * Hände/Füße per Zwei-Gelenk-IK mit Pol (wohin Ellenbogen/Knie zeigen), Griffart über die Fingerknöchel-Achse.
+ *
+ * Konvention „gerader Rahmen“ eines Segments: das Segment zeigt nach −y, die Beugeachse ist x.
+ * Bone-Weltrotation = gerader Rahmen · rest(Segment) (rest = A-Pose → hängend, siehe human3d.ts).
+ */
+import * as THREE from 'three';
+import type { Body3D, JointName, Side } from './human3d';
+
+export type V3 = [number, number, number];
+
+export interface Arm3 {
+  /** Hand (Griffpunkt): bei space 'shoulder' x absolut (Welt), y/z relativ zur Schulter; sonst lokal im Becken/Brustkorb */
+  hand: V3;
+  space?: 'shoulder' | 'chest' | 'pelvis';
+  /** Richtung, in die der Ellenbogen ausweicht (Welt) */
+  pole: V3;
+  /** gewünschte Achse der Fingergrundgelenke (kleiner Finger → Zeigefinger), Welt; null = egal */
+  grip: V3 | null;
+}
+export interface Leg3 {
+  /** Sprunggelenk (Welt) */
+  ankle: V3;
+  /** Richtung, in die das Knie zeigt */
+  pole: V3;
+  /** Fuß-Neigung in Grad in Weltkoordinaten (0 = flach, + = Zehen nach unten); null = neutral zum Unterschenkel */
+  foot: number | null;
+}
+export interface P3 {
+  pelvis: V3;
+  /** Neigung des Beckens nach vorne (Grad); −90 = Rückenlage, 90 = Bauchlage */
+  pitch: number;
+  /** zusätzliche Beugung der Wirbelsäule (Grad, + = einrollen) */
+  spine: number;
+  /** Schultern hochziehen (Grad) */
+  shrug: number;
+  /** Fingerbeugung (Grad) */
+  fist: number;
+  R: { arm: Arm3; leg: Leg3 };
+  L: { arm: Arm3; leg: Leg3 };
+}
+
+const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
+const mixN = (a: number, b: number, k: number) => a + (b - a) * k;
+const mixV = (a: V3, b: V3, k: number): V3 => [mixN(a[0], b[0], k), mixN(a[1], b[1], k), mixN(a[2], b[2], k)];
+const mixF = (a: number | null, b: number | null, k: number) => (a === null || b === null ? (k < 0.5 ? a : b) : mixN(a, b, k));
+const mixG = (a: V3 | null, b: V3 | null, k: number) => (a && b ? mixV(a, b, k) : k < 0.5 ? a : b);
+
+export function lerpP3(a: P3, b: P3, k: number): P3 {
+  const side = (s: 'R' | 'L') => ({
+    arm: { hand: mixV(a[s].arm.hand, b[s].arm.hand, k), space: a[s].arm.space, pole: mixV(a[s].arm.pole, b[s].arm.pole, k), grip: mixG(a[s].arm.grip, b[s].arm.grip, k) },
+    leg: { ankle: mixV(a[s].leg.ankle, b[s].leg.ankle, k), pole: mixV(a[s].leg.pole, b[s].leg.pole, k), foot: mixF(a[s].leg.foot, b[s].leg.foot, k) },
+  });
+  return {
+    pelvis: mixV(a.pelvis, b.pelvis, k),
+    pitch: mixN(a.pitch, b.pitch, k),
+    spine: mixN(a.spine, b.spine, k),
+    shrug: mixN(a.shrug, b.shrug, k),
+    fist: mixN(a.fist, b.fist, k),
+    R: side('R'),
+    L: side('L'),
+  };
+}
+
+/** Pose aus mehreren Stützstellen (gleichmäßig über 0…1 verteilt) */
+export function sampleP3(frames: P3[], k: number): P3 {
+  if (frames.length === 1) return frames[0];
+  const x = Math.min(0.99999, Math.max(0, k)) * (frames.length - 1);
+  const i = Math.floor(x);
+  return lerpP3(frames[i], frames[i + 1], x - i);
+}
+
+const R = THREE.MathUtils.degToRad;
+const qA = new THREE.Quaternion();
+const qB = new THREE.Quaternion();
+const mBasis = new THREE.Matrix4();
+const X = new THREE.Vector3(1, 0, 0);
+
+/** Weltrotation eines Knochens setzen (Eltern müssen aktuell sein) */
+function setWorldQuat(bone: THREE.Object3D, world: THREE.Quaternion) {
+  bone.parent!.getWorldQuaternion(qA);
+  bone.quaternion.copy(qA.invert().multiply(world));
+  bone.updateMatrixWorld(true);
+}
+
+/** gerader Rahmen eines Segments: zeigt entlang `dir`, Beugeachse `axis` */
+function straightFrame(dir: THREE.Vector3, axis: THREE.Vector3, out: THREE.Quaternion) {
+  const y = dir.clone().negate().normalize();
+  const x = axis.clone().sub(y.clone().multiplyScalar(axis.dot(y))).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  mBasis.makeBasis(x, y, z);
+  return out.setFromRotationMatrix(mBasis);
+}
+
+interface Chain {
+  root: JointName;
+  mid: JointName;
+  end: JointName;
+  /** +1: Gelenk beugt um −x (Ellenbogen), −1: um +x (Knie) */
+  bend: 1 | -1;
+}
+
+/** Zwei-Gelenk-IK: Wurzel/Mitte so drehen, dass `end` auf `target` liegt; Mitte weicht zum Pol aus */
+function solveChain(b: Body3D, c: Chain, target: THREE.Vector3, pole: THREE.Vector3) {
+  const J = b.joints;
+  const s = J[c.root].getWorldPosition(new THREE.Vector3());
+  const la = b.length[c.root]!;
+  const lb = b.length[c.mid]!;
+  const d = target.clone().sub(s);
+  const dist = THREE.MathUtils.clamp(d.length(), Math.abs(la - lb) + 1e-3, la + lb - 1e-3);
+  d.normalize();
+  // Pol senkrecht zur Achse Wurzel → Ziel
+  const p = pole.clone().sub(d.clone().multiplyScalar(pole.dot(d)));
+  if (p.lengthSq() < 1e-8) p.set(0, 0, c.bend === 1 ? -1 : 1).sub(d.clone().multiplyScalar(d.z * (c.bend === 1 ? -1 : 1)));
+  p.normalize();
+  const cosA = (la * la + dist * dist - lb * lb) / (2 * la * dist);
+  const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+  const mid = s.clone().add(d.clone().multiplyScalar(la * cosA)).add(p.clone().multiplyScalar(la * sinA));
+  const end = s.clone().add(d.clone().multiplyScalar(dist));
+  const u = mid.clone().sub(s).normalize();
+  const f = end.clone().sub(mid).normalize();
+  // Beugeachse (stabil auch bei gestrecktem Gelenk): k = p × d
+  const k = new THREE.Vector3().crossVectors(p, d).normalize();
+  const axis = k.multiplyScalar(-c.bend);
+  setWorldQuat(J[c.root], straightFrame(u, axis, qB).multiply(b.rest[c.root] ?? qA.identity()));
+  setWorldQuat(J[c.mid], straightFrame(f, axis, qB).multiply(b.rest[c.mid] ?? qA.identity()));
+}
+
+const tmp = new THREE.Vector3();
+const tmp2 = new THREE.Vector3();
+
+/** Unterarm so um die eigene Achse drehen, dass die Knöchelachse möglichst `grip` folgt (verteilt Ellenbogen/Handgelenk) */
+function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3) {
+  const elbow = b.joints[`elbow${side}`];
+  const wrist = b.joints[`wrist${side}`];
+  const a = wrist.getWorldPosition(tmp).sub(elbow.getWorldPosition(tmp2)).normalize();
+  wrist.getWorldQuaternion(qA);
+  const k = b.knuckleAxis[side].clone().applyQuaternion(qA);
+  const kp = k.sub(a.clone().multiplyScalar(k.dot(a)));
+  const gp = grip.clone().sub(a.clone().multiplyScalar(grip.dot(a)));
+  if (kp.lengthSq() < 1e-6 || gp.lengthSq() < 1e-6) return;
+  kp.normalize();
+  gp.normalize();
+  const ang = Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp));
+  for (const [bone, share] of [[elbow, 0.65], [wrist, 0.35]] as const) {
+    bone.getWorldQuaternion(qA);
+    setWorldQuat(bone, qB.setFromAxisAngle(a, ang * share).multiply(qA));
+  }
+}
+
+/** Pose anwenden */
+export function applyP3(b: Body3D, p: P3) {
+  const J = b.joints;
+  b.root.position.set(0, 0, 0);
+  J.pelvis.position.set(...p.pelvis);
+  J.pelvis.quaternion.setFromAxisAngle(X, R(p.pitch));
+  J.spine.quaternion.setFromAxisAngle(X, R(p.spine * 0.5));
+  J.chest.quaternion.setFromAxisAngle(X, R(p.spine * 0.5));
+  // Kopf: beim Stehen/Beugen Blick halten, im Liegen in Verlängerung des Rumpfs
+  const total = p.pitch + p.spine;
+  const comp = Math.abs(total) <= 70 ? -0.35 * total : -0.35 * Math.sign(total) * 70 * Math.max(0, (90 - Math.abs(total)) / 20);
+  J.neck.quaternion.setFromAxisAngle(X, R(comp * 0.6));
+  J.head.quaternion.setFromAxisAngle(X, R(comp * 0.4));
+  for (const side of ['R', 'L'] as const) {
+    const s = side === 'R' ? -1 : 1;
+    const arm = p[side].arm;
+    // Schulterblatt: hebt sich ab ~30° Armhebung mit (Richtung Hand als Schätzung)
+    const rel = !arm.space || arm.space === 'shoulder' ? v(arm.hand) : new THREE.Vector3(0, -1, 0);
+    const elev = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(0).normalize().y, -1, 1)));
+    const clav = 0.2 * Math.max(0, elev - 30) + p.shrug;
+    J[`clavicle${side}`].quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), R(s * clav));
+    J[`wrist${side}`].quaternion.identity();
+    J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));
+  }
+  b.root.updateMatrixWorld(true);
+  for (const side of ['R', 'L'] as const) {
+    const arm = p[side].arm;
+    const sh = J[`shoulder${side}`].getWorldPosition(new THREE.Vector3());
+    const target =
+      !arm.space || arm.space === 'shoulder' ? new THREE.Vector3(arm.hand[0], sh.y + arm.hand[1], sh.z + arm.hand[2]) : J[arm.space].localToWorld(v(arm.hand));
+    const pole = v(arm.pole);
+    const chain: Chain = { root: `shoulder${side}`, mid: `elbow${side}`, end: `wrist${side}`, bend: 1 };
+    // Griffpunkt liegt vor dem Handgelenk: Ziel des Handgelenks iterativ nachführen
+    const wristTarget = target.clone().sub(target.clone().sub(sh).normalize().multiplyScalar(0.08));
+    for (let it = 0; it < 3; it++) {
+      J[`wrist${side}`].quaternion.identity();
+      solveChain(b, chain, wristTarget, pole);
+      if (arm.grip) twistForGrip(b, side, v(arm.grip));
+      const g = b.grip[side].getWorldPosition(new THREE.Vector3());
+      wristTarget.add(target.clone().sub(g));
+    }
+    const leg = p[side].leg;
+    solveChain(b, { root: `hip${side}`, mid: `knee${side}`, end: `ankle${side}`, bend: -1 }, v(leg.ankle), v(leg.pole));
+    const ankle = J[`ankle${side}`];
+    if (leg.foot === null) {
+      // neutral zum Unterschenkel: gerader Rahmen des Unterschenkels
+      J[`knee${side}`].getWorldQuaternion(qA).multiply(qB.copy(b.rest[`knee${side}`]!).invert());
+      setWorldQuat(ankle, qA.clone());
+    } else {
+      setWorldQuat(ankle, new THREE.Quaternion().setFromAxisAngle(X, R(leg.foot)));
+    }
+  }
+  b.root.updateMatrixWorld(true);
+}

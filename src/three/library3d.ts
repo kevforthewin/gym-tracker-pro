@@ -1,0 +1,372 @@
+/**
+ * 3D-Fassung aller Übungs-Animationen.
+ *
+ * Grundlage sind die geprüften 2D-Posen (exerciseLibrary.ts). Die 2D-Figur ist nahezu maßstabsgetreu
+ * (≈ 1 cm pro px: Oberschenkel 42 px ≈ 0,43 m, Rumpf 54 px ≈ 0,57 m), daher lassen sich Gelenk- und
+ * Gerätepositionen direkt in die 3D-Welt übertragen: z = vorne, y = oben, Boden bei y = 0.
+ * Was 2D nicht kennt – Griffbreite, Ellenbogen nach außen, Fußstellung, Griffart – kommt pro Übung dazu,
+ * bei Übungen mit Front-/Rückansicht aus deren Posen.
+ */
+import { ALL_MOVEMENTS } from '../domain/exerciseLibrary';
+import { isFront, joints, lerpPose, type Highlight, type Movement, type Pose } from '../domain/movement';
+import { frontJoints, lerpFront, type FrontMovement, type FrontPose } from '../domain/movementFront';
+import meta from '../assets/human.json';
+import type { Arm3, Leg3, P3, V3 } from './rig';
+
+// ---------------- Maßstab 2D → 3D ----------------
+export const K = 0.0101; // m pro px
+const GROUND = 189.2; // 2D-y des Bodens
+const X0 = 96; // 2D-x, das auf z = 0 fällt (Standposition)
+type P2 = [number, number];
+/** 2D-Punkt → [y, z] in Metern */
+export const yz = (p: P2): [number, number] => [(GROUND - p[1]) * K, (p[0] - X0) * K];
+
+// ---------------- Körpermaße aus dem Modell ----------------
+type J = { name: string; pos: number[] };
+const JP = Object.fromEntries((meta as unknown as { joints: J[] }).joints.map((j) => [j.name, j.pos]));
+const dist = (a: string, b: string) => Math.hypot(...JP[a].map((x: number, i: number) => x - JP[b][i]));
+const L = {
+  thigh: dist('hipR', 'kneeR'),
+  shin: dist('kneeR', 'ankleR'),
+  arm: dist('shoulderR', 'elbowR') + dist('elbowR', 'wristR') + 0.07,
+  shoulderX: Math.abs(JP.shoulderR[0]),
+  hipX: Math.abs(JP.hipR[0]),
+};
+const ANKLE_Y = JP.ankleR[1];
+const ARM_RATIO = L.arm / (57 * K);
+const LEG_RATIO = (L.thigh + L.shin) / (82 * K);
+// Becken-Knochen relativ zur Hüftgelenk-Mitte (Bindpose)
+const PELVIS_OFF: [number, number] = [JP.pelvis[1] - JP.hipR[1], JP.pelvis[2] - JP.hipR[2]];
+
+const rad = (a: number) => (a * Math.PI) / 180;
+const ang2 = (a: P2, b: P2) => (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI; // 0 = nach unten, 90 = nach vorne
+const norm180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+const unit = (x: number, y: number, z: number): V3 => {
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+};
+const mirrorX = (a: V3): V3 => [-a[0], a[1], a[2]];
+
+/** Rumpf/Becken aus der 2D-Seitenansicht */
+function torsoFrom(j: ReturnType<typeof joints>, share: number) {
+  const lean = norm180(180 - ang2(j.pelvis, j.neck));
+  return { pitch: lean * share, spine: lean * (1 - share) };
+}
+function pelvisPos(hip: [number, number], pitch: number): V3 {
+  const c = Math.cos(rad(pitch));
+  const s = Math.sin(rad(pitch));
+  return [0, hip[0] + PELVIS_OFF[0] * c - PELVIS_OFF[1] * s, hip[1] + PELVIS_OFF[0] * s + PELVIS_OFF[1] * c];
+}
+/**
+ * Die 2D-Seitenansicht ist eine Projektion: der sagittale Anteil bleibt, der seitliche Versatz `lat` kommt dazu.
+ * Nur wenn die Gliedmaße dann zu lang wäre (> maxLen), wird der sagittale Anteil gekürzt.
+ */
+function keepReach(rel: [number, number], maxLen: number, lat: number): [number, number] {
+  const l = Math.hypot(rel[0], rel[1]);
+  if (l < 1e-6 || l * l + lat * lat <= maxLen * maxLen) return rel;
+  const target = Math.sqrt(Math.max(maxLen * maxLen - lat * lat, 0.0004));
+  return [(rel[0] / l) * target, (rel[1] / l) * target];
+}
+const POLE: Record<string, V3> = { back: [0, 0, -1], down: [0, -1, 0], up: [0, 1, 0], front: [0, 0, 1] };
+
+// ---------------- Konfiguration pro Übung ----------------
+export type Grip = V3 | 'over' | 'under' | 'neutral' | 'hammer' | null;
+export interface Cfg {
+  /** Anteil des Beckens an der Rumpfneigung (Rest: Wirbelsäule) */
+  share?: number;
+  /** Hand: Abstand zur Körpermitte (m) */
+  handX?: number;
+  /** Ellenbogen nach außen (0 = gar nicht, 1 = ganz zur Seite) */
+  elbowOut?: number;
+  footX?: number;
+  kneeOut?: number;
+  grip?: Grip;
+  fist?: number;
+  /** Front-/Rückansicht, aus der Griffbreite und Ellenbogen übernommen werden */
+  front?: string;
+  /** Fuß: Neigung in Grad (Welt), 'world' = aus 2D, 'shin' = neutral zum Unterschenkel */
+  foot?: number | 'world' | 'shin';
+  /** Hände an einem Punkt im Brustkorb/Becken (z. B. Stange auf dem Rücken) */
+  handsAt?: { space: 'chest' | 'pelvis'; at: V3 };
+  /** nur eine Seite arbeitet; die andere Hand ruht an `rest` (Schulter-relativ) */
+  only?: { side: 'R'; rest: Arm3 };
+  /** Startblickwinkel */
+  az?: number;
+  /** für reine Front-/Rückansichten: Grundhaltung von der Seite */
+  base?: Pose;
+  /** Hände nach vorne (m) – Zahl oder 'reach' (aus Armlänge) */
+  fwd?: number | 'reach';
+  /** ganze Figur anheben (m), z. B. auf einer Stufe stehen oder frei hängen */
+  raise?: number;
+  reach?: number;
+}
+
+const GRIP_R: Record<string, V3> = { over: [1, 0, 0], under: [-1, 0, 0], neutral: [0, 0, 1] };
+function gripFor(g: Grip | undefined, forearmAngle2d: number): V3 | null {
+  if (g === undefined || g === null) return null;
+  if (g === 'hammer') return [0, Math.sin(rad(forearmAngle2d)), Math.cos(rad(forearmAngle2d))];
+  return typeof g === 'string' ? GRIP_R[g] : g;
+}
+
+const SIT_STAND: Pose = { root: [96, 182], rootAt: 'ankle', torso: 180, upperArm: 0, forearm: 0, thigh: 180, shin: 180 };
+const SIT_BASE: Pose = { root: [78, 132], rootAt: 'pelvis', torso: 184, upperArm: 0, forearm: 0, thigh: 90, shin: 8 };
+
+const CFG: Record<string, Cfg> = {
+  // Brust
+  press: { handX: 0.25, elbowOut: 0.55, grip: 'over', az: 40 },
+  'incline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', az: 40 },
+  'decline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', az: 40 },
+  bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', az: 55, foot: 'world' },
+  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', az: 55, foot: 'world' },
+  dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', az: 35 },
+  'seated-dip': { handX: 0.26, elbowOut: 0.1, grip: 'neutral', az: 40 },
+  // Schultern / Trizeps
+  'shoulder-press-side': { front: 'shoulder-press', grip: 'over', az: 30 },
+  pushdown: { handX: 0.12, elbowOut: 0.05, grip: 'over', az: 100 },
+  'overhead-triceps': { handX: 0.1, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
+  // Rücken
+  pulldown: { front: 'pulldown-back', grip: 'over', az: 145 },
+  'row-machine': { handX: 0.2, elbowOut: 0.1, grip: [0, 1, 0], az: 60 },
+  'row-cable': { handX: 0.07, elbowOut: 0.1, grip: [0, 1, 0], foot: -70, az: 60 },
+  't-bar-row': { handX: 0.08, elbowOut: 0.15, grip: 'neutral', share: 0.85, az: 60 },
+  'high-row': { handX: 0.22, elbowOut: 0.15, grip: 'over', az: 50 },
+  'db-row': {
+    handX: 0.19,
+    elbowOut: 0,
+    grip: 'neutral',
+    share: 0.9,
+    az: 120,
+    footX: 0.17,
+    only: { side: 'R', rest: { hand: [0.22, -0.42, 0.18], pole: [0, 0, -1], grip: null } },
+  },
+  pullup: { front: 'pullup-back', grip: 'over', raise: 0.15, az: 150 },
+  pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60 },
+  'face-pull': { front: 'face-pull-back', grip: null, fist: 70, az: 140 },
+  'back-extension': { handX: 0.06, elbowOut: 0.6, grip: null, fist: 25, share: 0.85, foot: 'world', az: 70 },
+  // Bizeps
+  curl: { handX: 0.21, elbowOut: 0, grip: 'under', az: 35 },
+  'cable-curl': { handX: 0.17, elbowOut: 0, grip: 'under', az: 40 },
+  preacher: { handX: 0.18, elbowOut: 0, grip: 'under', az: 50 },
+  'hammer-curl': { handX: 0.21, elbowOut: 0, grip: 'hammer', az: 35 },
+  // Beine
+  squat: { front: 'squat-front', handsAt: { space: 'chest', at: [0.3, 0.32, -0.04] }, grip: 'over', share: 0.8, footX: 0.17, kneeOut: 0.25, az: 35 },
+  'leg-press': { handX: 0.27, elbowOut: 0.2, grip: 'neutral', footX: 0.14, foot: -128, az: 70 },
+  'hack-squat': { handX: 0.24, elbowOut: 0.2, grip: 'over', footX: 0.15, kneeOut: 0.15, az: 55 },
+  'belt-squat': { handX: 0.2, elbowOut: 0, grip: 'over', footX: 0.18, kneeOut: 0.2, az: 40 },
+  'leg-extension': { handX: 0.26, grip: 'neutral', footX: 0.12, az: 60 },
+  'leg-curl-seated': { handX: 0.26, grip: 'neutral', footX: 0.12, az: 60 },
+  'leg-curl-lying': { handX: 0.2, elbowOut: 0.4, grip: 'neutral', footX: 0.1, az: 60 },
+  rdl: { handX: 0.23, grip: 'over', share: 0.88, az: 70 },
+  deadlift: { handX: 0.24, grip: 'over', share: 0.85, footX: 0.14, az: 60 },
+  'hip-thrust': { handsAt: { space: 'pelvis', at: [0.25, 0.1, 0.1] }, grip: 'over', share: 1, footX: 0.17, az: 60 },
+  'calf-raise': { handX: 0.22, grip: null, fist: 30, footX: 0.12, foot: 'world', raise: 0.12, az: 60 },
+  'seated-calf': { handX: 0.22, grip: 'neutral', footX: 0.12, foot: 'world', az: 60 },
+  // Rumpf
+  crunch: { handX: 0.12, elbowOut: 0.4, grip: 'neutral', share: 0.15, az: 60 },
+  'leg-raise': { handX: 0.3, grip: 'over', raise: 0.42, az: 60 },
+  // nur Front-/Rückansicht
+  'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, az: 20 },
+  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.9, az: 30 },
+  'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 30 },
+  'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 150 },
+  shrug: { base: SIT_STAND, grip: 'neutral', fwd: 0.03, az: 160 },
+  abductor: { base: SIT_BASE, grip: 'neutral', az: 20 },
+  adductor: { base: SIT_BASE, grip: 'neutral', az: 20 },
+};
+
+// ---------------- Umrechnung ----------------
+function frontArm(fp: FrontPose, seated: boolean) {
+  const fj = frontJoints(fp, seated);
+  const lat = (fj.hand[0] - fj.shoulder[0]) * K * ARM_RATIO; // nach außen +
+  const up = (fj.shoulder[1] - fj.hand[1]) * K * ARM_RATIO;
+  const eLat = (fj.elbow[0] - (fj.shoulder[0] + fj.hand[0]) / 2) * K;
+  const eUp = ((fj.shoulder[1] + fj.hand[1]) / 2 - fj.elbow[1]) * K;
+  return { lat, up, eLat, eUp, shrug: (fp.shrug ?? 0) * 3.3, spread: (fp.knee ?? 0) * K };
+}
+
+function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
+  const j = joints(p);
+  const lean0 = norm180(180 - ang2(j.pelvis, j.neck));
+  // Liegen (Bank, Beinbeuger): der ganze Körper kippt, nicht die Wirbelsäule
+  const t = torsoFrom(j, cfg.share ?? (Math.abs(lean0) > 45 ? 1 : p.rootAt === 'ankle' ? 0.8 : 0.6));
+  // Hüftgelenk-Mitte
+  let hip: [number, number];
+  if (p.rootAt === 'ankle') {
+    const a = yz(j.ankle);
+    const sh = [j.knee[0] - j.ankle[0], j.knee[1] - j.ankle[1]];
+    const th = [j.pelvis[0] - j.knee[0], j.pelvis[1] - j.knee[1]];
+    const ls = Math.hypot(sh[0], sh[1]);
+    const lt = Math.hypot(th[0], th[1]);
+    hip = [a[0] - (sh[1] / ls) * L.shin - (th[1] / lt) * L.thigh, a[1] + (sh[0] / ls) * L.shin + (th[0] / lt) * L.thigh];
+  } else hip = yz(j.pelvis);
+  const lift = cfg.raise ?? 0;
+  hip = [hip[0] + lift, hip[1]];
+  const fa = fp ? frontArm(fp, fSeated) : null;
+  const side = (s: 'R' | 'L'): { arm: Arm3; leg: Leg3 } => {
+    const sx = s === 'R' ? -1 : 1;
+    // Arm
+    const sh2 = yz(j.shoulder);
+    const h2 = yz(j.hand);
+    let rel: [number, number] = [(h2[0] - sh2[0]) * ARM_RATIO, (h2[1] - sh2[1]) * ARM_RATIO];
+    const handX = fa ? L.shoulderX + fa.lat : cfg.handX ?? 0.22;
+    rel = keepReach(rel, L.arm * 0.985, handX - L.shoulderX);
+    const e2 = yz(j.elbow);
+    const mid = [(sh2[0] + h2[0]) / 2, (sh2[1] + h2[1]) / 2];
+    let pole: V3 = [0, e2[0] - mid[0], e2[1] - mid[1]];
+    if (Math.hypot(pole[1], pole[2]) < 0.01) pole = POLE[p.elbow ?? 'down'];
+    pole = unit(pole[0], pole[1], pole[2]);
+    const out = fa ? Math.max(0, fa.eLat) * 6 : cfg.elbowOut ?? 0.15;
+    pole = unit(sx * out, pole[1], pole[2]);
+    const fore = ang2(j.elbow, j.hand);
+    let g = gripFor(cfg.grip, fore);
+    if (g && s === 'L') g = mirrorX(g);
+    let arm: Arm3 = cfg.handsAt
+      ? { hand: [sx * Math.abs(cfg.handsAt.at[0]), cfg.handsAt.at[1], cfg.handsAt.at[2]], space: cfg.handsAt.space, pole: unit(sx * 0.3, -1, -0.4), grip: g }
+      : { hand: [sx * handX, rel[0], rel[1]], pole, grip: g };
+    if (cfg.only && s !== cfg.only.side) {
+      const r = cfg.only.rest;
+      arm = { hand: [sx * r.hand[0], r.hand[1], r.hand[2]], pole: r.pole, grip: g };
+    }
+    // Bein
+    const footX = (cfg.footX ?? 0.12) + (fa ? fa.spread * 0.5 : 0);
+    let ankle: V3;
+    if (p.rootAt === 'ankle') {
+      const a = yz(j.ankle);
+      ankle = [sx * footX, a[0] + lift, a[1]];
+    } else {
+      const a = yz(j.ankle);
+      let r: [number, number] = [(a[0] + lift - hip[0]) * LEG_RATIO, (a[1] - hip[1]) * LEG_RATIO];
+      r = keepReach(r, (L.thigh + L.shin) * 0.995, footX - L.hipX);
+      ankle = [sx * footX, Math.max(ANKLE_Y, hip[0] + r[0]), hip[1] + r[1]];
+    }
+    const k2 = yz(j.knee);
+    const a2 = yz(j.ankle);
+    const p2 = yz(j.pelvis);
+    let kpole: V3 = [0, k2[0] - (a2[0] + p2[0]) / 2, k2[1] - (a2[1] + p2[1]) / 2];
+    if (Math.hypot(kpole[1], kpole[2]) < 0.01) kpole = POLE[p.knee ?? 'front'];
+    kpole = unit(kpole[0], kpole[1], kpole[2]);
+    const kOut = (cfg.kneeOut ?? 0.08) + (fa ? fa.spread * 5 : 0);
+    kpole = unit(sx * kOut, kpole[1], kpole[2]);
+    const footMode = cfg.foot ?? (p.rootAt === 'ankle' || p.footAngle !== undefined ? 'world' : 'shin');
+    const foot = typeof footMode === 'number' ? footMode : footMode === 'world' ? 90 - (p.footAngle ?? 90) : null;
+    return { arm, leg: { ankle, pole: kpole, foot } };
+  };
+  return {
+    pelvis: pelvisPos(hip, t.pitch),
+    pitch: t.pitch,
+    spine: t.spine,
+    shrug: fa ? fa.shrug : 0,
+    fist: cfg.fist ?? 80,
+    R: side('R'),
+    L: side('L'),
+  };
+}
+
+/** reine Front-/Rückansicht: Arme aus der Frontpose, Körper aus der Grundhaltung */
+function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
+  const base = sideToP3(cfg.base ?? (fm.seated ? SIT_BASE : SIT_STAND), { ...cfg, grip: null }, undefined);
+  const fa = frontArm(fp, fm.seated);
+  const arm = (s: 'R' | 'L'): Arm3 => {
+    const sx = s === 'R' ? -1 : 1;
+    const handX = L.shoulderX + fa.lat;
+    let fwd = typeof cfg.fwd === 'number' ? cfg.fwd : 0;
+    if (cfg.fwd === 'reach') {
+      const r = L.arm * (cfg.reach ?? 0.9);
+      fwd = Math.sqrt(Math.max(0.0025, r * r - fa.lat * fa.lat - fa.up * fa.up));
+    }
+    let g = gripFor(cfg.grip, 0);
+    if (g && s === 'L') g = mirrorX(g);
+    // Ellenbogen: in der Frontansicht seitlich/oben – nach hinten-außen, bei gestrecktem Arm nach unten
+    const pole = unit(sx * Math.max(0.2, fa.eLat * 8), fa.eUp * 8 - 0.3, -0.6);
+    return { hand: [sx * handX, fa.up, fwd], pole, grip: g };
+  };
+  // Beine: Knie nach außen (Abduktoren/Adduktoren)
+  const legs = (s: 'R' | 'L') => {
+    const sx = s === 'R' ? -1 : 1;
+    const leg = base[s].leg;
+    if (!fa.spread) return leg;
+    // Knie um die Achse Hüfte–Fuß nach außen kippen: Winkel aus dem seitlichen Knieversatz der Frontansicht
+    const theta = Math.atan2(fa.spread, L.thigh) * 1.2;
+    const c = Math.cos(theta);
+    return { ...leg, ankle: [sx * (L.hipX + fa.spread * 0.45), leg.ankle[1], leg.ankle[2]] as V3, pole: unit(sx * Math.sin(theta), leg.pole[1] * c, leg.pole[2] * c) };
+  };
+  return { ...base, shrug: fa.shrug, fist: cfg.fist ?? 80, R: { arm: arm('R'), leg: legs('R') }, L: { arm: arm('L'), leg: legs('L') } };
+}
+
+/** Außenrotation: Ellenbogen am Körper, Unterarm schwenkt waagerecht nach außen (einseitig, rechts) */
+function extRotation(k: number): P3 {
+  const base = sideToP3(SIT_STAND, { grip: null });
+  const phi = rad(-55 + 110 * k); // 0 = nach vorne, + = nach außen
+  const fore = L.arm - dist('shoulderR', 'elbowR');
+  const ua = dist('shoulderR', 'elbowR');
+  const R: Arm3 = { hand: [-(L.shoulderX - 0.02 + Math.sin(phi) * fore), -ua + 0.02, 0.03 + Math.cos(phi) * fore], pole: [0, -1, -0.2], grip: [0, 1, 0] };
+  return { ...base, R: { ...base.R, arm: R } };
+}
+
+// ---------------- Ergebnis ----------------
+export interface Spec3D {
+  id: string;
+  title: string;
+  frames: P3[];
+  highlight: Highlight[];
+  secondary: Highlight[];
+  /** 2D-Bewegung (für Geräte) */
+  src: Movement | FrontMovement;
+  /** passende 2D-Seitenpose zu jedem Frame (für Geräte), falls vorhanden */
+  side2d?: Pose[];
+  front2d?: FrontPose[];
+  cfg: Cfg;
+}
+
+const N = 9;
+const BY_ID = new Map(ALL_MOVEMENTS.map((m) => [m.id, m]));
+const cache = new Map<string, Spec3D>();
+
+export function spec3D(id: string): Spec3D | undefined {
+  if (cache.has(id)) return cache.get(id);
+  const m = BY_ID.get(id);
+  if (!m) return undefined;
+  const cfg = CFG[id] ?? {};
+  const ks = Array.from({ length: N }, (_, i) => i / (N - 1));
+  let spec: Spec3D;
+  if (!isFront(m)) {
+    const fm = cfg.front ? (BY_ID.get(cfg.front) as FrontMovement | undefined) : undefined;
+    const side2d = ks.map((k) => lerpPose(m.start, m.end, k));
+    const front2d = fm ? ks.map((k) => lerpFront(fm.start, fm.end, k)) : undefined;
+    spec = {
+      id,
+      title: m.title,
+      frames: side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated)),
+      highlight: m.highlight,
+      secondary: m.secondary ?? [],
+      src: m,
+      side2d,
+      front2d,
+      cfg,
+    };
+  } else {
+    const front2d = ks.map((k) => lerpFront(m.start, m.end, k));
+    spec = {
+      id,
+      title: m.title,
+      frames: id === 'ext-rotation' ? ks.map(extRotation) : front2d.map((fp) => frontToP3(m, fp, cfg)),
+      highlight: m.highlight,
+      secondary: m.secondary ?? [],
+      src: m,
+      front2d,
+      cfg,
+    };
+  }
+  cache.set(id, spec);
+  return spec;
+}
+
+/** Erste Ansicht mit 3D-Fassung; Seitenansicht bevorzugt (dort steckt die meiste Bewegung) */
+export function spec3DFor(ids: string[]): Spec3D | undefined {
+  const sideFirst = [...ids].sort((a, b) => Number(isFront(BY_ID.get(a)!)) - Number(isFront(BY_ID.get(b)!)));
+  for (const id of sideFirst) {
+    const s = spec3D(id);
+    if (s) return s;
+  }
+  return undefined;
+}
