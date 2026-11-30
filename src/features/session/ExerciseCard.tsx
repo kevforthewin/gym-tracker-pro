@@ -20,7 +20,7 @@ import { SetTable } from './SetTable';
 import { ExplainModal } from '../../components/ExplainModal';
 import { movementFor } from '../../domain/movement';
 
-const SHOW_EXERCISE_DEMOS = false;
+const SHOW_EXERCISE_DEMOS = true;
 
 const HINT_STYLE = {
   first: 'bg-sky-500/15 text-sky-300',

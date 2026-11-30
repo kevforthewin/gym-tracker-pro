@@ -1,10 +1,8 @@
 /** Animierte Übungsfigur (SVG): bewegt sich zwischen Start- und Endposition, Zielmuskel orange. */
 import { useEffect, useRef, useState } from 'react';
 import { cycle, joints, lerpPose, type Joints, type Movement } from '../domain/movement';
+import { AnatomyFigure } from './AnatomyFigure';
 
-const BODY = '#d1d1d6';
-const FAR = '#636366';
-const HL = '#ff7a45';
 const EQUIP = '#48484a';
 const PERIOD = 3200;
 
@@ -20,31 +18,6 @@ const side = (a: [number, number], b: [number, number], k: number, off: number):
   const len = Math.hypot(dx, dy) || 1;
   return [x - (dy / len) * off, y + (dx / len) * off];
 };
-
-function Figure({ j, m, ghost }: { j: Joints; m: Movement; ghost?: boolean }) {
-  const c = ghost ? FAR : BODY;
-  const o = ghost ? 0.35 : 1;
-  const hl = (k: Movement['highlight'][number]) => !ghost && m.highlight.includes(k);
-  return (
-    <g opacity={o}>
-      {/* Bein */}
-      {L(j.pelvis, j.knee, 14, c)}
-      {L(j.knee, j.ankle, 11, c)}
-      {L(j.ankle, j.toe, 7, c)}
-      {hl('quads') && L(along(j.pelvis, j.knee, 0.15), along(j.pelvis, j.knee, 0.85), 8, HL)}
-      {/* Rumpf + Kopf */}
-      {L(j.pelvis, j.neck, 18, c)}
-      <circle cx={j.head[0]} cy={j.head[1]} r={10} fill={c} />
-      {hl('chest') && <ellipse cx={side(j.neck, j.pelvis, 0.25, -5)[0]} cy={side(j.neck, j.pelvis, 0.25, -5)[1]} rx={6} ry={9} fill={HL} />}
-      {hl('lats') && <ellipse cx={side(j.neck, j.pelvis, 0.4, 5)[0]} cy={side(j.neck, j.pelvis, 0.4, 5)[1]} rx={5} ry={13} fill={HL} />}
-      {hl('glutes') && <circle cx={side(j.pelvis, j.neck, 0.04, -7)[0]} cy={side(j.pelvis, j.neck, 0.04, -7)[1]} r={8} fill={HL} />}
-      {/* Arm */}
-      {L(j.shoulder, j.elbow, 10, c)}
-      {L(j.elbow, j.hand, 9, c)}
-      {hl('biceps') && L(along(j.shoulder, j.elbow, 0.2), along(j.shoulder, j.elbow, 0.85), 6, HL)}
-    </g>
-  );
-}
 
 function Equipment({ m, j, j0 }: { m: Movement; j: Joints; j0: Joints }) {
   const floor = <line x1={20} y1={190} x2={180} y2={190} stroke={EQUIP} strokeWidth={2} strokeLinecap="round" />;
@@ -98,6 +71,26 @@ function Equipment({ m, j, j0 }: { m: Movement; j: Joints; j0: Joints }) {
   }
 }
 
+/** Ausschnitt so wählen, dass die Figur über die ganze Bewegung groß im Bild ist */
+function viewBoxFor(m: Movement): string {
+  const pts: [number, number][] = [];
+  for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+    const j = joints(lerpPose(m.start, m.end, k));
+    pts.push(j.head, j.hand, j.toe, j.ankle, j.knee, j.pelvis, j.elbow);
+  }
+  if (m.equipment === 'pulldown') pts.push([joints(m.start).shoulder[0] + 8, 6]);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const pad = 16;
+  const x0 = Math.min(...xs) - pad;
+  const x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad;
+  const y1 = Math.max(190, Math.max(...ys)) + 6;
+  const size = Math.max(x1 - x0, y1 - y0, 110);
+  const cx = (x0 + x1) / 2;
+  return `${(cx - size / 2).toFixed(1)} ${(y1 - size).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`;
+}
+
 export function ExerciseDemo({ movement, size = 220, progress }: { movement: Movement; size?: number; /** fester Zeitpunkt 0–1 statt Animation */ progress?: number }) {
   const reduced = progress !== undefined || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [k, setK] = useState(progress ?? (reduced ? 1 : 0));
@@ -115,12 +108,15 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Mov
 
   const j0 = joints(movement.start);
   const j = joints(lerpPose(movement.start, movement.end, k));
+  const vb = viewBoxFor(movement);
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={`Animation: ${movement.title}`} className="mx-auto block">
+    <svg viewBox={vb} width={size} height={size} role="img" aria-label={`Animation: ${movement.title}`} className="mx-auto block">
       <Equipment m={movement} j={j} j0={j0} />
       {/* Startposition als Schatten zur Orientierung */}
-      <Figure j={j0} m={movement} ghost />
-      <Figure j={j} m={movement} />
+      <g opacity={0.22}>
+        <AnatomyFigure j={j0} primary={[]} ghost />
+      </g>
+      <AnatomyFigure j={j} primary={movement.highlight} secondary={movement.secondary} />
     </svg>
   );
 }

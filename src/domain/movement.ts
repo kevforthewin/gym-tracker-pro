@@ -110,7 +110,21 @@ export function lerpPose(a: Pose, b: Pose, k: number): Pose {
   };
 }
 
-export type Highlight = 'chest' | 'lats' | 'quads' | 'biceps' | 'glutes';
+export type Highlight =
+  | 'chest'
+  | 'lats'
+  | 'quads'
+  | 'biceps'
+  | 'glutes'
+  | 'triceps'
+  | 'frontDelt'
+  | 'rearDelt'
+  | 'hamstrings'
+  | 'calves'
+  | 'abs'
+  | 'lowerBack'
+  | 'forearm'
+  | 'traps';
 export type Equipment = 'pressMachine' | 'pulldown' | 'barbellBack' | 'dumbbell';
 
 export interface Movement {
@@ -119,6 +133,8 @@ export interface Movement {
   start: Pose;
   end: Pose;
   highlight: Highlight[];
+  /** mitarbeitende Muskeln (gedämpft) */
+  secondary?: Highlight[];
   equipment: Equipment;
   /** kurze Anleitung */
   setup: string;
@@ -154,6 +170,7 @@ export const MOVEMENTS: Movement[] = [
     start: seated(188, [12, 12], 'back'),
     end: seated(188, [54, 10], 'back'),
     highlight: ['chest'],
+    secondary: ['frontDelt', 'triceps'],
     equipment: 'pressMachine',
     setup: 'Sitz so einstellen, dass die Griffe auf Brusthöhe sind. Rücken und Kopf am Polster.',
     steps: ['Griffe nach vorne drücken, bis die Arme fast gestreckt sind', 'Ellenbogen nicht ganz durchdrücken', 'Langsam zurück, bis du eine Dehnung in der Brust spürst'],
@@ -165,6 +182,7 @@ export const MOVEMENTS: Movement[] = [
     start: seated(194, [10, -54], 'down'),
     end: seated(198, [12, 4], 'down'),
     highlight: ['lats'],
+    secondary: ['biceps', 'rearDelt', 'forearm'],
     equipment: 'pulldown',
     setup: 'Knie unter dem Polster fixieren, Stange etwas breiter als schulterbreit greifen.',
     steps: ['Brust leicht raus, Schultern nach unten ziehen', 'Stange zur oberen Brust ziehen – Ellenbogen zeigen nach unten', 'Kontrolliert nach oben führen, bis die Arme lang sind'],
@@ -176,6 +194,7 @@ export const MOVEMENTS: Movement[] = [
     start: standing(180, 180, 180, 330, 175),
     end: standing(148, 268, 148, 312, 168),
     highlight: ['quads', 'glutes'],
+    secondary: ['hamstrings', 'lowerBack', 'calves'],
     equipment: 'barbellBack',
     setup: 'Stange auf dem oberen Rücken, Füße etwa schulterbreit, Zehen leicht nach außen.',
     steps: ['Hüfte nach hinten schieben und in die Knie gehen', 'Knie in Richtung der Zehen, Rücken gerade', 'Bis die Oberschenkel etwa waagerecht sind, dann kraftvoll hochdrücken'],
@@ -187,6 +206,7 @@ export const MOVEMENTS: Movement[] = [
     start: standing(180, 180, 180, 4, 6),
     end: standing(180, 180, 180, 8, 158),
     highlight: ['biceps'],
+    secondary: ['forearm'],
     equipment: 'dumbbell',
     setup: 'Aufrecht stehen, Hanteln neben dem Körper, Handflächen nach vorne.',
     steps: ['Ellenbogen bleiben eng am Körper', 'Hanteln bis zur Schulter beugen', 'Langsam und vollständig ablassen'],
