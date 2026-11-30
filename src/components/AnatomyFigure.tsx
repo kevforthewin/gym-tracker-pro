@@ -135,7 +135,7 @@ export function AnatomyFigure({ j, primary, secondary = [], ghost }: { j: Joints
   const tl = len(torsoDir);
   const up: P = [torsoDir[0] / tl, torsoDir[1] / tl];
   const neckTop: P = [j.neck[0] + up[0] * 6, j.neck[1] + up[1] * 6];
-  const headC: P = [j.neck[0] + up[0] * 14 + 1.5, j.neck[1] + up[1] * 14];
+  const headC: P = off([j.neck[0] + up[0] * 14, j.neck[1] + up[1] * 14], normal(j.pelvis, j.neck, -1), 1.5);
 
   return (
     <g strokeLinejoin="round">
@@ -199,7 +199,15 @@ export function AnatomyFigure({ j, primary, secondary = [], ghost }: { j: Joints
       {/* Hals + Kopf */}
       <path d={path(segment(j.neck, neckTop, -1, { w0: 3.6, wm: 3.4, w1: 3.4 }, { w0: 4, wm: 3.6, w1: 3.4 }, 4))} fill={skin} stroke={SKIN.line} strokeWidth={lineW} />
       <ellipse cx={headC[0]} cy={headC[1]} rx={8.6} ry={10} fill={skin} stroke={SKIN.line} strokeWidth={lineW} />
-      {!ghost && <path d={`M${headC[0] + 7.6},${headC[1] - 1} l2.6,2.4 l-2.2,0.8`} fill={skin} stroke={SKIN.line} strokeWidth={0.7} />}
+      {!ghost &&
+        (() => {
+          // Nase zeigt zur Vorderseite des Körpers – auch im Liegen
+          const f = normal(j.pelvis, j.neck, -1);
+          const b0 = off(headC, f, 7.8);
+          const tip = off(off(b0, f, 2.6), up, -1.6);
+          const b1 = off(b0, up, -3.2);
+          return <path d={`M${b0[0].toFixed(1)},${b0[1].toFixed(1)} L${tip[0].toFixed(1)},${tip[1].toFixed(1)} L${b1[0].toFixed(1)},${b1[1].toFixed(1)}`} fill={skin} stroke={SKIN.line} strokeWidth={0.7} />;
+        })()}
 
       {/* Arm */}
       <path d={path(upper)} fill={ghost ? skin : 'url(#skin)'} stroke={SKIN.line} strokeWidth={lineW} />

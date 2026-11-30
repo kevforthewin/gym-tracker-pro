@@ -18,7 +18,7 @@ import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
 import { ExplainModal } from '../../components/ExplainModal';
-import { movementViewsFor } from '../../domain/movement';
+import { movementViewsFor } from '../../domain/exerciseLibrary';
 
 const SHOW_EXERCISE_DEMOS = true;
 

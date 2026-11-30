@@ -111,6 +111,9 @@ export function FrontFigure({ j, view, primary, secondary = [], ghost }: { j: Fr
             {!ghost && (
               <>
                 <Shape pts={centerBelly(hip, k, 0.1, 0.9, 6)} role={view === 'front' ? role('quads') : role('hamstrings')} />
+                {/* Abduktoren außen an der Hüfte, Adduktoren an der Innenseite des Oberschenkels */}
+                <Shape pts={centerBelly([hip[0] + s * 6, hip[1] - 4], [k[0] + s * 4, k[1] - (k[1] - hip[1]) * 0.45], 0, 1, 3.2)} role={role('abductors')} />
+                {view === 'front' && <Shape pts={centerBelly([hip[0] - s * 7, hip[1] + 2], [k[0] - s * 5, k[1] - 4], 0, 1, 2.8)} role={role('adductors')} />}
                 {view === 'back' && <Shape pts={centerBelly(k, a, 0.05, 0.6, 4.6)} role={role('calves')} />}
               </>
             )}
@@ -118,7 +121,8 @@ export function FrontFigure({ j, view, primary, secondary = [], ghost }: { j: Fr
         );
       })}
 
-      {/* Rumpf */}
+      {/* Rumpf (verschiebt sich mit dem Körper, z. B. Klimmzug/Kniebeuge) */}
+      <g transform={`translate(0 ${j.dy})`}>
       <path d={path(torso)} fill={skin} stroke={SKIN.line} strokeWidth={lw} />
       {!ghost &&
         (view === 'front' ? (
@@ -131,6 +135,14 @@ export function FrontFigure({ j, view, primary, secondary = [], ghost }: { j: Fr
               [102, 79],
             ]).map((pts, i) => (
               <Shape key={`pec${i}`} pts={pts} role={role('chest')} />
+            ))}
+            {both([
+              [104, 50],
+              [112, 55],
+              [121, 58],
+              [106, 58],
+            ]).map((pts, i) => (
+              <Shape key={`trf${i}`} pts={pts} role={role('traps')} />
             ))}
             <Shape
               pts={[
@@ -195,7 +207,7 @@ export function FrontFigure({ j, view, primary, secondary = [], ghost }: { j: Fr
 
       {/* Hals + Kopf */}
       <rect x={95} y={42} width={10} height={12} rx={4} fill={skin} stroke={SKIN.line} strokeWidth={lw} />
-      <ellipse cx={j.head[0]} cy={j.head[1]} rx={9.5} ry={11.5} fill={skin} stroke={SKIN.line} strokeWidth={lw} />
+      <ellipse cx={j.head[0]} cy={j.head[1] - j.dy} rx={9.5} ry={11.5} fill={skin} stroke={SKIN.line} strokeWidth={lw} />
       {!ghost && view === 'front' && (
         <>
           <ellipse cx={90.5} cy={37} rx={1.5} ry={3} fill={ghost ? SKIN.far : SKIN.near} stroke={SKIN.line} strokeWidth={0.6} />
@@ -203,6 +215,7 @@ export function FrontFigure({ j, view, primary, secondary = [], ghost }: { j: Fr
         </>
       )}
       {!ghost && view === 'back' && <path d="M91,30 Q100,22 109,30" fill="none" stroke={SKIN.line} strokeWidth={0.6} opacity={0.5} />}
+      </g>
 
       {/* Arme */}
       {([1, -1] as const).map((s) => {
