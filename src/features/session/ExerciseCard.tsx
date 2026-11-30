@@ -3,7 +3,7 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName, shortLine } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +17,8 @@ import { fmtDate } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
+import { ExplainModal } from '../../components/ExplainModal';
+import { movementFor } from '../../domain/movement';
 
 const HINT_STYLE = {
   first: 'bg-sky-500/15 text-sky-300',
@@ -66,6 +68,8 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
     return m ? `${[mf?.name, shortLine(m.line)].filter(Boolean).join(' ')} · ${m.name}` : undefined;
   }, [machine?.modelId]);
   const [menu, setMenu] = useState(false);
+  const [explain, setExplain] = useState(false);
+  const movement = movementFor(exercise);
 
   const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps) : info.target);
   const used = info?.used;
@@ -248,6 +252,18 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
           >
             Gerät wechseln
           </Button>
+          {movement && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setMenu(false);
+                setExplain(true);
+              }}
+            >
+              <BookOpen size={18} /> So geht's
+            </Button>
+          )}
           <Button variant="secondary" className="w-full" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
             <LineChart size={18} /> Fortschritt ansehen
           </Button>
@@ -319,6 +335,7 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
           )}
         </div>
       </Modal>
+      {explain && movement && <ExplainModal movement={movement} title={exercise.name} onClose={() => setExplain(false)} />}
     </section>
   );
 }
