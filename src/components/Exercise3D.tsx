@@ -6,10 +6,12 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cycle } from '../domain/movement';
-import { buildBody, type Body3D } from '../three/body3d';
+import { loadHuman, type Body3D } from '../three/human3d';
 import { applyPose, lerp3, type Move3D } from '../three/moves3d';
 
 const PERIOD = 3200;
+/** Langhantel relativ zum Halsansatz: etwas tiefer und hinter dem Hals auf dem oberen Trapez */
+const BAR_ON_TRAPS = new THREE.Vector3(0, -0.035, -0.08);
 
 function metal(color = 0x9a9aa2) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.85 });
@@ -65,13 +67,14 @@ interface GearState {
 }
 
 function buildGear(scene: THREE.Scene, m: Move3D, b: Body3D): GearState {
+  const off = new THREE.Vector3();
   if (m.gear === 'barBack') {
     const bb = barbell(2.0, 0.22);
     scene.add(bb);
     return {
       update: () => {
         // Stange liegt auf dem oberen Trapez, hinter dem Hals
-        const p = b.joints.chest.localToWorld(new THREE.Vector3(0, 0.215, -0.085));
+        const p = b.joints.chest.localToWorld(off.copy(b.joints.neck.position).add(BAR_ON_TRAPS));
         bb.position.copy(p);
         bb.rotation.set(0, 0, 0);
       },
@@ -79,8 +82,7 @@ function buildGear(scene: THREE.Scene, m: Move3D, b: Body3D): GearState {
   }
   if (m.gear === 'dumbbells') {
     const ds = [dumbbell(), dumbbell()];
-    ds.forEach((d, i) => b.joints[i ? 'wristL' : 'wristR'].add(d));
-    ds.forEach((d) => d.position.set(0, -0.075, 0.012));
+    ds.forEach((d, i) => b.grip[i ? 'L' : 'R'].add(d));
     return { update: () => undefined };
   }
   // Latzug: Sitz, Knie-Polster, Turm mit Rolle, Seil und Stange zwischen den Händen
@@ -131,8 +133,8 @@ function buildGear(scene: THREE.Scene, m: Move3D, b: Body3D): GearState {
   return {
     update: () => {
       // Stange in der Mitte zwischen den Händen
-      b.joints.wristR.localToWorld(a.set(0, -0.075, 0.012));
-      b.joints.wristL.localToWorld(c.set(0, -0.075, 0.012));
+      b.grip.R.getWorldPosition(a);
+      b.grip.L.getWorldPosition(c);
       bar.position.copy(a).add(c).multiplyScalar(0.5);
       bar.position.y += 0.02;
       const top = pulley.position;
@@ -160,7 +162,7 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, w / h, 0.05, 30);
     const dist = 3.3;
-    const az = azimuth ?? 35;
+    const az = azimuth ?? move.azimuth ?? 35;
     camera.position.set(Math.sin(THREE.MathUtils.degToRad(az)) * dist, move.focusY + 0.35, Math.cos(THREE.MathUtils.degToRad(az)) * dist);
 
     // Licht: weiches Himmelslicht, Hauptlicht von vorne-oben (mit Schatten), kühles Kantenlicht von hinten
@@ -192,10 +194,25 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
     ring.position.y = 0.001;
     scene.add(ring);
 
-    const body = buildBody();
-    scene.add(body.root);
-    body.setRoles(move.highlight, move.secondary ?? []);
-    const gear = buildGear(scene, move, body);
+    let raf = 0;
+    let disposed = false;
+    loadHuman().then((body) => {
+      if (disposed) return;
+      scene.add(body.root);
+      body.setRoles(move.highlight, move.secondary ?? []);
+      const gear = buildGear(scene, move, body);
+      const t0 = performance.now();
+      const frame = (t: number) => {
+        const k = progress ?? cycle((t - t0) / PERIOD);
+        applyPose(body, move, lerp3(move.start, move.end, k));
+        gear.update(body);
+        controls.update();
+        renderer.render(scene, camera);
+        if (progress === undefined) raf = requestAnimationFrame(frame);
+        else el.dataset.ready = '1';
+      };
+      raf = requestAnimationFrame(frame);
+    }, (e) => console.error(e));
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, move.focusY - 0.1, 0.05);
@@ -210,17 +227,6 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
     controls.addEventListener('start', () => (controls.autoRotate = false));
     controls.update();
 
-    let raf = 0;
-    const t0 = performance.now();
-    const frame = (t: number) => {
-      const k = progress ?? cycle((t - t0) / PERIOD);
-      applyPose(body, move, lerp3(move.start, move.end, k));
-      gear.update(body);
-      controls.update();
-      renderer.render(scene, camera);
-      if (progress === undefined) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
 
     const onResize = () => {
       const nw = el.clientWidth;
@@ -231,6 +237,7 @@ export default function Exercise3D({ move, progress, azimuth }: { move: Move3D; 
     };
     window.addEventListener('resize', onResize);
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       controls.dispose();

@@ -30,6 +30,8 @@ export interface Move3D {
   highlight: Highlight[];
   secondary?: Highlight[];
   gear: Gear3D;
+  /** Startblickwinkel in Grad (0 = von vorne); Standard 35 */
+  azimuth?: number;
   /** Blickpunkt (Höhe) für die Kamera */
   focusY: number;
 }
@@ -49,8 +51,8 @@ export const MOVES_3D: Move3D[] = [
     id: 'squat',
     title: 'Kniebeuge',
     anchor: 'feet',
-    start: stand({ arm: { flex: -5, abd: 30, rot: 120 }, elbow: 150, hip: { flex: 0, abd: 9 } }),
-    end: stand({ pelvis: 30, spine: 10, arm: { flex: 20, abd: 40, rot: 110 }, elbow: 150, hip: { flex: 112, abd: 16 }, knee: 118 }),
+    start: stand({ arm: { flex: -16, abd: 2, rot: 138 }, elbow: 150, hip: { flex: 0, abd: 9 } }),
+    end: stand({ pelvis: 30, spine: 10, arm: { flex: 30, abd: 10, rot: 126 }, elbow: 160, hip: { flex: 112, abd: 16 }, knee: 118 }),
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings', 'lowerBack', 'adductors', 'calves'],
     gear: 'barBack',
@@ -61,19 +63,20 @@ export const MOVES_3D: Move3D[] = [
     title: 'Latzug',
     anchor: 'seat',
     seatHeight: 0.56,
-    start: { pelvis: -6, spine: -8, arm: { flex: 12, abd: 158, rot: 90 }, elbow: 12, hip: { flex: 92, abd: 10 }, knee: 92 },
-    end: { pelvis: -8, spine: -10, arm: { flex: -30, abd: 65, rot: 50 }, elbow: 140, hip: { flex: 92, abd: 10 }, knee: 92 },
+    start: { pelvis: -6, spine: -8, arm: { flex: -14, abd: 166, rot: 75 }, elbow: 6, hip: { flex: 92, abd: 10 }, knee: 92 },
+    end: { pelvis: -8, spine: -10, arm: { flex: -50, abd: 10, rot: 75 }, elbow: 156, hip: { flex: 92, abd: 10 }, knee: 92 },
     highlight: ['lats'],
     secondary: ['biceps', 'rearDelt', 'traps', 'forearm'],
     gear: 'pulldown',
+    azimuth: 145,
     focusY: 1.25,
   },
   {
     id: 'lateral-raise',
     title: 'Seitheben',
     anchor: 'feet',
-    start: stand({ spine: 6, arm: { flex: 12, abd: 10, rot: 0 }, elbow: 14 }),
-    end: stand({ spine: 6, arm: { flex: 16, abd: 88, rot: -8 }, elbow: 16 }),
+    start: stand({ spine: 6, arm: { flex: 12, abd: 10, rot: 16 }, elbow: 14 }),
+    end: stand({ spine: 6, arm: { flex: 16, abd: 88, rot: 8 }, elbow: 16 }),
     highlight: ['sideDelt'],
     secondary: ['frontDelt', 'traps'],
     gear: 'dumbbells',

@@ -1,0 +1,306 @@
+{
+ "source": "MakeHuman base mesh, default rig and weights (CC0 1.0), makehumancommunity/makehuman",
+ "vertices": 13380,
+ "triangles": 26756,
+ "joints": [
+  {
+   "name": "pelvis",
+   "parent": null,
+   "pos": [
+    0.0,
+    0.94687,
+    0.00371
+   ]
+  },
+  {
+   "name": "spine",
+   "parent": "pelvis",
+   "pos": [
+    0.0,
+    1.03397,
+    -0.0289
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine",
+   "pos": [
+    0.0,
+    1.16429,
+    -0.02897
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "pos": [
+    0.0,
+    1.51895,
+    0.01182
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pos": [
+    0.0,
+    1.61786,
+    0.04874
+   ]
+  },
+  {
+   "name": "clavicleR",
+   "parent": "chest",
+   "pos": [
+    -0.02331,
+    1.44272,
+    0.02288
+   ]
+  },
+  {
+   "name": "shoulderR",
+   "parent": "clavicleR",
+   "pos": [
+    -0.19085,
+    1.41176,
+    0.01829
+   ],
+   "end": [
+    -0.36049,
+    1.21747,
+    0.01601
+   ]
+  },
+  {
+   "name": "elbowR",
+   "parent": "shoulderR",
+   "pos": [
+    -0.36049,
+    1.21747,
+    0.01601
+   ],
+   "end": [
+    -0.4983,
+    1.08585,
+    0.2125
+   ]
+  },
+  {
+   "name": "wristR",
+   "parent": "elbowR",
+   "pos": [
+    -0.4983,
+    1.08585,
+    0.2125
+   ],
+   "end": [
+    -0.55569,
+    1.00295,
+    0.32499
+   ]
+  },
+  {
+   "name": "fingersR",
+   "parent": "wristR",
+   "pos": [
+    -0.54758,
+    1.03112,
+    0.30106
+   ]
+  },
+  {
+   "name": "hipR",
+   "parent": "pelvis",
+   "pos": [
+    -0.11053,
+    0.94036,
+    -0.00724
+   ],
+   "end": [
+    -0.15382,
+    0.5162,
+    0.02752
+   ]
+  },
+  {
+   "name": "kneeR",
+   "parent": "hipR",
+   "pos": [
+    -0.15382,
+    0.5162,
+    0.02752
+   ],
+   "end": [
+    -0.20241,
+    0.07319,
+    0.01557
+   ]
+  },
+  {
+   "name": "ankleR",
+   "parent": "kneeR",
+   "pos": [
+    -0.20241,
+    0.07319,
+    0.01557
+   ]
+  },
+  {
+   "name": "clavicleL",
+   "parent": "chest",
+   "pos": [
+    0.02331,
+    1.44272,
+    0.02288
+   ]
+  },
+  {
+   "name": "shoulderL",
+   "parent": "clavicleL",
+   "pos": [
+    0.19085,
+    1.41176,
+    0.01829
+   ],
+   "end": [
+    0.36049,
+    1.21747,
+    0.01601
+   ]
+  },
+  {
+   "name": "elbowL",
+   "parent": "shoulderL",
+   "pos": [
+    0.36049,
+    1.21747,
+    0.01601
+   ],
+   "end": [
+    0.4983,
+    1.08585,
+    0.2125
+   ]
+  },
+  {
+   "name": "wristL",
+   "parent": "elbowL",
+   "pos": [
+    0.4983,
+    1.08585,
+    0.2125
+   ],
+   "end": [
+    0.55569,
+    1.00295,
+    0.32499
+   ]
+  },
+  {
+   "name": "fingersL",
+   "parent": "wristL",
+   "pos": [
+    0.54758,
+    1.03112,
+    0.30106
+   ]
+  },
+  {
+   "name": "hipL",
+   "parent": "pelvis",
+   "pos": [
+    0.11053,
+    0.94036,
+    -0.00724
+   ],
+   "end": [
+    0.15382,
+    0.5162,
+    0.02752
+   ]
+  },
+  {
+   "name": "kneeL",
+   "parent": "hipL",
+   "pos": [
+    0.15382,
+    0.5162,
+    0.02752
+   ],
+   "end": [
+    0.20241,
+    0.07319,
+    0.01557
+   ]
+  },
+  {
+   "name": "ankleL",
+   "parent": "kneeL",
+   "pos": [
+    0.20241,
+    0.07319,
+    0.01557
+   ]
+  }
+ ],
+ "regions": [
+  "none",
+  "chest",
+  "abs",
+  "traps",
+  "lats",
+  "lowerBack",
+  "frontDelt",
+  "sideDelt",
+  "rearDelt",
+  "biceps",
+  "triceps",
+  "forearm",
+  "glutes",
+  "abductors",
+  "quads",
+  "hamstrings",
+  "adductors",
+  "calves"
+ ],
+ "gripR": [
+  -0.53526,
+  1.0448,
+  0.27892
+ ],
+ "knuckleAxisR": [
+  0.38598,
+  0.44409,
+  0.80858
+ ],
+ "tipR": [
+  -0.55851,
+  0.95519,
+  0.3625
+ ],
+ "eyeR": [
+  -0.03005,
+  1.66011,
+  0.12936
+ ],
+ "gripL": [
+  0.53526,
+  1.0448,
+  0.27892
+ ],
+ "knuckleAxisL": [
+  -0.38598,
+  0.44409,
+  0.80858
+ ],
+ "tipL": [
+  0.55851,
+  0.95519,
+  0.3625
+ ],
+ "eyeL": [
+  0.03005,
+  1.66011,
+  0.12936
+ ]
+}
