@@ -6,6 +6,8 @@
  *   0 = nach unten, 90 = nach vorne (rechts), 180 = nach oben, 270 = nach hinten (links).
  */
 
+import { FRONT_MOVEMENTS, type FrontMovement } from './movementFront';
+
 export const LEN = { torso: 54, neck: 6, head: 10, upperArm: 30, forearm: 27, thigh: 42, shin: 40, foot: 13 };
 
 export interface Pose {
@@ -124,7 +126,8 @@ export type Highlight =
   | 'abs'
   | 'lowerBack'
   | 'forearm'
-  | 'traps';
+  | 'traps'
+  | 'sideDelt';
 export type Equipment = 'pressMachine' | 'pulldown' | 'barbellBack' | 'dumbbell';
 
 export interface Movement {
@@ -214,14 +217,21 @@ export const MOVEMENTS: Movement[] = [
   },
 ];
 
-/** Welche Animation passt zu einer Übung? (Prototyp: wenige Muster) */
-export function movementFor(ex: { id: string; name: string }): Movement | undefined {
+/** Seiten- oder Front-/Rückansicht */
+export type AnyMovement = (Movement & { view?: 'side' }) | FrontMovement;
+export const isFront = (m: AnyMovement): m is FrontMovement => m.view === 'front' || m.view === 'back';
+
+/** Welche Animation passt zu einer Übung? */
+export function movementFor(ex: { id: string; name: string }): AnyMovement | undefined {
   const n = `${ex.id} ${ex.name}`.toLowerCase();
-  const pick = (id: string) => MOVEMENTS.find((m) => m.id === id);
-  if (/schräg|incline|negativ|decline|schulter|shoulder|dips/.test(n)) return undefined;
-  if (/brustpresse|chest-press|chest press/.test(n)) return pick('press');
-  if (/latzug|lat-pulldown|pull ?down/.test(n)) return pick('pulldown');
-  if (/kniebeuge|squat/.test(n) && !/hack|belt|pendel|multipresse|smith/.test(n)) return pick('squat');
-  if (/curl|bizeps|biceps/.test(n) && !/bein|leg/.test(n)) return pick('curl');
+  const side = (id: string) => MOVEMENTS.find((m) => m.id === id);
+  const front = (id: string) => FRONT_MOVEMENTS.find((m) => m.id === id);
+  if (/seitheb|lateral/.test(n)) return front('lateral-raise');
+  if (/schulterdr|schulterpresse|shoulder-press|shoulder press/.test(n)) return front('shoulder-press');
+  if (/latzug|lat-pulldown|pull ?down/.test(n)) return front('pulldown-back');
+  if (/schräg|incline|negativ|decline|dips/.test(n)) return undefined;
+  if (/brustpresse|chest-press|chest press/.test(n)) return side('press');
+  if (/kniebeuge|squat/.test(n) && !/hack|belt|pendel|multipresse|smith/.test(n)) return side('squat');
+  if (/curl|bizeps|biceps/.test(n) && !/bein|leg/.test(n)) return side('curl');
   return undefined;
 }

@@ -1,6 +1,8 @@
 /** Animierte Übungsfigur (SVG): bewegt sich zwischen Start- und Endposition, Zielmuskel orange. */
 import { useEffect, useRef, useState } from 'react';
-import { cycle, joints, lerpPose, type Joints, type Movement } from '../domain/movement';
+import { cycle, isFront, joints, lerpPose, type AnyMovement, type Joints, type Movement } from '../domain/movement';
+import { frontJoints, lerpFront, type FrontJoints, type FrontMovement } from '../domain/movementFront';
+import { FrontFigure } from './FrontFigure';
 import { AnatomyFigure } from './AnatomyFigure';
 
 const EQUIP = '#48484a';
@@ -91,7 +93,7 @@ function viewBoxFor(m: Movement): string {
   return `${(cx - size / 2).toFixed(1)} ${(y1 - size).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`;
 }
 
-export function ExerciseDemo({ movement, size = 220, progress }: { movement: Movement; size?: number; /** fester Zeitpunkt 0–1 statt Animation */ progress?: number }) {
+export function ExerciseDemo({ movement, size = 220, progress }: { movement: AnyMovement; size?: number; /** fester Zeitpunkt 0–1 statt Animation */ progress?: number }) {
   const reduced = progress !== undefined || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [k, setK] = useState(progress ?? (reduced ? 1 : 0));
   const raf = useRef(0);
@@ -106,6 +108,7 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Mov
     return () => cancelAnimationFrame(raf.current);
   }, [reduced, movement.id]);
 
+  if (isFront(movement)) return <FrontScene m={movement} k={k} size={size} />;
   const j0 = joints(movement.start);
   const j = joints(lerpPose(movement.start, movement.end, k));
   const vb = viewBoxFor(movement);
@@ -117,6 +120,83 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Mov
         <AnatomyFigure j={j0} primary={[]} ghost />
       </g>
       <AnatomyFigure j={j} primary={movement.highlight} secondary={movement.secondary} />
+    </svg>
+  );
+}
+
+function FrontEquipment({ m, j }: { m: FrontMovement; j: FrontJoints }) {
+  const hands = [j.hand, j.mirror(j.hand)];
+  const bell = (h: [number, number], key: number) => (
+    <g key={key}>
+      <circle cx={h[0]} cy={h[1]} r={6.5} fill="#636366" stroke="#2c2c2e" strokeWidth={1} />
+      <circle cx={h[0]} cy={h[1]} r={2.4} fill="#3a3a3c" />
+    </g>
+  );
+  if (m.equipment === 'pulldownBack') {
+    const y = (hands[0][1] + hands[1][1]) / 2;
+    return (
+      <g>
+        <circle cx={100} cy={6} r={4.5} fill={EQUIP} />
+        <line x1={100} y1={6} x2={100} y2={y} stroke="#8e8e93" strokeWidth={1.4} />
+        <rect x={hands[1][0] - 10} y={y - 2.5} width={hands[0][0] - hands[1][0] + 20} height={5} rx={2.5} fill="#8e8e93" />
+      </g>
+    );
+  }
+  return <g>{hands.map(bell)}</g>;
+}
+
+function FrontBackdrop({ m }: { m: FrontMovement }) {
+  const floor = <line x1={40} y1={198} x2={160} y2={198} stroke={EQUIP} strokeWidth={2} strokeLinecap="round" />;
+  if (m.equipment === 'benchDumbbells')
+    return (
+      <g>
+        {floor}
+        <rect x={76} y={40} width={48} height={92} rx={8} fill="#2c2c2e" />
+        <rect x={68} y={126} width={64} height={9} rx={4} fill={EQUIP} />
+        <rect x={97} y={135} width={6} height={63} fill={EQUIP} />
+      </g>
+    );
+  if (m.equipment === 'pulldownBack')
+    return (
+      <g>
+        {floor}
+        <rect x={70} y={126} width={60} height={9} rx={4} fill={EQUIP} />
+        <rect x={97} y={135} width={6} height={63} fill={EQUIP} />
+      </g>
+    );
+  return floor;
+}
+
+function FrontScene({ m, k, size }: { m: FrontMovement; k: number; size: number }) {
+  const j0 = frontJoints(m.start, m.seated);
+  const j = frontJoints(lerpFront(m.start, m.end, k), m.seated);
+  // Ausschnitt über die ganze Bewegung
+  const pts: [number, number][] = [[100, 22], [100, 200]];
+  for (const t of [0, 0.5, 1]) {
+    const x = frontJoints(lerpFront(m.start, m.end, t), m.seated);
+    pts.push(x.hand, x.mirror(x.hand), x.elbow, x.mirror(x.elbow));
+  }
+  if (m.equipment === 'pulldownBack') pts.push([100, 2]);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const pad = 12;
+  const x0 = Math.min(...xs) - pad;
+  const x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad / 2;
+  const y1 = Math.max(...ys) + 2;
+  const sz = Math.max(x1 - x0, y1 - y0);
+  const vb = `${((x0 + x1) / 2 - sz / 2).toFixed(1)} ${(y1 - sz).toFixed(1)} ${sz.toFixed(1)} ${sz.toFixed(1)}`;
+  void y0;
+  return (
+    <svg viewBox={vb} width={size} height={size} role="img" aria-label={`Animation: ${m.title} (${m.view === 'front' ? 'von vorne' : 'von hinten'})`} className="mx-auto block">
+      <FrontBackdrop m={m} />
+      {/* von hinten liegt die Stange hinter der Person */}
+      {m.view === 'back' && <FrontEquipment m={m} j={j} />}
+      <g opacity={0.22}>
+        <FrontFigure j={j0} view={m.view} primary={[]} ghost />
+      </g>
+      <FrontFigure j={j} view={m.view} primary={m.highlight} secondary={m.secondary} />
+      {m.view === 'front' && <FrontEquipment m={m} j={j} />}
     </svg>
   );
 }

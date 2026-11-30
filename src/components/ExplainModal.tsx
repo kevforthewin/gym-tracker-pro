@@ -2,14 +2,17 @@
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from './ui';
 import { ExerciseDemo } from './ExerciseDemo';
-import type { Movement } from '../domain/movement';
+import type { AnyMovement } from '../domain/movement';
 
-export function ExplainModal({ movement, title, onClose }: { movement: Movement; title: string; onClose: () => void }) {
+export function ExplainModal({ movement, title, onClose }: { movement: AnyMovement; title: string; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={title}>
       <div className="rounded-2xl bg-black/60 py-2">
         <ExerciseDemo movement={movement} />
       </div>
+      {'view' in movement && movement.view && movement.view !== 'side' && (
+        <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">{movement.view === 'front' ? 'Ansicht von vorne' : 'Ansicht von hinten'}</p>
+      )}
       <p className="mt-1 text-center text-[11px] text-slate-500">Orange: Zielmuskel · Braun: hilft mit · Schatten: Startposition</p>
       <p className="mt-3 text-sm text-slate-300">{movement.setup}</p>
       <ol className="mt-3 space-y-2 text-sm">

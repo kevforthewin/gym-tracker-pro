@@ -18,7 +18,9 @@ describe('movement', () => {
     expect(mid.elbow[1]).toBeGreaterThan(mid.hand[1]);
   });
   it('ordnet Übungen zu', () => {
-    expect(movementFor({ id: 'lat-pulldown', name: 'Latzug' })?.id).toBe('pulldown');
+    expect(movementFor({ id: 'lat-pulldown', name: 'Latzug' })?.id).toBe('pulldown-back');
+    expect(movementFor({ id: 'cable-lateral-raise', name: 'Kabel-Seitheben (links)' })?.id).toBe('lateral-raise');
+    expect(movementFor({ id: 'db-shoulder-press', name: 'Schulterdrücken (Kurzhantel)' })?.id).toBe('shoulder-press');
     expect(movementFor({ id: 'chest-press', name: 'Brustpresse' })?.id).toBe('press');
     expect(movementFor({ id: 'incline-chest-press', name: 'Schrägbankpresse (Maschine)' })).toBeUndefined();
     expect(movementFor({ id: 'leg-curl-seated', name: 'Beinbeuger sitzend' })).toBeUndefined();

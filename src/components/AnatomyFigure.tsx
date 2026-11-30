@@ -5,9 +5,9 @@
  */
 import type { Highlight, Joints } from '../domain/movement';
 
-type P = [number, number];
+export type P = [number, number];
 
-const SKIN = { near: '#c7c7cc', nearShade: '#a1a1a8', far: '#5e5e64', line: '#2c2c2e' };
+export const SKIN = { near: '#c7c7cc', nearShade: '#a1a1a8', far: '#5e5e64', line: '#2c2c2e' };
 const MUSCLE = { far: '#55555b' };
 export const ACCENT = { primary: '#ff6a2c', primaryLight: '#ffa06e', secondary: '#8a5b47' };
 
@@ -21,10 +21,10 @@ const normal = (a: P, b: P, front: 1 | -1): P => {
   return [(-d[1] / l) * -front, (d[0] / l) * -front];
 };
 const off = (p: P, n: P, k: number): P => [p[0] + n[0] * k, p[1] + n[1] * k];
-const path = (pts: P[]) => `M${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L')}Z`;
+export const path = (pts: P[]) => `M${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L')}Z`;
 
 /** Breitenprofil: Start-, Mitte-, Endbreite mit weicher Wölbung bei `peak` */
-type Profile = { w0: number; wm: number; w1: number; peak?: number };
+export type Profile = { w0: number; wm: number; w1: number; peak?: number };
 const width = (pr: Profile, t: number) => {
   const pk = pr.peak ?? 0.4;
   if (t <= pk) return pr.w0 + (pr.wm - pr.w0) * Math.sin(((t / pk) * Math.PI) / 2);
@@ -32,7 +32,7 @@ const width = (pr: Profile, t: number) => {
 };
 
 /** Umriss eines Segments: Vorder- und Rückseite können unterschiedlich gewölbt sein */
-function segment(a: P, b: P, front: 1 | -1, frontPr: Profile, backPr: Profile, steps = 14): P[] {
+export function segment(a: P, b: P, front: 1 | -1, frontPr: Profile, backPr: Profile, steps = 14): P[] {
   const n = normal(a, b, front);
   const fs: P[] = [];
   const bs: P[] = [];
