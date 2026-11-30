@@ -20,6 +20,8 @@ import { SetTable } from './SetTable';
 import { ExplainModal } from '../../components/ExplainModal';
 import { movementFor } from '../../domain/movement';
 
+const SHOW_EXERCISE_DEMOS = false;
+
 const HINT_STYLE = {
   first: 'bg-sky-500/15 text-sky-300',
   increase: 'bg-emerald-500/15 text-emerald-300',
@@ -69,7 +71,8 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
   }, [machine?.modelId]);
   const [menu, setMenu] = useState(false);
   const [explain, setExplain] = useState(false);
-  const movement = movementFor(exercise);
+  // „So geht's“ vorerst ausgeblendet – die eigene Figur wirkt nicht professionell genug (Entscheidung über lizenzierte Animationen offen)
+  const movement = SHOW_EXERCISE_DEMOS ? movementFor(exercise) : undefined;
 
   const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps) : info.target);
   const used = info?.used;
