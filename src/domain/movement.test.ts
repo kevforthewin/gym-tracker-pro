@@ -27,3 +27,11 @@ describe('movement', () => {
     expect(movementFor({ id: 'x', name: 'SZ-Curls' })?.id).toBe('curl');
   });
 });
+
+describe('Ansichten', () => {
+  it('Latzug gibt es von hinten und von der Seite', async () => {
+    const { movementViewsFor } = await import('./movement');
+    expect(movementViewsFor({ id: 'lat-pulldown', name: 'Latzug' }).map((m) => m.id)).toEqual(['pulldown-back', 'pulldown']);
+    expect(movementViewsFor({ id: 'chest-press', name: 'Brustpresse' })).toHaveLength(1);
+  });
+});

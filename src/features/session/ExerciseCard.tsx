@@ -18,7 +18,7 @@ import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
 import { ExplainModal } from '../../components/ExplainModal';
-import { movementFor } from '../../domain/movement';
+import { movementViewsFor } from '../../domain/movement';
 
 const SHOW_EXERCISE_DEMOS = true;
 
@@ -72,7 +72,8 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
   const [menu, setMenu] = useState(false);
   const [explain, setExplain] = useState(false);
   // „So geht's“ vorerst ausgeblendet – die eigene Figur wirkt nicht professionell genug (Entscheidung über lizenzierte Animationen offen)
-  const movement = SHOW_EXERCISE_DEMOS ? movementFor(exercise) : undefined;
+  const views = SHOW_EXERCISE_DEMOS ? movementViewsFor(exercise) : [];
+  const movement = views[0];
 
   const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps) : info.target);
   const used = info?.used;
@@ -338,7 +339,7 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
           )}
         </div>
       </Modal>
-      {explain && movement && <ExplainModal movement={movement} title={exercise.name} onClose={() => setExplain(false)} />}
+      {explain && movement && <ExplainModal views={views} title={exercise.name} onClose={() => setExplain(false)} />}
     </section>
   );
 }

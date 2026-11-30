@@ -120,7 +120,36 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Any
         <AnatomyFigure j={j0} primary={[]} ghost />
       </g>
       <AnatomyFigure j={j} primary={movement.highlight} secondary={movement.secondary} />
+      {movement.id === 'pulldown' && <PulldownGuides j={j} j0={j0} end={joints(movement.end)} />}
     </svg>
+  );
+}
+
+/** Hilfslinien Latzug (Seite): gerade Zugbahn zur oberen Brust + leichte Rücklage des Oberkörpers */
+function PulldownGuides({ j, j0, end }: { j: Joints; j0: Joints; end: Joints }) {
+  const GUIDE = '#ffd60a';
+  // Rücklage: Winkel zwischen Senkrechter und Rumpf
+  const dx = j.neck[0] - j.pelvis[0];
+  const dy = j.pelvis[1] - j.neck[1];
+  const lean = Math.round((Math.atan2(-dx, dy) * 180) / Math.PI);
+  const r = 84;
+  const l = Math.hypot(dx, dy) || 1;
+  const a1: [number, number] = [j.pelvis[0], j.pelvis[1] - r];
+  const a2: [number, number] = [j.pelvis[0] + (dx / l) * r, j.pelvis[1] - (dy / l) * r];
+  const tip = (k: number): [number, number] => [j.pelvis[0] + (dx / l) * k, j.pelvis[1] - (dy / l) * k];
+  return (
+    <g pointerEvents="none">
+      {/* Zugbahn der Stange */}
+      <line x1={j0.hand[0]} y1={j0.hand[1]} x2={end.hand[0]} y2={end.hand[1]} stroke={GUIDE} strokeWidth={1} strokeDasharray="3 3" opacity={0.8} />
+      <circle cx={end.hand[0]} cy={end.hand[1]} r={2.2} fill={GUIDE} opacity={0.9} />
+      {/* Senkrechte + Rumpflinie über den Kopf hinaus, Bogen dazwischen = Rücklage */}
+      <line x1={j.pelvis[0]} y1={j.pelvis[1] - 60} x2={j.pelvis[0]} y2={j.pelvis[1] - r - 6} stroke={GUIDE} strokeWidth={0.8} strokeDasharray="2 2" opacity={0.7} />
+      <line x1={tip(60)[0]} y1={tip(60)[1]} x2={tip(r + 6)[0]} y2={tip(r + 6)[1]} stroke={GUIDE} strokeWidth={0.8} strokeDasharray="2 2" opacity={0.7} />
+      <path d={`M${a1[0]},${a1[1]} A${r},${r} 0 0 0 ${a2[0].toFixed(1)},${a2[1].toFixed(1)}`} fill="none" stroke={GUIDE} strokeWidth={1.4} />
+      <text x={a2[0] - 3} y={a2[1] + 2} fontSize={8} fill={GUIDE} fontWeight={700} textAnchor="end">
+        ≈{Math.max(0, lean)}°
+      </text>
+    </g>
   );
 }
 

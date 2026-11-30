@@ -188,7 +188,11 @@ export const MOVEMENTS: Movement[] = [
     secondary: ['biceps', 'rearDelt', 'forearm'],
     equipment: 'pulldown',
     setup: 'Knie unter dem Polster fixieren, Stange etwas breiter als schulterbreit greifen.',
-    steps: ['Brust leicht raus, Schultern nach unten ziehen', 'Stange zur oberen Brust ziehen – Ellenbogen zeigen nach unten', 'Kontrolliert nach oben führen, bis die Arme lang sind'],
+    steps: [
+      'Oberkörper leicht zurücklehnen (etwa 15°), Brust raus',
+      'Stange senkrecht nach unten zur oberen Brust ziehen – Ellenbogen nach unten und leicht nach hinten',
+      'Kontrolliert nach oben führen, bis die Arme lang sind',
+    ],
     mistake: 'Mit Schwung aus dem Oberkörper ziehen oder die Stange in den Nacken ziehen.',
   },
   {
@@ -235,3 +239,14 @@ export function movementFor(ex: { id: string; name: string }): AnyMovement | und
   if (/curl|bizeps|biceps/.test(n) && !/bein|leg/.test(n)) return side('curl');
   return undefined;
 }
+
+/** Alle verfügbaren Ansichten einer Übung (erste = Standard), z. B. Latzug von hinten und von der Seite */
+export function movementViewsFor(ex: { id: string; name: string }): AnyMovement[] {
+  const main = movementFor(ex);
+  if (!main) return [];
+  const extra: Record<string, string> = { 'pulldown-back': 'pulldown' };
+  const alt = extra[main.id] ? MOVEMENTS.find((m) => m.id === extra[main.id]) : undefined;
+  return alt ? [main, alt] : [main];
+}
+
+export const viewLabel = (m: AnyMovement) => (m.view === 'front' ? 'Von vorne' : m.view === 'back' ? 'Von hinten' : 'Von der Seite');
