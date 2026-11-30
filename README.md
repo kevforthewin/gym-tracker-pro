@@ -1,5 +1,7 @@
 # HopTrack
 
+Live: https://kevforthewin.github.io/hoptrack/
+
 Trainings-Tracker für Leute, die in **mehreren Studios** trainieren (z. B. mit Urban Sports Club).
 Jedes Gerät gehört zu einem Gym, Geräte sind Herstellermodellen zugeordnet – so werden Werte am
 gleichen Modell in verschiedenen Gyms vergleichbar.
@@ -34,7 +36,7 @@ npm run build
    Danach dasselbe mit `0002_seed_catalog.sql` , `0003_feedback.sql`, `0004_cardio_session.sql`, `0006_plan_slots.sql`, `0007_deload.sql` `0009_session_visibility.sql` und `0010_plan_skip_gyms.sql`.
 3. **Authentication → Sign In / Providers → Email** aktiv lassen. Unter **Authentication → Emails → Magic Link**
    im Text `{{ .Token }}` ergänzen, damit die Mail den 6-stelligen Code enthält (wichtig für die installierte iPhone-App).
-4. **Authentication → URL Configuration:** *Site URL* = `https://<github-name>.github.io/gym-tracker-pro/`.
+4. **Authentication → URL Configuration:** *Site URL* = `https://<github-name>.github.io/hoptrack/`.
 5. **Project Settings → API:** *Project URL* und *anon public key* kopieren und im GitHub-Repo unter
    **Settings → Secrets and variables → Actions → Variables** als `SUPABASE_URL` und `SUPABASE_ANON_KEY` anlegen.
    (Der anon key ist öffentlich by design; geschützt wird über Row Level Security.)
