@@ -13,6 +13,7 @@ import { PlanHubPage } from './features/plan/PlanHubPage';
 import { useSyncBootstrap } from './sync/useSync';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
+const Dev3D = import.meta.env.DEV ? lazy(() => import('./dev/Dev3D')) : null;
 
 export default function App() {
   useSyncBootstrap();
@@ -38,6 +39,16 @@ export default function App() {
           />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/plan-import" element={<PlanImportPage />} />
+          {Dev3D && (
+            <Route
+              path="/dev3d"
+              element={
+                <Suspense fallback={null}>
+                  <Dev3D />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

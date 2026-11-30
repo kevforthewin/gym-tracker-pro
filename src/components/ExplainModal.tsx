@@ -1,28 +1,42 @@
 /** „So geht's“: animierte Figur + kurze Anleitung zu einer Übung */
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal, Segmented } from './ui';
 import { ExerciseDemo } from './ExerciseDemo';
 import { viewLabel, type AnyMovement } from '../domain/movement';
+import { move3dFor } from '../three/moves3dData';
+
+// three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
+const Exercise3D = lazy(() => import('./Exercise3D'));
 
 /** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
 export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; title: string; onClose: () => void }) {
   const [idx, setIdx] = useState(0);
-  const movement = views[idx] ?? views[0];
+  const move3d = move3dFor(views.map((v) => v.id));
+  const is3d = idx === views.length;
+  const movement = views[Math.min(idx, views.length - 1)] ?? views[0];
+  const options = [...views.map((v, i) => ({ value: String(i), label: viewLabel(v) })), ...(move3d ? [{ value: String(views.length), label: '3D (Beta)' }] : [])];
   return (
     <Modal open onClose={onClose} title={title}>
-      {views.length > 1 && (
+      {options.length > 1 && (
         <div className="mb-3">
-          <Segmented value={String(idx)} onChange={(v) => setIdx(Number(v))} options={views.map((v, i) => ({ value: String(i), label: viewLabel(v) }))} />
+          <Segmented value={String(idx)} onChange={(v) => setIdx(Number(v))} options={options} />
         </div>
       )}
       <div className="rounded-2xl bg-black/60 py-2">
-        <ExerciseDemo key={movement.id} movement={movement} />
+        {is3d && move3d ? (
+          <Suspense fallback={<div className="flex h-80 items-center justify-center text-sm text-slate-500">3D wird geladen …</div>}>
+            <Exercise3D move={move3d} />
+          </Suspense>
+        ) : (
+          <ExerciseDemo key={movement.id} movement={movement} />
+        )}
       </div>
-      {views.length === 1 && movement.view && movement.view !== 'side' && (
+      {is3d && <p className="mt-1 text-center text-[11px] text-slate-400">Mit dem Finger drehen · zwei Finger zum Zoomen</p>}
+      {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (
         <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">Ansicht {movement.view === 'front' ? 'von vorne' : 'von hinten'}</p>
       )}
-      <p className="mt-1 text-center text-[11px] text-slate-500">Orange: Zielmuskel · Braun: hilft mit · Schatten: Startposition</p>
+      <p className="mt-1 text-center text-[11px] text-slate-500">Orange: Zielmuskel · Braun: hilft mit{is3d ? "" : " · Schatten: Startposition"}</p>
       <p className="mt-3 text-sm text-slate-300">{movement.setup}</p>
       <ol className="mt-3 space-y-2 text-sm">
         {movement.steps.map((s, i) => (
