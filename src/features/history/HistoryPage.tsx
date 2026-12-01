@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CardioIcon } from '../../components/CardioIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -27,6 +27,17 @@ export function HistoryPage() {
   const [editCardio, setEditCardio] = useState<CardioEntry | null>(null);
   const now = new Date();
   const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  // Ist der aktuelle Monat noch leer, beim Öffnen direkt den letzten Monat mit Trainings zeigen
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (jumped.current || !stats) return;
+    jumped.current = true;
+    const startOf = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    if (stats.some((s) => s.startedAt >= startOf)) return;
+    const last = Math.max(0, ...stats.map((s) => s.startedAt));
+    if (last) setMonth({ y: new Date(last).getFullYear(), m: new Date(last).getMonth() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats]);
   const from = new Date(month.y, month.m, 1).getTime();
   const to = new Date(month.y, month.m + 1, 1).getTime();
   const inMonth = (stats ?? []).filter((s) => s.startedAt >= from && s.startedAt < to);

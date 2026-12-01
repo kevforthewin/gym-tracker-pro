@@ -428,6 +428,11 @@ function extRotation(k: number): P3 {
 }
 
 // ---------------- Ergebnis ----------------
+// Varianten übernehmen Haltung und Kamera der Grundbewegung
+CFG['db-bench'] = { ...CFG.bench };
+CFG['db-incline-bench'] = { ...CFG['incline-bench'] };
+CFG['ez-curl'] = { ...CFG.curl };
+
 export interface Spec3D {
   id: string;
   title: string;

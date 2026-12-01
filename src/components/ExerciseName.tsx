@@ -45,7 +45,7 @@ export const shortLine = (line?: string) =>
 export function ExerciseName({ name, className = '', tagClassName = '' }: { name: string; className?: string; tagClassName?: string }) {
   const { title, tags } = splitName(name);
   return (
-    <span className={`line-clamp-2 break-words ${className}`}>
+    <span className={`line-clamp-2 hyphens-auto break-words ${className}`}>
       {title}
       {tags.map((t) => (
         <span key={t} className={`ml-1.5 inline-block translate-y-[-1px] rounded-md bg-slate-800 px-1.5 align-middle text-[11px] font-semibold leading-5 text-slate-300 ${tagClassName}`}>

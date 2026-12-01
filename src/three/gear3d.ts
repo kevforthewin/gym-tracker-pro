@@ -307,7 +307,8 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           break;
         }
         const floorLift = ['deadlift', 'rdl', 'hip-thrust'].includes(spec.id);
-        const bb = add(barbell(floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
+        // SZ-Curl: kurze Stange mit kleinen Scheiben
+        const bb = add(spec.id === 'ez-curl' ? barbell(1.2, 0.12) : barbell(floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
         ups.push(() => {
           const gm = mid(b.grip.R.getWorldPosition(new THREE.Vector3()), b.grip.L.getWorldPosition(new THREE.Vector3()));
           bb.position.copy(gm);

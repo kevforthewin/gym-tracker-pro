@@ -178,7 +178,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`flex-1 rounded-full px-3 py-2 text-sm font-semibold ${value === o.value ? 'bg-slate-700 text-white' : 'text-slate-500'}`}
+          className={`min-w-0 flex-1 truncate rounded-full px-1.5 py-2 text-[13px] font-semibold sm:px-3 sm:text-sm ${value === o.value ? 'bg-slate-700 text-white' : 'text-slate-500'}`}
         >
           {o.label}
         </button>

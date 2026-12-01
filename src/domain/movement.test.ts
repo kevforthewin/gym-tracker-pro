@@ -32,7 +32,7 @@ describe('Animationen', () => {
     expect(movementViewsFor({ id: 'chest-press', name: 'Brustpresse' }).map((m) => m.id)).toEqual(['press']);
     expect(movementViewsFor({ id: 'x', name: 'Kabel-Seitheben (links)' })[0]?.id).toBe('lateral-raise');
     expect(movementViewsFor({ id: 'x', name: 'Beinbeuger kniend (rechts)' })[0]?.id).toBe('leg-curl-lying');
-    expect(movementViewsFor({ id: 'x', name: 'SZ-Curls' })[0]?.id).toBe('curl');
+    expect(movementViewsFor({ id: 'x', name: 'SZ-Curls' })[0]?.id).toBe('ez-curl') // SZ-Stange statt Kurzhanteln;
     expect(movementViewsFor({ id: 'rotary-torso', name: 'Rotationsmaschine' })).toEqual([]);
   });
   it('fast alle Kraft-Übungen im Katalog haben eine Animation', () => {

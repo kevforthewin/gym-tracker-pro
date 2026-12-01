@@ -41,7 +41,8 @@ export function SummaryPage() {
         return {
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:
-            machine && machine.label.trim().toLowerCase() !== exercise?.name.trim().toLowerCase()
+            // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname (nicht „Bankdrücken (Langhantel) · Bankdrücken“)
+            machine && !(exercise?.name ?? '').toLowerCase().includes(machine.label.trim().toLowerCase())
               ? `${exercise?.name} · ${machine.label}`
               : (exercise?.name ?? '?'),
           type: exercise?.type ?? 'weight_reps',

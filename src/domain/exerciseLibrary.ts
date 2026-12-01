@@ -698,6 +698,14 @@ const FRONT: FrontMovement[] = [
   },
 ];
 
+// Varianten mit anderem Gerät (gleiche Bewegung): Kurzhanteln statt Langhantel, SZ-Stange statt Kurzhanteln
+const variant = (id: string, from: string, title: string, gear: Movement['gear']): Movement => ({ ...SIDE.find((m) => m.id === from)!, id, title, gear });
+SIDE.push(
+  variant('db-bench', 'bench', 'Bankdrücken (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
+  variant('db-incline-bench', 'incline-bench', 'Schrägbankdrücken (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
+  variant('ez-curl', 'curl', 'SZ-Curl', [{ k: 'barbell' }]),
+);
+
 const ALL = new Map<string, AnyMovement>([...SIDE, ...FRONT].map((m) => [m.id, m]));
 export const ALL_MOVEMENTS: AnyMovement[] = [...SIDE, ...FRONT];
 
@@ -711,9 +719,9 @@ const BY_EXERCISE: Record<string, string[]> = {
   butterfly: ['fly'],
   'cable-fly': ['cable-fly'],
   'bench-press': ['bench'],
-  'db-bench-press': ['bench'],
+  'db-bench-press': ['db-bench'],
   'incline-bench-press': ['incline-bench'],
-  'db-incline-press': ['incline-bench'],
+  'db-incline-press': ['db-incline-bench'],
   dips: ['dips'],
   'shoulder-press': ['shoulder-press', 'shoulder-press-side'],
   'db-shoulder-press': ['shoulder-press', 'shoulder-press-side'],
@@ -737,7 +745,7 @@ const BY_EXERCISE: Record<string, string[]> = {
   'biceps-curl-machine': ['preacher'],
   'db-curl': ['curl'],
   'hammer-curl': ['hammer-curl'],
-  'ez-curl': ['curl'],
+  'ez-curl': ['ez-curl'],
   'cable-curl': ['cable-curl'],
   shrug: ['shrug'],
   'shrug-machine': ['shrug'],

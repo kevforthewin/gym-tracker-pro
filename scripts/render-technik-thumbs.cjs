@@ -12,7 +12,7 @@ const [, , out, keys] = process.argv;
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   for (const key of keys.split(',')) {
-    await p.goto(`http://localhost:5179/#/dev3d?id=${key}&k=0.8&w=256&h=256&bg=%231c1c1e`);
+    await p.goto(`http://localhost:5179/#/dev3d?id=${key}&k=0.8&w=256&h=256&bg=%231c1c1e&fit=0.8`);
     await p.waitForSelector('[data-ready]', { timeout: 30000 });
     await p.locator('canvas').screenshot({ path: `${out}/${key}.png` });
   }

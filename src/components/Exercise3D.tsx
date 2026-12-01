@@ -19,6 +19,7 @@ export default function Exercise3D({
   azimuth,
   distance,
   className = 'h-80 w-full',
+  fit = 1.05,
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -27,6 +28,8 @@ export default function Exercise3D({
   azimuth?: number;
   distance?: number;
   className?: string;
+  /** Abstand relativ zur Bildfüllung (kleiner = näher dran) */
+  fit?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const idsKey = ids.join(',');
@@ -116,7 +119,7 @@ export default function Exercise3D({
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
         const radius = 0.5 * Math.max(size.y, Math.hypot(size.x, size.z)) + 0.15;
-        const dist = distance ?? Math.max(1.6, radius / Math.tan(THREE.MathUtils.degToRad(32 / 2)) * 1.05);
+        const dist = distance ?? Math.max(1.6, radius / Math.tan(THREE.MathUtils.degToRad(32 / 2)) * fit);
         const az = THREE.MathUtils.degToRad(azimuth ?? spec.cfg.az ?? 35);
         const elev = THREE.MathUtils.degToRad(10);
         controls.target.copy(center);
@@ -161,7 +164,7 @@ export default function Exercise3D({
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
-  }, [idsKey, progress, azimuth, distance]);
+  }, [idsKey, progress, azimuth, distance, fit]);
 
   return <div ref={host} className={`${className} touch-none`} aria-label="3D-Animation – zum Drehen wischen" role="img" />;
 }

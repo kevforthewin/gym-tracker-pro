@@ -34,7 +34,7 @@ export function TechnikTile({ exercise, size = 'md', className = '' }: { exercis
         aria-label={`Technik: ${exercise.name}`}
         className={`relative shrink-0 overflow-hidden rounded-xl bg-slate-900 ring-1 ring-slate-700/60 active:scale-95 ${dim} ${className}`}
       >
-        <img src={t.thumb} alt="" loading="lazy" className="h-full w-full scale-125 object-cover" />
+        <img src={t.thumb} alt="" loading="lazy" className="h-full w-full scale-110 object-cover" />
         <span className="absolute bottom-0.5 right-0.5 flex items-center gap-0.5 rounded-md bg-black/70 px-1 py-px text-[9px] font-bold leading-none text-orange-300">
           <Rotate3d size={9} strokeWidth={2.5} /> 3D
         </span>
