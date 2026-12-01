@@ -53,7 +53,8 @@ describe('3D-Haltungen (Best Practice)', () => {
     const g = w(b.grip.R);
     expect(g.z).toBeGreaterThan(neck.z + 0.05);
     expect(Math.abs(g.y - neck.y)).toBeLessThan(0.15);
-    expect(w(b.joints.elbowR).y).toBeLessThan(g.y - 0.15);
+    // Ellenbogen deutlich unter der Stange (nach unten-hinten gezogen)
+    expect(w(b.joints.elbowR).y).toBeLessThan(g.y - 0.1);
   });
   it('Bankdrücken: Rücken flach auf der Bank, Füße am Boden', async () => {
     const b = await at('bench', 0);

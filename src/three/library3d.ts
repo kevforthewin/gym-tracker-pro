@@ -125,6 +125,8 @@ export interface Cfg {
   legLead?: number;
   /** Arme direkt vorgeben (rechte Seite, Schulter-relativ, x seitlich nach außen): Start → Ende, links gespiegelt */
   arms?: { start: { hand: V3; elbow: V3 }; /** optionaler Zwischenpunkt bei k = 0,5 */ mid?: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 }; /** 'chest': Werte im Rumpfsystem (Liegen, Pressen) */ space?: 'chest'; /** Ellenbogen fest vorgeben statt nur als Richtung (wenn die IK nahe an der Schulter keine Lösung findet) */ fixed?: boolean };
+  /** feste Handposition seitlich (m ab Körpermitte) – bei starren Stangen (Latzug, Klimmzug) */
+  fixedHandX?: number;
   /** Arme in der Schulterblattebene: Hände um diesen Winkel vor der Körperebene (Seitheben) */
   scap?: number;
   /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
@@ -166,12 +168,23 @@ const CFG: Record<string, Cfg> = {
   pushdown: { handX: 0.17, elbowOut: 0.1, grip: 'over', az: 100 },
   'overhead-triceps': { handX: 0.13, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
   // Rücken
-  pulldown: { front: 'pulldown-back', grip: 'over', az: 145 },
-  'row-machine': { handX: 0.2, elbowOut: 0.1, grip: [0, 1, 0], az: 60 },
+  // feste Griffbreite (~2× Schulterbreite): die Stange ist starr
+  pulldown: { front: 'pulldown-back', grip: 'over', fixedHandX: 0.37, az: 145 },
+  // Neutralgriffe etwa schulterbreit, Zug zur unteren Brust, Ellenbogen ~30–45° vom Rumpf nach hinten
+  'row-machine': {
+    grip: [0, 1, 0],
+    az: 60,
+    arms: { start: { hand: [0.0, -0.12, 0.6], elbow: [0.35, -1, 0.1] }, end: { hand: [0.0, -0.2, 0.2], elbow: [0.4, -0.55, -1] }, space: 'chest' },
+  },
   // Ellenbogen laufen leicht seitlich am Körper vorbei nach hinten
   'row-cable': { handX: 0.08, elbowOut: 0.4, grip: [0, 1, 0], foot: -70, az: 60 },
   't-bar-row': { handX: 0.08, elbowOut: 0.15, grip: 'neutral', share: 0.85, az: 60 },
-  'high-row': { handX: 0.22, elbowOut: 0.15, grip: 'over', az: 50 },
+  // Griffe vorne-oben, Ellenbogen nach hinten-unten zur Seite des Körpers ziehen
+  'high-row': {
+    grip: 'over',
+    az: 50,
+    arms: { start: { hand: [0.03, 0.4, 0.46], elbow: [0.4, 0.2, 0.6] }, end: { hand: [0.03, -0.17, 0.2], elbow: [0.5, -0.6, -0.8] }, space: 'chest' },
+  },
   'db-row': {
     handX: 0.19,
     elbowOut: 0,
@@ -181,7 +194,7 @@ const CFG: Record<string, Cfg> = {
     footX: 0.17,
     only: { side: 'R', rest: { hand: [0.22, -0.42, 0.18], pole: [0, 0, -1], grip: null } },
   },
-  pullup: { front: 'pullup-back', grip: 'over', raise: 0.15, az: 150 },
+  pullup: { front: 'pullup-back', grip: 'over', fixedHandX: 0.36, raise: 0.15, az: 150 },
   pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60 },
   'face-pull': { front: 'face-pull-back', grip: null, fist: 70, az: 140 },
   // Arme vor der Brust verschränkt (Hand an der Gegenschulter), Unterarme leicht versetzt übereinander
@@ -266,7 +279,7 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
       h2 = [e2[0] + fo[0] * L.foreGrip, e2[1] + fo[1] * L.foreGrip];
       rel = [h2[0] - sh2[0], h2[1] - sh2[1]];
     }
-    const handX = fa ? L.shoulderX + fa.lat : cfg.handX ?? 0.22;
+    const handX = cfg.fixedHandX ?? (fa ? L.shoulderX + fa.lat : cfg.handX ?? 0.22);
     rel = keepReach(rel, L.arm * 0.985, handX - L.shoulderX);
     const mid = [(sh2[0] + h2[0]) / 2, (sh2[1] + h2[1]) / 2];
     let pole: V3 = [0, ...perp([e2[0] - mid[0], e2[1] - mid[1]], [h2[0] - sh2[0], h2[1] - sh2[1]])];
@@ -405,7 +418,7 @@ function extRotation(k: number): P3 {
   const ex = L.shoulderX - 0.01;
   const ez = 0.08;
   const R: Arm3 = {
-    hand: [-(ex + Math.sin(phi) * fore), -ua + 0.03, ez + Math.cos(phi) * fore],
+    hand: [-(ex + Math.sin(phi) * fore), -ua + 0.1, ez + Math.cos(phi) * fore],
     elbow: [-ex, -ua + 0.03, ez],
     pole: [0, -1, 0.2],
     grip: [0, 1, 0],

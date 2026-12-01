@@ -236,7 +236,8 @@ const SIDE: Movement[] = [
     id: 'db-row',
     title: 'Kurzhantelrudern',
     start: stand(110, 192, 176, { hand: [2, 52], elbow: 'back' }, [76, 182]),
-    end: stand(110, 192, 176, { hand: [-6, 22], elbow: 'back' }, [76, 182]),
+    // Hantel zur Hüfte ziehen (nicht zur Brust), Ellenbogen eng am Körper
+    end: stand(110, 192, 176, { hand: [-22, 18], elbow: 'back' }, [76, 182]),
     highlight: ['lats'],
     secondary: ['rearDelt', 'biceps', 'traps'],
     gear: [{ k: 'dumbbell' }],
@@ -273,7 +274,7 @@ const SIDE: Movement[] = [
   {
     id: 'face-pull',
     title: 'Face Pulls',
-    start: stand(178, 180, 180, { hand: [50, -4], elbow: 'up' }),
+    start: stand(178, 180, 180, { hand: [55, -4], elbow: 'up' }),
     end: stand(178, 180, 180, { hand: [6, -22], elbow: 'up' }),
     highlight: ['rearDelt'],
     secondary: ['traps', 'biceps'],
