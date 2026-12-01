@@ -1,110 +1,81 @@
 /**
  * Geräte für die 3D-Ansicht. Wie in 2D werden sie an Gelenkpositionen ausgerichtet:
- * feste Teile (Sitz, Lehne, Bank, Stangenhalter) an der Startpose, bewegte Teile (Griffe, Polster, Kabel) in jedem Frame.
+ * feste Teile (Sitz, Lehne, Bank, Rahmen) an der Startpose, bewegte Teile (Griffe, Hebel, Polster, Kabel) in jedem Frame.
+ * Steckgewicht-Maschinen bekommen einen Gewichtsstapel, der sich mit der Bewegung hebt;
+ * Hebel laufen um einen festen Drehpunkt, der so gewählt ist, dass die Hebellänge über die Bewegung gleich bleibt.
  */
 import * as THREE from 'three';
 import type { Gear } from '../domain/movement';
 import type { FrontGear } from '../domain/movementFront';
 import type { Body3D, JointName } from './human3d';
 import { yz, type Spec3D } from './library3d';
-
-const metal = (color = 0x9a9aa2) => new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.85 });
-const frame = () => new THREE.MeshStandardMaterial({ color: 0x2c2c30, roughness: 0.6, metalness: 0.4 });
-const pad = () => new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.85 });
-const plateMat = () => new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.5, metalness: 0.3 });
+import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
 
 const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
 const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
-const UP = new THREE.Vector3(0, 1, 0);
-const XAX = new THREE.Vector3(1, 0, 0);
-
-function shadow<T extends THREE.Object3D>(o: T): T {
-  o.traverse((c) => {
-    if ((c as THREE.Mesh).isMesh) {
-      c.castShadow = true;
-      c.receiveShadow = true;
-    }
-  });
-  return o;
-}
-
-/** Quader zwischen a und b (Länge), Breite entlang x, Dicke senkrecht dazu */
-function slab(a: THREE.Vector3, c: THREE.Vector3, width: number, thick: number, mat: THREE.Material) {
-  const len = a.distanceTo(c);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(width, len, thick), mat);
-  placeAlong(m, a, c);
-  return shadow(m);
-}
-function placeAlong(m: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) {
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0);
+const XAX = V(1, 0, 0);
+const gripPos = (b: Body3D, S: 'R' | 'L') => b.grip[S].getWorldPosition(new THREE.Vector3());
+/** Objekt mit y-Achse von a nach c, x quer (Weltachse x) */
+const alignY = (o: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) => {
   const y = c.clone().sub(a).normalize();
-  const x = XAX.clone().sub(y.clone().multiplyScalar(XAX.dot(y)));
-  if (x.lengthSq() < 1e-6) x.set(0, 0, 1);
-  x.normalize();
-  const z = new THREE.Vector3().crossVectors(x, y);
-  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  m.position.copy(mid(a, c));
-}
-/** Zylinder zwischen a und b */
-function rod(a: THREE.Vector3, c: THREE.Vector3, r: number, mat: THREE.Material, seg = 14) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, seg), mat);
-  setRod(m, a, c);
-  return shadow(m);
-}
-function setRod(m: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) {
-  const d = c.clone().sub(a);
-  m.scale.set(1, Math.max(1e-4, d.length()), 1);
-  m.position.copy(mid(a, c));
-  m.quaternion.setFromUnitVectors(UP, d.normalize());
-}
-const box = (w: number, h: number, d: number, mat: THREE.Material, pos: THREE.Vector3) => {
-  const m = shadow(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat));
-  m.position.copy(pos);
-  return m;
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(XAX, y, XAX.clone().cross(y)));
+  o.position.copy(mid(a, c));
 };
-/** senkrechter Pfosten bis zum Boden */
-const post = (top: THREE.Vector3, mat: THREE.Material, w = 0.06) => box(w, Math.max(0.01, top.y), w, mat, new THREE.Vector3(top.x, top.y / 2, top.z));
 
 /** Langhantel entlang x */
-function barbell(length = 1.9, plateR = 0.2) {
+function barbell(mats: Mats, length = 1.9, plateR = 0.2) {
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, length, 16), metal());
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, length, 16), mats.chrome);
   bar.rotation.z = Math.PI / 2;
   g.add(bar);
   for (const s of [-1, 1]) {
+    // Hülse, Scheiben (mit Rand), Verschluss
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 16), mats.chrome);
+    sleeve.rotation.z = Math.PI / 2;
+    sleeve.position.x = s * (length / 2 - 0.21);
+    g.add(sleeve);
     for (const [i, r] of [plateR, plateR * 0.8].entries()) {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.045, 40), plateMat());
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.045, 48), mats.plate);
       plate.rotation.z = Math.PI / 2;
       plate.position.x = s * (length / 2 - 0.12 - i * 0.05);
       g.add(plate);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 0.012, 0.012, 8, 48), mats.plate);
+      rim.rotation.y = Math.PI / 2;
+      rim.position.x = plate.position.x;
+      g.add(rim);
     }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 16), metal(0xc0c0c8));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 16), mats.accent);
     collar.rotation.z = Math.PI / 2;
     collar.position.x = s * (length / 2 - 0.2);
     g.add(collar);
   }
   return shadow(g);
 }
-/** Kurzhantel entlang z (Griffachse) */
-function dumbbell() {
+/** Kurzhantel entlang z (Griffachse): Sechskant-Köpfe mit Gummi */
+function dumbbell(mats: Mats) {
   const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), metal());
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), mats.chrome);
   handle.rotation.x = Math.PI / 2;
   g.add(handle);
   for (const s of [-1, 1]) {
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 6), plateMat());
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.065, 6), mats.pad);
     head.rotation.x = Math.PI / 2;
     head.position.z = s * 0.1;
     g.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.07, 12), mats.chrome);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.z = s * 0.1;
+    g.add(cap);
   }
   return shadow(g);
 }
-/** Griff am Gerät: kurzer Zylinder entlang der Griffachse (Kind des Griffpunkts) */
-function handleGrip() {
-  const g = new THREE.Group();
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.15, 14), pad());
+/** Griff am Gerät: gummierter Zylinder entlang der Griffachse (Kind des Griffpunkts) */
+function handleGrip(mats: Mats) {
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.14, 16), mats.pad);
   h.rotation.x = Math.PI / 2;
-  g.add(h);
-  return shadow(g);
+  return shadow(h);
 }
 
 interface Ctx {
@@ -123,108 +94,281 @@ function snap(b: Body3D) {
   const shC = mid(W(b, 'shoulderR'), W(b, 'shoulderL'));
   const kneeC = mid(W(b, 'kneeR'), W(b, 'kneeL'));
   const ankleC = mid(W(b, 'ankleR'), W(b, 'ankleL'));
-  const grips = { R: b.grip.R.getWorldPosition(new THREE.Vector3()), L: b.grip.L.getWorldPosition(new THREE.Vector3()) };
+  const grips = { R: gripPos(b, 'R'), L: gripPos(b, 'L') };
   const up = neck.clone().sub(hipC).normalize();
   // Rückseite des Rumpfs (in der Sagittalebene senkrecht zur Rumpfachse, nach hinten)
   const back = new THREE.Vector3(0, up.z, -up.y).normalize();
   return { hipC, neck, shC, kneeC, ankleC, grips, up, back, head: W(b, 'head') };
 }
+type Snap = ReturnType<typeof snap>;
+
+/** Positionen über die Bewegung abtasten (k = 0 … 1), danach wieder Startpose */
+function sampleK<T>(ctx: Ctx, f: () => T, ks = [0, 0.25, 0.5, 0.75, 1]): T[] {
+  const out = ks.map((k) => (ctx.pose(k), f()));
+  ctx.pose(0);
+  return out;
+}
+
+/**
+ * Drehpunkt eines Hebels: im erlaubten Bereich (y/z) der Punkt mit möglichst gleichem Abstand
+ * zu allen Griffpositionen – dann bleibt der Hebel starr und beschreibt eine echte Kreisbahn.
+ */
+export function bestPivot(pts: THREE.Vector3[], y: [number, number], z: [number, number], prefer?: THREE.Vector3) {
+  let best = V(pts[0].x, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2);
+  let bestScore = Infinity;
+  for (let py = y[0]; py <= y[1] + 1e-9; py += 0.015)
+    for (let pz = z[0]; pz <= z[1] + 1e-9; pz += 0.015) {
+      const ds = pts.map((p) => Math.hypot(p.y - py, p.z - pz));
+      const m = ds.reduce((a, c) => a + c, 0) / ds.length;
+      const sd = Math.sqrt(ds.reduce((a, c) => a + (c - m) ** 2, 0) / ds.length);
+      const score = sd + (prefer ? 0.02 * Math.hypot(prefer.y - py, prefer.z - pz) : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = V(pts[0].x, py, pz);
+      }
+    }
+  return best;
+}
+
+/** Bereich (y, z) für den Drehpunkt der Griffhebel je Maschine */
+function leverRegion(id: string, s: Snap, g0: THREE.Vector3): { y: [number, number]; z: [number, number]; prefer?: THREE.Vector3 } | null {
+  const sh = s.shC;
+  switch (id) {
+    case 'press':
+    case 'incline-press':
+    case 'decline-press':
+      // Drehpunkt über und hinter der Schulter: Hebel kommen über die Schultern nach vorne
+      return { y: [sh.y + 0.3, sh.y + 0.6], z: [sh.z - 0.45, sh.z + 0.05], prefer: V(0, sh.y + 0.4, sh.z - 0.2) };
+    case 'seated-dip':
+      return { y: [s.hipC.y - 0.15, sh.y], z: [s.hipC.z - 0.9, s.hipC.z - 0.25] };
+    case 'row-machine':
+    case 'high-row':
+      return { y: [sh.y + 0.15, sh.y + 0.9], z: [g0.z - 0.1, g0.z + 0.6], prefer: V(0, sh.y + 0.45, g0.z + 0.25) };
+    case 'pullover':
+      return { y: [sh.y - 0.12, sh.y + 0.15], z: [sh.z - 0.15, sh.z + 0.15] };
+    case 'crunch':
+      return { y: [s.hipC.y - 0.05, s.hipC.y + 0.35], z: [s.hipC.z - 0.25, s.hipC.z + 0.2] };
+    default:
+      return null;
+  }
+}
+
+/** Maschinen mit Gewichtsstapel (Kabeltürme bekommen ihren Stapel im Kabel-Teil) */
+const STACK_MACHINES = new Set([
+  'press',
+  'incline-press',
+  'decline-press',
+  'seated-dip',
+  'row-machine',
+  'high-row',
+  'pullover',
+  'preacher',
+  'crunch',
+  'leg-extension',
+  'leg-curl-seated',
+  'leg-curl-lying',
+  'fly',
+  'reverse-fly',
+  'abductor',
+  'adductor',
+]);
 
 export function buildGear(ctx: Ctx): { update: Updater } {
   const { scene, b, spec } = ctx;
   const ups: Updater[] = [];
   const kinds: (Gear | FrontGear)[] = spec.src.gear;
+  const mats = makeMats();
   ctx.pose(0);
   const s0 = snap(b);
-  const fr = frame();
-  const pd = pad();
   let current = '';
   /** Teil hinzufügen; `kind` markiert, zu welchem Geräteteil es gehört (für die Kollisionsprüfung) */
   const add = <T extends THREE.Object3D>(o: T) => ((o.userData.kind = current), scene.add(o), o);
+  const has = (k: string) => kinds.some((g) => g.k === k);
+  /** Antrieb für den Gewichtsstapel: aktuelle Auslenkung in Metern */
+  let driver: (() => number) | null = null;
+  const stacks: { st: Stack; drive: () => number }[] = [];
+  const placeStack = (pos: THREE.Vector3, face: THREE.Vector3, h = 2.0, drive?: () => number) => {
+    const st = weightStack(pos, face, mats, h);
+    add(st.group);
+    stacks.push({ st, drive: drive ?? (() => (driver ? driver() * 0.6 : 0)) });
+    return st;
+  };
+  /** Auslenkung eines Punkts gegenüber der Startpose */
+  const displacement = (f: () => THREE.Vector3) => {
+    const p0 = f().clone();
+    return () => f().distanceTo(p0);
+  };
+
+  /** Sitz mit Polster, Sitzrohr und Fußgestell */
+  const seatTop = s0.hipC.y - 0.105;
+  const addSeat = () => {
+    const zc = s0.hipC.z + 0.06;
+    add(padBox(0.42, 0.08, 0.44, V(0, seatTop - 0.04, zc), mats));
+    add(tube(V(0, seatTop - 0.085, zc - 0.03), V(0, 0.04, zc - 0.03), mats, 0.07));
+    add(footRail(V(-0.26, 0, zc - 0.03), V(0.26, 0, zc - 0.03), mats));
+    add(footRail(V(0, 0, zc - 0.4), V(0, 0, zc + 0.3), mats));
+  };
 
   for (const g of kinds) {
     current = g.k;
     switch (g.k) {
       case 'seat': {
-        const top = s0.hipC.y - 0.105;
-        add(box(0.42, 0.07, 0.44, pd, new THREE.Vector3(0, top - 0.035, s0.hipC.z + 0.06)));
-        add(post(new THREE.Vector3(0, top - 0.07, s0.hipC.z + 0.02), fr, 0.07));
+        addSeat();
         break;
       }
       case 'backrest':
       case 'bench': {
         if (spec.src.view === 'front' || spec.src.view === 'back') {
-          // Frontansicht „bench“ = Sitz mit Lehne
-          const top = s0.hipC.y - 0.105;
-          add(box(0.42, 0.07, 0.44, pd, new THREE.Vector3(0, top - 0.035, s0.hipC.z + 0.06)));
-          add(post(new THREE.Vector3(0, top - 0.07, s0.hipC.z + 0.02), fr, 0.07));
-          add(slab(s0.hipC.clone().addScaledVector(s0.back, 0.13), s0.neck.clone().addScaledVector(s0.back, 0.13).addScaledVector(s0.up, 0.08), 0.38, 0.08, pd));
+          // Frontansicht „bench“ = Sitz mit Lehne (Schulterdrücken mit Kurzhanteln)
+          if (!has('seat')) addSeat();
+          const a = s0.hipC.clone().addScaledVector(s0.back, 0.13);
+          const c = s0.neck.clone().addScaledVector(s0.back, 0.13).addScaledVector(s0.up, 0.08);
+          add(cushion(a, c, 0.36, 0.08, mats));
+          const behind = mid(a, c).addScaledVector(s0.back, 0.06);
+          add(tube(behind, behind.clone().addScaledVector(s0.back, 0.15).setY(0.04), mats, 0.06));
           break;
         }
         const lying = Math.abs(s0.up.y) < 0.75;
         // Lehne hinter bzw. Bank unter dem Rumpf. Der Rumpf reicht vorne ~13 cm, hinten ~7 cm über die Gelenklinie:
         // in Bauchlage liegt das Polster daher tiefer als in Rückenlage
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(b.joints.chest.getWorldQuaternion(new THREE.Quaternion()));
-        const n = g.k === 'bench' && lying ? new THREE.Vector3(0, -1, 0) : s0.back;
+        const n = g.k === 'bench' && lying ? V(0, -1, 0) : s0.back;
         const prone = lying && fwd.y < -0.5;
         const off = (prone ? 0.135 : 0.08) + 0.04;
         // Rückenlage: Bank endet am Gesäß (Beine gehen zum Boden), Bauchlage: Polster bis zu den Knien
         const a = s0.hipC.clone().addScaledVector(n, off).addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
         const c = s0.neck.clone().addScaledVector(n, off).addScaledVector(s0.up, 0.12);
-        add(slab(a, c, spec.id === 'seated-dip' ? 0.2 : 0.25, 0.08, pd));
+        const w = spec.id === 'seated-dip' ? 0.22 : g.k === 'bench' ? 0.28 : 0.34;
+        add(cushion(a, c, w, 0.085, mats));
         if (g.k === 'bench' && lying) {
-          for (const p of [a, c]) add(post(p.clone().addScaledVector(n, 0.05).setY(p.y - 0.04), fr, 0.06));
-        } else {
+          // Hantelbank: Längsrohr unter dem Polster, T-Füße an beiden Enden
+          const under = (p: THREE.Vector3) => p.clone().addScaledVector(n, 0.07);
+          add(tube(under(a), under(c), mats, 0.06));
+          for (const p of [a, c]) {
+            const top = under(p);
+            add(tube(top, top.clone().setY(0.04), mats, 0.06));
+            add(footRail(top.clone().setX(-0.24), top.clone().setX(0.24), mats));
+          }
+        } else if (g.k === 'bench') {
+          // Schrägbank: Sitz vor der Lehne, Stütze hinten, Fußgestell
+          if (!has('seat')) add(padBox(0.3, 0.075, 0.34, V(0, seatTop - 0.04, s0.hipC.z + 0.1), mats));
           const low = a.y < c.y ? a : c;
-          add(post(low.clone().addScaledVector(n, 0.05), fr, 0.06));
+          const high = a.y < c.y ? c : a;
+          const brace = mid(low, high).addScaledVector(s0.back, 0.07);
+          const braceFoot = brace.clone().addScaledVector(s0.back, 0.25).setY(0.04);
+          add(tube(brace, braceFoot, mats, 0.055));
+          const lowBack = low.clone().addScaledVector(s0.back, 0.06);
+          add(tube(lowBack, lowBack.clone().setY(0.04), mats, 0.06));
+          const zs = [lowBack.z, braceFoot.z];
+          add(footRail(V(0, 0, Math.min(...zs) - 0.05), V(0, 0, Math.max(...zs) + 0.3), mats));
+          for (const z of zs) add(footRail(V(-0.24, 0, z), V(0.24, 0, z), mats));
+        } else {
+          // Lehne einer Maschine: Rahmenrohr hinter dem Polster bis zum Boden
+          const low = a.y < c.y ? a : c;
+          const back = mid(a, c).addScaledVector(s0.back, 0.06);
+          const lowBack = low.clone().addScaledVector(s0.back, 0.06);
+          add(tube(back, lowBack, mats, 0.06));
+          add(tube(lowBack, lowBack.clone().setY(0.04), mats, 0.06));
         }
         break;
       }
       case 'backPad': {
-        const p = add(slab(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.24, 0.08, pd));
+        // Hackenschmidt-Maschine: Schlitten auf zwei Schienen im Winkel des Rückens, mit Schulterpolstern und Griffen
+        const pad = add(cushion(V(0, 0, 0), V(0, 0.62, 0), 0.34, 0.085, mats));
+        const hips = sampleK(ctx, () => snap(b).hipC);
+        const path = hips[hips.length - 1].clone().sub(hips[0]);
+        const dir = path.lengthSq() > 1e-4 ? path.clone().normalize() : V(0, -0.7, -0.7).normalize();
+        if (dir.y > 0) dir.negate();
+        const p0 = s0.hipC.clone().addScaledVector(s0.back, 0.125 + 0.1);
+        // Schienen: von knapp über dem Boden bis über die Schultern
+        // Schienen enden auf Kniehöhe (darunter laufen sonst die Beine durch), Stütze von dort zum Boden
+        const lowEnd = p0.clone().addScaledVector(dir, (p0.y - 0.42) / -dir.y);
+        const highEnd = p0.clone().addScaledVector(dir, -1.15);
+        const plateZ = s0.ankleC.z + 0.06;
+        for (const x of [-0.27, 0.27]) {
+          add(tube(lowEnd.clone().setX(x), highEnd.clone().setX(x), mats, 0.065));
+          add(tube(lowEnd.clone().setX(x), lowEnd.clone().setX(x).setY(0.04), mats, 0.06));
+          add(tube(highEnd.clone().setX(x), highEnd.clone().setX(x).setY(0.04), mats, 0.06));
+          add(footRail(V(x * 1.1, 0, plateZ + 0.25), highEnd.clone().setX(x * 1.1), mats));
+        }
+        add(tube(highEnd.clone().setX(-0.3), highEnd.clone().setX(0.3), mats, 0.06));
+        add(tube(lowEnd.clone().setX(-0.3), lowEnd.clone().setX(0.3), mats, 0.055));
+        // Schlitten (Querrohr hinter dem Polster), Schulterpolster und Plattenhorn fahren mit
+        const carriage = add(tube(V(-0.3, 0, 0), V(0.3, 0, 0), mats, 0.06));
+        const shPads = [0, 1].map(() => add(cushion(V(0, 0, 0), V(0, 0.2, 0), 0.09, 0.075, mats)));
+        const shArms = [0, 1].map(() => add(pipe(0.02, mats.frame)));
+        const horn = add(pipe(0.025, mats.chrome));
+        const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.045, 48), mats.plate)));
         ups.push(() => {
           const s = snap(b);
-          placeAlong(p, s.hipC.clone().addScaledVector(s.back, 0.125), s.neck.clone().addScaledVector(s.back, 0.125).addScaledVector(s.up, 0.1));
+          const a = s.hipC.clone().addScaledVector(s.back, 0.125);
+          const c = s.neck.clone().addScaledVector(s.back, 0.125).addScaledVector(s.up, 0.1);
+          alignY(pad, a, c);
+          const cm = mid(a, c).addScaledVector(s.back, 0.1);
+          carriage.position.copy(cm);
+          for (const [i, S] of (['R', 'L'] as const).entries()) {
+            const sh = W(b, `shoulder${S}`);
+            // Polster liegt auf der Schulter, von hinten nach vorne
+            const top = sh.clone().setX(sh.x * 0.7).addScaledVector(s.up, 0.115);
+            const rear = top.clone().addScaledVector(s.back, 0.1);
+            const front = top.clone().addScaledVector(s.back, -0.1);
+            alignY(shPads[i], rear, front);
+            setPipe(shArms[i], rear.clone().addScaledVector(s.back, 0.02), c.clone().setX(sh.x * 0.6).addScaledVector(s.back, 0.05));
+          }
+          // Horn auf der vom Betrachter abgewandten Seite
+          const hornA = cm.clone().setX(-0.3);
+          setPipe(horn, hornA, hornA.clone().setX(-0.52));
+          plate.position.copy(hornA.clone().setX(-0.42));
+          plate.rotation.set(0, 0, Math.PI / 2);
         });
-        // Schienen
-        for (const x of [-0.45, 0.45]) add(rod(new THREE.Vector3(x, 0.05, s0.hipC.z - 0.5), new THREE.Vector3(x, 2.0, s0.hipC.z - 0.25), 0.03, fr));
+        for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip(mats));
         break;
       }
       case 'chestPad': {
         const c = s0.hipC.clone().lerp(s0.neck, 0.58).addScaledVector(s0.back, -0.16);
-        add(box(0.3, 0.3, 0.07, pd, c));
-        add(rod(c.clone().add(new THREE.Vector3(0, 0, 0.05)), c.clone().add(new THREE.Vector3(0, 0, 0.3)), 0.025, fr));
-        add(post(c.clone().add(new THREE.Vector3(0, -0.1, 0.3)), fr, 0.07));
+        add(padBox(0.3, 0.3, 0.075, c, mats));
+        const arm = c.clone().add(V(0, 0, 0.32));
+        add(tube(c.clone().add(V(0, 0, 0.05)), arm, mats, 0.05));
+        add(tube(arm, arm.clone().setY(0.04), mats, 0.065));
+        add(footRail(arm.clone().setX(-0.25), arm.clone().setX(0.25), mats));
         break;
       }
       case 'hipPad': {
+        // 45°-Hyperextension: zwei Hüftpolster, Fersenrolle, Fußplatte, Rahmen schräg zum Boden
         const thigh = s0.kneeC.clone().sub(s0.hipC).normalize();
-        // Vorderseite des Oberschenkels = Richtung, in die das Knie zeigt
         const kp = new THREE.Vector3(...spec.frames[0].R.leg.pole).setX(0);
         const front = kp.sub(thigh.clone().multiplyScalar(kp.dot(thigh))).normalize();
-        // Rolle an den oberen Oberschenkeln unterhalb der Hüftbeuge, damit die Hüfte frei beugen kann
         const c = s0.hipC.clone().addScaledVector(thigh, 0.2).addScaledVector(front, 0.075 + 0.075);
-        add(rod(c.clone().setX(-0.25), c.clone().setX(0.25), 0.07, pd, 20));
-        add(post(c.clone().add(new THREE.Vector3(0, -0.08, -0.05)), fr, 0.07));
-        const ak = s0.ankleC.clone().add(new THREE.Vector3(0, 0.08, -0.08));
-        add(rod(ak.clone().setX(-0.2), ak.clone().setX(0.2), 0.045, pd, 16));
-        // erhöhte Fußplattform unter den Füßen, Rahmen schräg zum Hüftpolster
-        const foot = s0.ankleC.clone().add(new THREE.Vector3(0, -0.085, 0.04));
-        add(box(0.42, 0.04, 0.3, fr, foot));
-        add(post(foot.clone().add(new THREE.Vector3(0, -0.02, 0)), fr, 0.07));
-        add(slab(foot.clone().add(new THREE.Vector3(0, -0.04, 0)), c.clone().add(new THREE.Vector3(0, -0.08, -0.05)), 0.1, 0.06, fr));
+        // Polster etwas unterhalb der Hüftbeuge, damit der Rumpf frei nach vorne kippen kann
+        for (const x of [-0.12, 0.12]) add(cushion(c.clone().setX(x).addScaledVector(thigh, -0.03).addScaledVector(front, 0.03), c.clone().setX(x).addScaledVector(thigh, 0.17).addScaledVector(front, 0.03), 0.2, 0.09, mats));
+        const ak = s0.ankleC.clone().add(V(0, 0.08, -0.08));
+        add(roller(ak, 0.4, 0.045, mats));
+        const foot = s0.ankleC.clone().add(V(0, -0.085, 0.04));
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.3), mats.base))).position.copy(foot);
+        const padBase = c.clone().addScaledVector(front, 0.12);
+        // Hauptrahmen: von der Fußplatte schräg hoch zum Polster, Stütze zum Boden
+        add(tube(foot.clone().add(V(0, -0.03, 0)), padBase, mats, 0.07));
+        add(tube(ak.clone().add(V(0, -0.02, -0.03)), ak.clone().add(V(0, -0.1, 0.06)), mats, 0.045));
+        const legFoot = padBase.clone().setY(0.04).add(V(0, 0, 0.15));
+        add(tube(padBase, legFoot, mats, 0.065));
+        add(footRail(V(0, 0, Math.min(foot.z, legFoot.z) - 0.1), V(0, 0, Math.max(foot.z, legFoot.z) + 0.1), mats));
+        add(footRail(V(-0.3, 0, legFoot.z), V(0.3, 0, legFoot.z), mats));
+        add(footRail(V(-0.3, 0, foot.z), V(0.3, 0, foot.z), mats));
         break;
       }
       case 'step': {
-        // Fußspitzen in der Startpose: Stufe darunter
         if (spec.id === 'hack-squat') {
-          add(box(0.7, 0.06, 0.5, fr, new THREE.Vector3(0, 0.03, s0.ankleC.z + 0.05)));
+          // Fußplatte der Hackenschmidt-Maschine, leicht geneigt
+          const plate = add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.035, 0.55), mats.base)));
+          plate.position.set(0, 0.05, s0.ankleC.z + 0.06);
+          plate.rotation.x = -0.1;
           break;
         }
-        // Stufe unter dem Vorfuß, Fersen hängen nach hinten frei
+        // Stufe unter dem Vorfuß (Gummi oben), Fersen hängen nach hinten frei
         const h = (spec.cfg.raise ?? 0.12) + 0.012;
-        // Kante 3 cm hinter dem Fußballen (13 cm vor dem Sprunggelenk)
-        add(box(0.7, h, 0.28, fr, new THREE.Vector3(0, h / 2, s0.ankleC.z + 0.1 + 0.14)));
+        const z = s0.ankleC.z + 0.1 + 0.14;
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, h - 0.012, 0.28), mats.base))).position.set(0, (h - 0.012) / 2, z);
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.012, 0.28), mats.pad))).position.set(0, h - 0.006, z);
         break;
       }
       case 'armPad': {
@@ -236,52 +380,126 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Polster unter den Oberarmen, oberer Rand vor der Brust (Brust lehnt sich an)
         const a = sR.clone().addScaledVector(dir, 0.21).addScaledVector(down, 0.085).setX(0);
         const c = eR.clone().addScaledVector(dir, 0.03).addScaledVector(down, 0.085).setX(0);
-        add(slab(a, c, 0.6, 0.06, pd));
-        add(post(c.clone().add(new THREE.Vector3(0, -0.05, 0.06)), fr, 0.07));
+        add(cushion(a, c, 0.6, 0.07, mats));
+        const under = mid(a, c).addScaledVector(down, 0.06);
+        add(tube(under, under.clone().setY(0.04), mats, 0.07));
+        add(footRail(V(0, 0, under.z - 0.3), V(0, 0, under.z + 0.3), mats));
         break;
       }
       case 'shoulderBench': {
-        const c = s0.shC.clone().add(new THREE.Vector3(0, -0.19, -0.06));
-        add(box(1.0, c.y, 0.36, pd, new THREE.Vector3(0, c.y / 2, c.z - 0.1)));
+        // Flachbank quer hinter den Schultern
+        const top = s0.shC.y - 0.19;
+        const z = s0.shC.z - 0.16;
+        add(cushion(V(-0.6, top - 0.04, z), V(0.6, top - 0.04, z), 0.3, 0.08, mats, V(0, 0, 1)));
+        for (const x of [-0.45, 0.45]) {
+          add(tube(V(x, top - 0.09, z), V(x, 0.04, z), mats, 0.06));
+          add(footRail(V(x, 0, z - 0.22), V(x, 0, z + 0.22), mats));
+        }
+        add(tube(V(-0.45, top - 0.12, z), V(0.45, top - 0.12, z), mats, 0.055));
         break;
       }
-      case 'dipBars': {
-        for (const S of ['R', 'L'] as const) {
-          const g0 = s0.grips[S];
-          const a = g0.clone().add(new THREE.Vector3(0, -0.03, -0.32));
-          const c = g0.clone().add(new THREE.Vector3(0, -0.03, 0.22));
-          add(rod(a, c, 0.022, metal()));
-          for (const p of [a, c]) add(post(p.clone().setY(p.y - 0.02), fr, 0.05));
+      case 'dipBars':
+      case 'pullupBar': {
+        const pull = g.k === 'pullupBar';
+        const gm = mid(s0.grips.R, s0.grips.L);
+        if (pull && spec.src.view === 'back') {
+          // Rückansicht: Stange mit Rahmen
+          const y = gm.y + 0.02;
+          const bar = add(pipe(0.016, mats.chrome));
+          setPipe(bar, V(-0.7, y, gm.z), V(0.7, y, gm.z));
+          for (const x of [-0.7, 0.7]) add(tube(V(x, y + 0.2, gm.z - 0.1), V(x, 0.04, gm.z - 0.1), mats, 0.07));
+          add(tube(V(-0.7, y + 0.2, gm.z - 0.1), V(0.7, y + 0.2, gm.z - 0.1), mats, 0.06));
+          break;
+        }
+        // Kraftstation: zwei Säulen hinten, Klimmzugstange oben, Dipgriffe nach vorne, Rückenpolster
+        const barY = pull ? gm.y + 0.02 : 2.25;
+        const barZ = pull ? gm.z : s0.hipC.z - 0.1;
+        const postZ = pull ? barZ - 0.38 : s0.hipC.z - 0.5;
+        const H = Math.max(barY + 0.12, 2.2);
+        for (const x of [-0.42, 0.42]) {
+          add(tube(V(x, 0.04, postZ), V(x, H, postZ), mats, 0.075));
+          // Ausleger zur Stange
+          add(tube(V(x, barY + 0.06, postZ), V(x, barY + 0.06, barZ), mats, 0.06));
+          add(footRail(V(x, 0, postZ - 0.35), V(x, 0, postZ + 0.75), mats));
+        }
+        add(tube(V(-0.45, H, postZ), V(0.45, H, postZ), mats, 0.07));
+        const bar = add(pipe(0.016, mats.chrome));
+        setPipe(bar, V(-0.62, barY, barZ), V(0.62, barY, barZ));
+        if (pull) {
+          add(cushion(V(0, barY - 1.05, postZ + 0.06), V(0, barY - 0.55, postZ + 0.06), 0.28, 0.07, mats));
+        } else {
+          // Dipgriffe: von den Säulen nach vorne
+          for (const S of ['R', 'L'] as const) {
+            const g0 = s0.grips[S];
+            const sx = Math.sign(g0.x) || (S === 'R' ? -1 : 1);
+            const rear = g0.clone().add(V(0, -0.03, -0.12));
+            const tip = add(pipe(0.022, mats.pad));
+            setPipe(tip, rear, g0.clone().add(V(0, -0.03, 0.2)));
+            add(tube(V(sx * 0.42, g0.y - 0.03, postZ), rear, mats, 0.05));
+          }
+          add(cushion(V(0, s0.hipC.y + 0.05, postZ + 0.07), V(0, s0.hipC.y + 0.5, postZ + 0.07), 0.28, 0.07, mats));
         }
         break;
       }
       case 'handle': {
+        const region = leverRegion(spec.id, s0, mid(s0.grips.R, s0.grips.L));
         if (spec.id === 'preacher' || spec.id === 'pullover') {
-          // Bizeps-/Pullover-Maschine: durchgehende Griffstange zwischen den Händen
-          const bar = add(rod(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.016, metal()));
+          // Bizeps-/Pullover-Maschine: durchgehende Griffstange zwischen den Händen, Hebel auf beiden Seiten
+          const bar = add(pipe(0.016, mats.chrome));
+          const elbows = sampleK(ctx, () => mid(W(b, 'elbowR'), W(b, 'elbowL')));
+          const gms = sampleK(ctx, () => mid(gripPos(b, 'R'), gripPos(b, 'L')));
+          const reg = region ?? { y: [elbows[0].y - 0.12, elbows[0].y + 0.12] as [number, number], z: [elbows[0].z - 0.12, elbows[0].z + 0.12] as [number, number] };
+          const pv = bestPivot(gms, reg.y, reg.z, reg.prefer);
+          const xo = 0.34;
+          const levers = [0, 1].map(() => add(pipe(0.022, mats.frame)));
+          for (const sx of [-1, 1]) {
+            add(hub(pv.clone().setX(sx * xo), mats));
+            // Lagerbock: Rohr vom Drehpunkt zum Boden
+            add(tube(pv.clone().setX(sx * (xo + 0.05)), V(sx * (xo + 0.05), 0.04, pv.z), mats, 0.06));
+          }
+          add(footRail(V(-0.42, 0, pv.z), V(0.42, 0, pv.z), mats));
           ups.push(() => {
-            const gR = b.grip.R.getWorldPosition(new THREE.Vector3());
-            const gL = b.grip.L.getWorldPosition(new THREE.Vector3());
-            const d = gL.clone().sub(gR).normalize();
-            setRod(bar, gR.clone().addScaledVector(d, -0.08), gL.clone().addScaledVector(d, 0.08));
+            const gm = mid(gripPos(b, 'R'), gripPos(b, 'L'));
+            setPipe(bar, gm.clone().setX(-xo), gm.clone().setX(xo));
+            for (const [i, sx] of [-1, 1].entries()) setPipe(levers[i], gm.clone().setX(sx * xo), pv.clone().setX(sx * xo));
           });
+          driver = displacement(() => mid(gripPos(b, 'R'), gripPos(b, 'L')));
           break;
         }
-        for (const S of ['R', 'L'] as const) {
-          if (spec.cfg.only && spec.cfg.only.side !== S) continue;
-          const h = handleGrip();
-          b.grip[S].add(h);
-          // Hebel: vom Griff kurz nach außen, dann außen am Körper vorbei nach unten (bewegt sich mit)
+        // Zwei Griffe: kurzer Arm nach außen, Hebel zum Drehpunkt (starr, Kreisbahn)
+        const sides = (['R', 'L'] as const).filter((S) => !(spec.cfg.only && spec.cfg.only.side !== S));
+        const pivots: THREE.Vector3[] = [];
+        for (const S of sides) {
+          b.grip[S].add(handleGrip(mats));
           const out = S === 'R' ? -1 : 1;
-          const a1 = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.02, fr));
-          const a2 = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.024, fr));
+          const xo = Math.max(Math.abs(s0.grips[S].x) + 0.08, 0.32) * out;
+          const pts = sampleK(ctx, () => gripPos(b, S));
+          const reg = region ?? { y: [s0.shC.y, s0.shC.y + 0.6] as [number, number], z: [s0.shC.z - 0.4, s0.shC.z + 0.4] as [number, number] };
+          const pv = bestPivot(pts, reg.y, reg.z, reg.prefer).setX(xo);
+          pivots.push(pv);
+          add(hub(pv, mats, 0.05, 0.08));
+          const stub = add(pipe(0.02, mats.frame));
+          const lever = add(pipe(0.026, mats.frame));
           ups.push(() => {
-            const gp = b.grip[S].getWorldPosition(new THREE.Vector3());
-            const elbowSide = gp.clone().add(new THREE.Vector3(out * 0.13, 0, 0));
-            setRod(a1, gp.clone().add(new THREE.Vector3(out * 0.05, 0, 0)), elbowSide);
-            setRod(a2, elbowSide, elbowSide.clone().add(new THREE.Vector3(out * 0.02, -0.42, 0)));
+            const gp = gripPos(b, S);
+            const end = gp.clone().setX(xo);
+            setPipe(stub, gp.clone().add(V(out * 0.06, 0, 0)), end);
+            setPipe(lever, end, pv);
           });
+          // Lagerbock: Rohr vom Drehpunkt zum Boden (außen am Hebel)
+          const foot = pv.clone().setX(xo + out * 0.06);
+          add(tube(foot, foot.clone().setY(0.04), mats, 0.065));
         }
+        if (pivots.length === 2) {
+          // Querträger zwischen den Lagerböcken, wenn er nicht durch Kopf oder Rumpf geht
+          const [pa, pb] = pivots;
+          const y = Math.max(pa.y, pb.y) + 0.06;
+          const clearHead = Math.hypot(s0.head.y - y, s0.head.z - pa.z) > 0.22;
+          const clearBody = y > s0.neck.y + 0.25 || y < s0.hipC.y - 0.2 || Math.abs(pa.z - s0.hipC.z) > 0.45;
+          if (clearHead && clearBody) add(tube(V(pa.x + Math.sign(pa.x) * 0.06, y, pa.z), V(pb.x + Math.sign(pb.x) * 0.06, y, pb.z), mats, 0.06));
+          add(footRail(V(pa.x * 1.25, 0, pa.z), V(pb.x * 1.25, 0, pb.z), mats));
+        }
+        driver = displacement(() => mid(gripPos(b, 'R'), gripPos(b, 'L')));
         break;
       }
       case 'barbell':
@@ -289,88 +507,134 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         if (spec.id === 't-bar-row') {
           // Landmine: Stange vom Bodenanker zu den Händen, Scheiben am Ende
           // Anker weit hinten: Stange läuft flach zwischen den Beinen unter dem Körper durch
-          const anchor = new THREE.Vector3(0, 0.03, s0.hipC.z - 1.8);
-          const bar = add(rod(anchor, anchor.clone().add(new THREE.Vector3(0, 1, 0)), 0.016, metal()));
-          const plate = add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 36), plateMat()));
-          const handle = add(rod(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.016, metal()));
+          const anchor = V(0, 0.03, s0.hipC.z - 1.8);
+          add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 20), mats.frame))).position.copy(anchor);
+          const bar = add(pipe(0.016, mats.chrome));
+          const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 48), mats.plate)));
+          const handle = add(pipe(0.016, mats.chrome));
           ups.push(() => {
-            const gm = mid(b.grip.R.getWorldPosition(new THREE.Vector3()), b.grip.L.getWorldPosition(new THREE.Vector3()));
+            const gm = mid(gripPos(b, 'R'), gripPos(b, 'L'));
             // Griff hängt unter der Stange; Stangenende mit Scheibe vor den Händen
-            const onBar = gm.clone().add(new THREE.Vector3(0, 0.05, 0));
+            const onBar = gm.clone().add(V(0, 0.05, 0));
             const dir = onBar.clone().sub(anchor).normalize();
             const end = onBar.clone().addScaledVector(dir, 0.24);
-            setRod(bar, anchor, end);
+            setPipe(bar, anchor, end);
             plate.position.copy(end.clone().addScaledVector(dir, -0.04));
             plate.quaternion.setFromUnitVectors(UP, dir);
-            setRod(handle, gm.clone().setX(-0.09), gm.clone().setX(0.09));
+            setPipe(handle, gm.clone().setX(-0.09), gm.clone().setX(0.09));
           });
           break;
         }
         const floorLift = ['deadlift', 'rdl', 'hip-thrust'].includes(spec.id);
         // SZ-Curl: kurze Stange mit kleinen Scheiben
-        const bb = add(spec.id === 'ez-curl' ? barbell(1.2, 0.12) : barbell(floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
+        const bb = add(spec.id === 'ez-curl' ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
         ups.push(() => {
-          const gm = mid(b.grip.R.getWorldPosition(new THREE.Vector3()), b.grip.L.getWorldPosition(new THREE.Vector3()));
-          bb.position.copy(gm);
+          bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
         });
+        if (floorLift && spec.id !== 'hip-thrust') {
+          // Heberplattform: Gummi außen, Holz in der Mitte
+          add(shadow(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.02, 2.0), mats.base))).position.set(0, 0.01, s0.ankleC.z);
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.022, 2.0), new THREE.MeshStandardMaterial({ color: 0x3f3226, roughness: 0.75 }))).position.set(0, 0.011, s0.ankleC.z);
+        }
+        if (has('bench')) {
+          // Bankdrücken: Ablage mit zwei Ständern am Kopfende, Haken knapp unter der Endposition
+          const gms = sampleK(ctx, () => mid(gripPos(b, 'R'), gripPos(b, 'L')));
+          const topBar = gms.reduce((a, c) => (c.y > a.y ? c : a));
+          const hookY = topBar.y - 0.03;
+          const z = topBar.z - 0.07;
+          for (const x of [-0.58, 0.58]) {
+            add(tube(V(x, 0.04, z), V(x, hookY + 0.12, z), mats, 0.065));
+            // J-Haken
+            add(tube(V(x, hookY - 0.02, z), V(x, hookY - 0.02, z + 0.07), mats, 0.04));
+            add(tube(V(x, hookY - 0.02, z + 0.07), V(x, hookY + 0.03, z + 0.07), mats, 0.035));
+            add(footRail(V(x, 0, z - 0.25), V(x, 0, z + 0.25), mats));
+          }
+          add(footRail(V(-0.6, 0, z - 0.2), V(0.6, 0, z - 0.2), mats));
+        }
         break;
       }
       case 'barBack': {
-        const bb = add(barbell(2.0, 0.22));
+        const barAt = () => b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
+        const bb = add(barbell(mats, 2.0, 0.22));
         ups.push(() => {
-          const p = b.joints.chest.localToWorld(b.joints.neck.position.clone().add(new THREE.Vector3(0, -0.035, -0.08)));
-          bb.position.copy(p);
+          bb.position.copy(barAt());
         });
+        // Power-Rack: vier Säulen um die Figur, Haken auf Stangenhöhe, Sicherheitsablagen unter der tiefsten Position
+        const bars = sampleK(ctx, barAt);
+        const top = bars[0];
+        const low = bars.reduce((a, c) => (c.y < a.y ? c : a));
+        const zs = [s0.hipC.z - 0.45, s0.hipC.z + 0.55];
+        for (const x of [-0.62, 0.62]) {
+          for (const z of zs) add(tube(V(x, 0.04, z), V(x, 2.3, z), mats, 0.07));
+          add(tube(V(x, 2.3, zs[0]), V(x, 2.3, zs[1]), mats, 0.065));
+          add(footRail(V(x, 0, zs[0] - 0.05), V(x, 0, zs[1] + 0.05), mats));
+          add(tube(V(x, low.y - 0.12, zs[0] - 0.04), V(x, low.y - 0.12, zs[1] + 0.04), mats, 0.045, mats.chrome));
+          add(tube(V(x, top.y - 0.04, zs[1]), V(x, top.y - 0.04, zs[1] - 0.08), mats, 0.04));
+        }
+        for (const z of zs) add(tube(V(-0.62, 2.3, z), V(0.62, 2.3, z), mats, 0.065));
         break;
       }
       case 'dumbbell':
       case 'dumbbells': {
         for (const S of ['R', 'L'] as const) {
           if (spec.cfg.only && spec.cfg.only.side !== S) continue;
-          b.grip[S].add(dumbbell());
+          b.grip[S].add(dumbbell(mats));
         }
         if (spec.cfg.only) {
-          // Abstützen auf einer Bank
+          // Abstützen auf einer Flachbank
           const rest = W(b, spec.cfg.only.side === 'R' ? 'wristL' : 'wristR');
           const top = Math.max(0.1, rest.y - 0.05);
-          add(box(0.32, 0.06, 0.55, pd, new THREE.Vector3(rest.x + 0.02, top - 0.03, rest.z - 0.12)));
-          for (const dz of [-0.32, 0.08]) add(post(new THREE.Vector3(rest.x + 0.02, top - 0.06, rest.z + dz), fr, 0.05));
+          const x = rest.x + 0.02;
+          add(cushion(V(x, top - 0.04, rest.z - 0.4), V(x, top - 0.04, rest.z + 0.16), 0.3, 0.08, mats));
+          add(tube(V(x, top - 0.09, rest.z - 0.32), V(x, top - 0.09, rest.z + 0.08), mats, 0.06));
+          for (const dz of [-0.32, 0.08]) {
+            add(tube(V(x, top - 0.09, rest.z + dz), V(x, 0.04, rest.z + dz), mats, 0.06));
+            add(footRail(V(x - 0.22, 0, rest.z + dz), V(x + 0.22, 0, rest.z + dz), mats));
+          }
         }
         break;
       }
       case 'cable': {
         const [py, pz] = yz(g.from);
-        const pulley = new THREE.Vector3(0, py, pz);
-        const away = Math.sign(pz - (s0.grips.R.z + s0.grips.L.z) / 2) || 1;
-        if (g.tower !== false) {
-          const tz = pz + away * 0.08;
-          const top = Math.max(py + 0.15, 2.1);
-          add(box(0.12, top, 0.12, fr, new THREE.Vector3(0, top / 2, tz)));
-        } else {
-          // Latzug: Turm vor der Figur, Ausleger zur Rolle über dem Kopf
-          const tz = s0.kneeC.z + 0.45;
-          add(box(0.14, 2.5, 0.14, fr, new THREE.Vector3(0, 1.25, tz)));
-          add(slab(new THREE.Vector3(0, py + 0.06, tz), new THREE.Vector3(0, py + 0.06, pz - 0.05), 0.08, 0.08, fr));
-        }
-        const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 24), metal(0x6a6a72)));
+        const pulley = V(0, py, pz);
+        // Turm steht auf der vom Körper abgewandten Seite der Rolle
+        const away = Math.sign(pz - s0.hipC.z) || 1;
+        const wheel = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 24), mats.chrome)));
         wheel.rotation.z = Math.PI / 2;
         wheel.position.copy(pulley);
+        const gripMid = () => mid(gripPos(b, 'R'), gripPos(b, 'L'));
+        const len0 = pulley.distanceTo(gripMid());
+        // Seilweg geht über eine lose Rolle: Stapel hebt sich um den halben Weg
+        const pull = () => (pulley.distanceTo(gripMid()) - len0) * 0.5;
+        if (g.tower !== false) {
+          // Kabelturm: Gewichtsstapel mit Rollenschlitten in Rollenhöhe
+          const tz = pz + away * 0.16;
+          placeStack(V(0, 0, tz), V(0, 0, -away), Math.max(py + 0.2, 2.1), pull);
+          add(padBox(0.12, 0.14, 0.08, V(0, py, pz + away * 0.06), mats)).material = mats.frame;
+        } else {
+          // Latzug: Turm mit Stapel vor der Figur, Ausleger zur Rolle über dem Kopf
+          const tz = s0.kneeC.z + 0.5;
+          const st = placeStack(V(0, 0, tz), V(0, 0, -1), 2.4, pull);
+          add(tube(V(0, st.top.y, tz - 0.02), V(0, py + 0.07, tz - 0.02), mats, 0.08));
+          add(tube(V(0, py + 0.07, tz), V(0, py + 0.07, pz - 0.05), mats, 0.08));
+          add(footRail(V(0, 0, s0.hipC.z), V(0, 0, tz), mats));
+        }
         const cableGeo = new THREE.BufferGeometry().setFromPoints([pulley, pulley]);
         add(new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xb0b0b8 })));
         let bar: THREE.Object3D | null = null;
         // Kabelrudern: V-Griff mit zwei parallelen Handgriffen statt gerader Stange
         const vgrip = spec.id === 'row-cable';
-        const vRods = vgrip ? [add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.014, metal())), add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.014, metal()))] : [];
-        if (vgrip) for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip());
+        const vRods = vgrip ? [add(pipe(0.014, mats.chrome)), add(pipe(0.014, mats.chrome))] : [];
+        if (vgrip) for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip(mats));
         if (g.bar && !vgrip) {
           const wide = spec.id === 'pulldown';
           bar = add(new THREE.Group());
-          const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.42, 14), metal());
+          const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.42, 14), mats.chrome);
           straight.rotation.z = Math.PI / 2;
           bar.add(straight);
           if (wide) {
             for (const s of [-1, 1]) {
-              const end = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 12), metal());
+              const end = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 12), mats.chrome);
               end.rotation.z = Math.PI / 2 + s * 0.35;
               end.position.set(s * 0.55, -0.045, 0);
               bar.add(end);
@@ -378,24 +642,23 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           }
           shadow(bar);
         }
-        const ropes = g.rope ? [add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.011, new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.8 }))), add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.011, new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.8 })))] : [];
+        const ropeMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.9 });
+        const ropes = g.rope ? [add(pipe(0.012, ropeMat)), add(pipe(0.012, ropeMat))] : [];
         ups.push(() => {
-          const gR = b.grip.R.getWorldPosition(new THREE.Vector3());
-          const gL = b.grip.L.getWorldPosition(new THREE.Vector3());
+          const gR = gripPos(b, 'R');
+          const gL = gripPos(b, 'L');
           const gm = mid(gR, gL);
           let end = gm;
-          if (bar) {
-            bar.position.copy(gm).add(new THREE.Vector3(0, 0.015, 0));
-          }
+          if (bar) bar.position.copy(gm).add(V(0, 0.015, 0));
           if (vRods.length) {
             end = gm.clone().addScaledVector(pulley.clone().sub(gm).normalize(), 0.11);
-            setRod(vRods[0], end, gR);
-            setRod(vRods[1], end, gL);
+            setPipe(vRods[0], end, gR);
+            setPipe(vRods[1], end, gL);
           }
           if (ropes.length) {
             end = gm.clone().addScaledVector(pulley.clone().sub(gm).normalize(), 0.12);
-            setRod(ropes[0], end, gR);
-            setRod(ropes[1], end, gL);
+            setPipe(ropes[0], end, gR);
+            setPipe(ropes[1], end, gL);
           }
           cableGeo.setFromPoints([pulley, end]);
         });
@@ -404,97 +667,169 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'kneePad':
       case 'kneePads': {
         if (g.k === 'kneePads') {
-          // Abduktoren: Polster außen, Adduktoren: innen – bewegen sich mit den Knien
+          // Abduktoren: Polster außen, Adduktoren: innen – auf Schwenkarmen mit senkrechter Achse unter dem Sitz
           const outside = spec.id === 'abductor';
           for (const S of ['R', 'L'] as const) {
-            const p = add(box(0.06, 0.16, 0.2, pd, new THREE.Vector3()));
+            const p = add(padBox(0.06, 0.18, 0.22, V(0, 0, 0), mats));
+            const post = add(pipe(0.022, mats.frame));
+            const arm = add(pipe(0.022, mats.frame));
+            const sx = S === 'R' ? -1 : 1;
+            const axis = V(sx * 0.07, seatTop - 0.14, s0.hipC.z + 0.02);
+            add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16), mats.frame))).position.copy(axis);
             ups.push(() => {
               const k = W(b, `knee${S}`);
               const t = k.clone().sub(W(b, `hip${S}`)).setY(0).normalize();
-              const out = new THREE.Vector3(S === 'R' ? -1 : 1, 0, 0);
+              const out = V(sx, 0, 0);
               const n = out.sub(t.clone().multiplyScalar(out.dot(t))).normalize().multiplyScalar(outside ? 1 : -1);
               p.position.copy(k).addScaledVector(t, -0.07).addScaledVector(n, 0.115);
-              p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), t);
+              p.quaternion.setFromUnitVectors(V(0, 0, 1), t);
+              const foot = p.position.clone().addScaledVector(n, 0.045);
+              const low = foot.clone().setY(axis.y);
+              setPipe(post, foot, low);
+              setPipe(arm, low, axis);
             });
           }
+          driver = displacement(() => W(b, 'kneeL'));
           break;
         }
-        const roll = add(rod(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.055, pd, 20));
+        // Oberschenkel-/Kniepolster (Latzug, Wadenmaschine sitzend)
+        const roll = add(roller(V(0, 0, 0), 0.5, 0.055, mats));
+        const calf = spec.id === 'seated-calf';
+        const pivot = V(0, 0.3, s0.kneeC.z + 0.55);
+        const lever = calf ? [add(pipe(0.028, mats.frame)), add(pipe(0.028, mats.frame))] : [];
+        const plate = calf ? add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 48), mats.plate))) : null;
+        if (calf) {
+          // Wadenmaschine: Hebel mit Drehpunkt vorne unten, Scheibe auf dem Horn, Fußplatte
+          for (const sx of [-1, 1]) {
+            add(hub(pivot.clone().setX(sx * 0.3), mats));
+            add(tube(V(sx * 0.35, 0.3, pivot.z), V(sx * 0.35, 0.04, pivot.z), mats, 0.06));
+          }
+          add(footRail(V(0, 0, s0.hipC.z - 0.2), V(0, 0, pivot.z + 0.1), mats));
+          add(footRail(V(-0.38, 0, pivot.z), V(0.38, 0, pivot.z), mats));
+          add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.18), mats.base))).position.set(0, 0.03, s0.ankleC.z + 0.12);
+        } else {
+          // Latzug: Polsterhalter vom Turm
+          const st = s0.kneeC.clone().add(V(0, 0.16, 0));
+          add(tube(st.clone().add(V(0, 0, 0.08)), V(0, st.y, s0.kneeC.z + 0.5), mats, 0.05));
+        }
         ups.push(() => {
           const s = snap(b);
           const t = s.kneeC.clone().sub(s.hipC).normalize();
           let n = new THREE.Vector3(0, t.z, -t.y).normalize();
           if (n.y < 0) n = n.negate();
           const c = s.kneeC.clone().addScaledVector(t, -0.05).addScaledVector(n, 0.075 + 0.06);
-          setRod(roll, c.clone().setX(-0.26), c.clone().setX(0.26));
+          roll.position.copy(c);
+          if (calf && plate) {
+            for (const [i, sx] of [-1, 1].entries()) setPipe(lever[i], c.clone().setX(sx * 0.3), pivot.clone().setX(sx * 0.3));
+            plate.position.copy(c.clone().setX(-0.4));
+            plate.rotation.set(0, 0, Math.PI / 2);
+          }
         });
         break;
       }
       case 'anklePad':
       case 'shinPadBack': {
-        const r = add(rod(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.055, pd, 20));
-        ups.push(() => {
+        const r = add(roller(V(0, 0, 0), 0.44, 0.055, mats));
+        // Hebel vom Kniegelenk (Drehachse außen) zur Rolle
+        const kneeAxis = V(-0.29, s0.kneeC.y, s0.kneeC.z);
+        add(hub(kneeAxis, mats, 0.05, 0.06));
+        const lever = add(pipe(0.024, mats.frame));
+        const roll = () => {
           const a = mid(W(b, 'ankleR'), W(b, 'ankleL'));
           const k = mid(W(b, 'kneeR'), W(b, 'kneeL'));
           const shin = k.clone().sub(a).normalize();
           // Schienbein-Vorderseite: senkrecht zum Unterschenkel, zur Fußspitze hin
-          const toe = b.joints.ankleR.localToWorld(new THREE.Vector3(0, 0, 0.1)).sub(W(b, 'ankleR')).normalize();
+          const toe = b.joints.ankleR.localToWorld(V(0, 0, 0.1)).sub(W(b, 'ankleR')).normalize();
           let front = toe.clone().sub(shin.clone().multiplyScalar(toe.dot(shin))).normalize();
           if (g.k === 'shinPadBack') front = front.negate();
-          const c = a.clone().addScaledVector(shin, 0.06).addScaledVector(front, g.k === 'shinPadBack' ? 0.13 : 0.1);
-          setRod(r, c.clone().setX(-0.22), c.clone().setX(0.22));
+          return a.clone().addScaledVector(shin, 0.06).addScaledVector(front, g.k === 'shinPadBack' ? 0.13 : 0.1);
+        };
+        ups.push(() => {
+          const c = roll();
+          r.position.copy(c);
+          setPipe(lever, kneeAxis, c.clone().setX(-0.27));
         });
+        // Lagerbock zur Knieachse
+        add(tube(kneeAxis.clone().add(V(-0.04, 0, 0)), V(-0.33, 0.04, s0.kneeC.z), mats, 0.06));
+        driver = displacement(roll);
         break;
       }
       case 'thighPad': {
         const kR = W(b, 'kneeR');
         const hR = W(b, 'hipR');
-        const a = hR.clone().lerp(kR, 0.55).add(new THREE.Vector3(0, 0.12, 0)).setX(0);
-        const c = kR.clone().add(new THREE.Vector3(0, 0.1, 0)).setX(0);
-        add(slab(a, c, 0.42, 0.07, pd));
+        const a = hR.clone().lerp(kR, 0.55).add(V(0, 0.12, 0)).setX(0);
+        const c = kR.clone().add(V(0, 0.1, 0)).setX(0);
+        add(cushion(a, c, 0.42, 0.07, mats));
+        add(tube(c.clone().add(V(-0.22, 0, 0)), c.clone().add(V(-0.3, 0, 0)), mats, 0.05));
         break;
       }
       case 'footPlate': {
         const d = g.dir ? new THREE.Vector3(0, -g.dir[1], g.dir[0]).normalize() : s0.ankleC.clone().sub(s0.hipC).normalize();
-        const plate = add(box(0.62, 0.55, 0.05, fr, new THREE.Vector3()));
-        plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+        const plate = add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.58, 0.04), mats.base)));
+        plate.quaternion.setFromUnitVectors(V(0, 0, 1), d);
         const moving = spec.id === 'leg-press';
         const place = () => {
           const a = mid(W(b, 'ankleR'), W(b, 'ankleL'));
           // Fußsohle: ca. 8 cm vom Sprunggelenk in Richtung Platte; Plattenmitte etwas Richtung Zehen
-          const toes = new THREE.Vector3(0, d.z, -d.y);
+          const toes = V(0, d.z, -d.y);
           if (toes.y < 0) toes.negate();
           plate.position.copy(a).addScaledVector(d, 0.095).addScaledVector(toes, 0.08);
         };
         place();
         if (moving) {
-          ups.push(place);
+          // 45°-Beinpresse: Schlitten mit Plattenhörnern auf zwei Schienen, Rahmen bis zum Sitz
+          const sled = add(new THREE.Group());
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.62, 0.05), mats.frame);
+          back.position.z = 0.05;
+          sled.add(back);
+          for (const sx of [-1, 1]) {
+            const hornM = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 14), mats.chrome);
+            hornM.rotation.z = Math.PI / 2;
+            hornM.position.set(sx * 0.5, -0.15, 0.1);
+            sled.add(hornM);
+            // je Seite eine Scheibe (kleiner, damit sie die Füße nicht verdeckt)
+            const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 48), mats.plate);
+            pl.rotation.z = Math.PI / 2;
+            pl.position.set(sx * 0.44, -0.15, 0.1);
+            sled.add(pl);
+          }
+          shadow(sled);
+          sled.quaternion.copy(plate.quaternion);
+          ups.push(() => {
+            place();
+            sled.position.copy(plate.position);
+          });
           const a0 = plate.position.clone();
-          for (const x of [-0.36, 0.36]) add(rod(a0.clone().setX(x).addScaledVector(d, -0.2), a0.clone().setX(x).addScaledVector(d, 0.75), 0.025, frame()));
-        } else add(post(plate.position.clone().add(new THREE.Vector3(0, -0.2, 0.05)), fr, 0.06));
-        break;
-      }
-      case 'pullupBar':
-      case 'pulldownBar': {
-        if (g.k === 'pulldownBar') break;
-        const y = (s0.grips.R.y + s0.grips.L.y) / 2 + 0.02;
-        const z = (s0.grips.R.z + s0.grips.L.z) / 2;
-        add(rod(new THREE.Vector3(-0.7, y, z), new THREE.Vector3(0.7, y, z), 0.016, metal()));
-        for (const x of [-0.7, 0.7]) add(box(0.06, y + 0.25, 0.06, fr, new THREE.Vector3(x, (y + 0.25) / 2, z - 0.1)));
+          const r0 = a0.clone().addScaledVector(d, -0.25);
+          const r1 = a0.clone().addScaledVector(d, 0.85);
+          for (const x of [-0.38, 0.38]) {
+            add(tube(r0.clone().setX(x).addScaledVector(d, 0.1), r1.clone().setX(x).addScaledVector(d, 0.1), mats, 0.07));
+            add(tube(r1.clone().setX(x).addScaledVector(d, 0.1), r1.clone().setX(x).setY(0.04), mats, 0.07));
+            add(footRail(V(x, 0, s0.hipC.z - 0.3), V(x, 0, r1.z), mats));
+          }
+          add(footRail(V(-0.4, 0, s0.hipC.z - 0.3), V(0.4, 0, s0.hipC.z - 0.3), mats));
+        } else {
+          const under = plate.position.clone().add(V(0, -0.2, 0.05));
+          add(tube(plate.position.clone().add(V(0, 0, 0.04)), under, mats, 0.06));
+          add(tube(under, under.clone().setY(0.04), mats, 0.06));
+          add(footRail(V(0, 0, s0.hipC.z), V(0, 0, under.z + 0.15), mats));
+        }
         break;
       }
       case 'beltWeight': {
-        // Haltebügel vorne
+        // Plattform mit Haltebügel, Kette zum Gewicht
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.7), mats.base))).position.set(0, 0.02, s0.ankleC.z + 0.03);
         const gm = mid(s0.grips.R, s0.grips.L);
-        add(rod(gm.clone().setX(-0.32), gm.clone().setX(0.32), 0.018, metal()));
-        for (const x of [-0.32, 0.32]) add(post(gm.clone().setX(x), fr, 0.05));
-        const chain = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.008, metal()));
-        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 32), plateMat()));
+        const bar = add(pipe(0.018, mats.chrome));
+        setPipe(bar, gm.clone().setX(-0.32), gm.clone().setX(0.32));
+        for (const x of [-0.32, 0.32]) add(tube(gm.clone().setX(x), V(x, 0.05, gm.z), mats, 0.05));
+        const chain = add(pipe(0.008, mats.chrome));
+        const w = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 40), mats.plate)));
         ups.push(() => {
-          const p = s0.hipC.clone().add(new THREE.Vector3(0, 0, 0.12));
-          const now = snap(b).hipC.clone().add(new THREE.Vector3(0, -0.05, 0.12));
-          w.position.set(0, Math.max(0.05, now.y - 0.55), p.z);
-          setRod(chain, now, w.position.clone().add(new THREE.Vector3(0, 0.03, 0)));
+          const p = s0.hipC.clone().add(V(0, 0, 0.12));
+          const now = snap(b).hipC.clone().add(V(0, -0.05, 0.12));
+          w.position.set(0, Math.max(0.09, now.y - 0.55), p.z);
+          setPipe(chain, now, w.position.clone().add(V(0, 0.03, 0)));
         });
         break;
       }
@@ -502,38 +837,44 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Rahmen hinter (Butterfly) bzw. vor (Reverse) der Figur, Arme von Drehpunkten über den Schultern
         const reverse = spec.id === 'reverse-fly';
         const zf = reverse ? s0.hipC.z + 0.7 : s0.hipC.z - 0.25;
-        add(box(0.12, 2.0, 0.12, fr, new THREE.Vector3(0, 1.0, zf)));
+        add(tube(V(0, 0.04, zf), V(0, 2.0, zf), mats, 0.09));
+        add(footRail(V(0, 0, zf), V(0, 0, s0.hipC.z + (reverse ? -0.1 : 0.3)), mats));
         for (const S of ['R', 'L'] as const) {
-          b.grip[S].add(handleGrip());
+          b.grip[S].add(handleGrip(mats));
           // senkrechte Drehachse über/hinter dem Schultergelenk, waagerechter Arm zum Griff
           const sh = W(b, `shoulder${S}`);
-          const axis = new THREE.Vector3(sh.x * 1.05, 0, sh.z + (reverse ? 0.05 : -0.06));
-          add(rod(axis.clone().setY(sh.y + 0.2), axis.clone().setY(sh.y + 0.45), 0.03, fr));
-          add(rod(axis.clone().setY(sh.y + 0.45), new THREE.Vector3(axis.x, sh.y + 0.45, zf), 0.03, fr));
-          const arm = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.022, fr));
-          const drop = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.02, fr));
+          const axis = V(sh.x * 1.05, 0, sh.z + (reverse ? 0.05 : -0.06));
+          add(tube(axis.clone().setY(sh.y + 0.2), axis.clone().setY(sh.y + 0.45), mats, 0.05));
+          add(tube(axis.clone().setY(sh.y + 0.45), V(axis.x, sh.y + 0.45, zf), mats, 0.06));
+          const arm = add(pipe(0.022, mats.frame));
+          const drop = add(pipe(0.02, mats.frame));
           ups.push(() => {
-            const gp = b.grip[S].getWorldPosition(new THREE.Vector3());
+            const gp = gripPos(b, S);
             // Arm über dem Oberarm führen (Griff hängt 17 cm darunter)
-            const top = gp.clone().add(new THREE.Vector3(0, 0.17, 0));
-            setRod(drop, gp, top);
-            setRod(arm, top, axis.clone().setY(top.y));
+            const top = gp.clone().add(V(0, 0.17, 0));
+            setPipe(drop, gp, top);
+            setPipe(arm, top, axis.clone().setY(top.y));
           });
         }
-        if (reverse) add(box(0.22, 0.3, 0.07, pd, s0.hipC.clone().lerp(s0.neck, 0.74).add(new THREE.Vector3(0, 0, 0.17))));
+        if (reverse) add(padBox(0.22, 0.3, 0.075, s0.hipC.clone().lerp(s0.neck, 0.74).add(V(0, 0, 0.17)), mats));
+        driver = displacement(() => mid(gripPos(b, 'R'), gripPos(b, 'L')));
         break;
       }
       case 'cablesSide': {
+        // Kabelzug-Station: zwei Türme mit Stapel, Rollen oben, Querträger
         const hy = g.high ? 2.0 : 0.25;
         for (const S of ['R', 'L'] as const) {
           const sx = S === 'R' ? -1 : 1;
-          const pulley = new THREE.Vector3(sx * 1.05, hy, s0.hipC.z - 0.05);
-          add(box(0.12, 2.2, 0.12, fr, new THREE.Vector3(sx * 1.15, 1.1, pulley.z)));
+          const pulley = V(sx * 1.0, hy, s0.hipC.z - 0.05);
+          const len0 = pulley.distanceTo(gripPos(b, S));
+          placeStack(V(sx * 1.17, 0, pulley.z), V(-sx, 0, 0), 2.25, () => (pulley.distanceTo(gripPos(b, S)) - len0) * 0.5);
+          add(padBox(0.1, 0.14, 0.12, pulley.clone().setX(sx * 1.06), mats)).material = mats.frame;
           const geo = new THREE.BufferGeometry().setFromPoints([pulley, pulley]);
           add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xb0b0b8 })));
-          b.grip[S].add(handleGrip());
-          ups.push(() => geo.setFromPoints([pulley, b.grip[S].getWorldPosition(new THREE.Vector3())]));
+          b.grip[S].add(handleGrip(mats));
+          ups.push(() => geo.setFromPoints([pulley, gripPos(b, S)]));
         }
+        add(tube(V(-1.17, 2.3, s0.hipC.z - 0.05), V(1.17, 2.3, s0.hipC.z - 0.05), mats, 0.08));
         break;
       }
       default:
@@ -543,12 +884,26 @@ export function buildGear(ctx: Ctx): { update: Updater } {
   current = 'cable';
   if (spec.id === 'ext-rotation') {
     // Kabel von der Gegenseite auf Ellenbogenhöhe
-    const pulley = new THREE.Vector3(0.75, W(b, 'elbowR').y, s0.hipC.z + 0.25);
-    add(box(0.12, 2.0, 0.12, fr, new THREE.Vector3(0.85, 1.0, pulley.z)));
+    const pulley = V(0.75, W(b, 'elbowR').y, s0.hipC.z + 0.25);
+    const len0 = pulley.distanceTo(gripPos(b, 'R'));
+    placeStack(V(0.92, 0, pulley.z), V(-1, 0, 0), 2.1, () => (pulley.distanceTo(gripPos(b, 'R')) - len0) * 0.5);
     const geo = new THREE.BufferGeometry().setFromPoints([pulley, pulley]);
     add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xb0b0b8 })));
-    b.grip.R.add(handleGrip());
-    ups.push(() => geo.setFromPoints([pulley, b.grip.R.getWorldPosition(new THREE.Vector3())]));
+    b.grip.R.add(handleGrip(mats));
+    ups.push(() => geo.setFromPoints([pulley, gripPos(b, 'R')]));
   }
-  return { update: () => ups.forEach((u) => u()) };
+  if (STACK_MACHINES.has(spec.id) && !stacks.length) {
+    // Gewichtsstapel seitlich hinter der Maschine (auf der vom Betrachter abgewandten Seite), mit Fußrohr verbunden
+    current = 'stack';
+    const lying = Math.abs(s0.up.y) < 0.75;
+    const z = lying ? s0.kneeC.z + 0.15 : s0.hipC.z - 0.32;
+    placeStack(V(-0.7, 0, z), V(1, 0, 0.35), 1.9);
+    add(footRail(V(-0.55, 0, z), V(0, 0, z), mats));
+  }
+  return {
+    update: () => {
+      ups.forEach((u) => u());
+      for (const { st, drive } of stacks) st.lift(drive());
+    },
+  };
 }

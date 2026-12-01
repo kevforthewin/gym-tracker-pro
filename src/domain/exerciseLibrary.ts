@@ -372,8 +372,9 @@ const SIDE: Movement[] = [
   {
     id: 'hack-squat',
     title: 'Hackenschmidt',
-    start: stand(198, 182, 180, { hand: [12, 4], elbow: 'front' }, [112, 182]),
-    end: stand(200, 256, 146, { hand: [12, 4], elbow: 'front' }, [112, 182]),
+    // Schlitten auf 40°-Schienen: Rücken liegt parallel zur Bahn (Rumpf 220°), Hüfte fährt entlang der Schiene zu den Füßen
+    start: stand(220, 212, 200, { hand: [12, -10], elbow: 'down' }, [112, 182]),
+    end: stand(220, 247.5, 143, { hand: [12, -10], elbow: 'down' }, [112, 182]),
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings'],
     gear: [{ k: 'backPad' }, { k: 'step' }],
