@@ -119,6 +119,8 @@ export interface Cfg {
   ballPivot?: boolean;
   /** Beine laufen voraus (Exponent < 1): erst Knie strecken, dann Hüfte – z. B. Kreuzheben */
   legLead?: number;
+  /** Arme direkt vorgeben (rechte Seite, Schulter-relativ, x seitlich nach außen): Start → Ende, links gespiegelt */
+  arms?: { start: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 } };
   reach?: number;
 }
 
@@ -142,7 +144,16 @@ const CFG: Record<string, Cfg> = {
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
   'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
-  'shoulder-press-side': { front: 'shoulder-press', grip: 'over', az: 30 },
+  // Ellenbogen ~30° vor der Körperebene (Schulterblattebene), etwa auf Schulterhöhe; Unterarme senkrecht,
+  // Hanteln knapp außerhalb der Schultern; nach innen-oben drücken bis fast gestreckt über den Schultern
+  'shoulder-press-side': {
+    grip: 'over',
+    az: 30,
+    arms: {
+      start: { elbow: [0.22, -0.04, 0.13], hand: [0.22, 0.3, 0.13] },
+      end: { elbow: [0.05, 0.255, 0.03], hand: [0.07, 0.56, 0.05] },
+    },
+  },
   pushdown: { handX: 0.17, elbowOut: 0.1, grip: 'over', az: 100 },
   'overhead-triceps': { handX: 0.13, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
   // Rücken
@@ -207,7 +218,7 @@ function frontArm(fp: FrontPose, seated: boolean) {
   return { lat, up, eLat, eUp, shrug: (fp.shrug ?? 0) * 5, spread: (fp.knee ?? 0) * K };
 }
 
-function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
+function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3 {
   const j = joints(p);
   const lean0 = norm180(180 - ang2(j.pelvis, j.neck));
   // Liegen (Bank, Beinbeuger): der ganze Körper kippt, nicht die Wirbelsäule
@@ -271,6 +282,17 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
           // winkelbasiert: Ellenbogen fest an der 2D-Position (Oberarm bleibt z. B. beim Trizeps neben dem Kopf)
           elbow: p.hand ? undefined : [sx * (L.shoulderX + (handX - L.shoulderX) * 0.4 + out * 0.08), e2[0] - sh2[0], e2[1] - sh2[1]],
         };
+    if (cfg.arms) {
+      const mixA = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      const h = mixA(cfg.arms.start.hand, cfg.arms.end.hand);
+      const e = mixA(cfg.arms.start.elbow, cfg.arms.end.elbow);
+      arm = {
+        hand: [sx * (L.shoulderX + h[0]), h[1], h[2]],
+        elbow: [sx * (L.shoulderX + e[0]), e[1], e[2]],
+        pole: unit(sx, 0, 0.4),
+        grip: g,
+      };
+    }
     if (cfg.only && s !== cfg.only.side) {
       const r = cfg.only.rest;
       arm = { hand: [sx * r.hand[0], r.hand[1], r.hand[2]], pole: r.pole, grip: g };
@@ -438,7 +460,7 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: ((fr: P3[]) => (cfg.ballPivot ? pivotOnBall(fr) : fr))(side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated))),
+      frames: ((fr: P3[]) => (cfg.ballPivot ? pivotOnBall(fr) : fr))(side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i]))),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,
