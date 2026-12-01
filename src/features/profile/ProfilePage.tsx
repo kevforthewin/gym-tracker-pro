@@ -8,6 +8,7 @@ import { cloudEnabled } from '../../sync/supabase';
 import { runSync, signInWithEmail, signOut, useSyncStore, verifyEmailCode } from '../../sync/useSync';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
+import { Duplicates } from '../gyms/Duplicates';
 import { Tour } from '../../demo/Tour';
 import { hasDemo, loadDemo, removeDemo } from '../../demo/demoData';
 
@@ -55,6 +56,7 @@ export function ProfilePage() {
 
         <Card className="space-y-2">
           <h2 className="font-semibold">Daten</h2>
+          <Duplicates showEmpty />
           <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
             Sicherung einlesen
           </Button>

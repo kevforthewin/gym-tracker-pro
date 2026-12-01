@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button, Field, Modal } from '../../components/ui';
-import { save } from '../../local/db';
+import { all, save } from '../../local/db';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import type { GymMachine, Split } from '../../model/types';
 import { ModelPicker, type PickResult } from './ModelPicker';
@@ -44,8 +44,14 @@ export function AddMachineModal({
     }
   }, [open]);
 
-  const store = async (exerciseId: string, label: string, step: number, modelId?: string) =>
-    save('gymMachines', { gymId, exerciseId, modelId, label: label.trim(), weightStepKg: step });
+  // kein zweites Gerät anlegen, wenn es im Gym schon dasselbe gibt (gleiche Übung + gleiches Modell bzw. gleicher Name)
+  const store = async (exerciseId: string, label: string, step: number, modelId?: string): Promise<GymMachine> => {
+    const n = (x: string) => x.trim().toLowerCase();
+    const existing = (await all('gymMachines')).find(
+      (m) => m.gymId === gymId && m.exerciseId === exerciseId && (modelId ? m.modelId === modelId : !m.modelId && n(m.label) === n(label)),
+    );
+    return existing ?? save('gymMachines', { gymId, exerciseId, modelId, label: label.trim(), weightStepKg: step });
+  };
 
   const onPick = async ({ exercise, model }: PickResult) => {
     if (quick) {

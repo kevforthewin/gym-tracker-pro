@@ -4,6 +4,7 @@ import { ExerciseName } from '../../components/ExerciseName';
 import { ChevronRight, ExternalLink, Plus } from 'lucide-react';
 import { UscPlans } from './UscPlans';
 import { MergeGym } from './MergeGym';
+import { Duplicates } from './Duplicates';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -108,6 +109,11 @@ export function GymPage() {
       ) : (
         <>
           <h2 className="section-title">Geräte</h2>
+          {id && (
+            <div className="mb-3">
+              <Duplicates gymId={id} />
+            </div>
+          )}
           <Segmented
             value={sort}
             onChange={setSort}

@@ -1,0 +1,132 @@
+/**
+ * Doppelte Geräte und Übungen finden und zusammenführen.
+ * Beim Zusammenführen ziehen Sätze, Notizen und Zuordnungen auf den behaltenen Eintrag um – es geht nichts verloren.
+ */
+import { CATALOG_EXERCISES } from '../catalog/catalog';
+import type { GymMachine } from '../model/types';
+import { all, patch, remove } from './db';
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^a-z0-9äöüß]+/g, ' ')
+    .trim();
+
+export interface MachineDupeGroup {
+  gymId: string;
+  keep: GymMachine;
+  remove: GymMachine[];
+}
+
+/**
+ * Doppelte Geräte im selben Gym: gleiche Übung UND
+ *  – gleiches Herstellermodell, oder
+ *  – gleicher Name, oder
+ *  – eines ohne Modell, dessen Name den Hersteller oder den Modellnamen des anderen enthält (z. B. „Butterfly Matrix“ ↔ Katalog-Gerät Matrix).
+ * Verschiedene Modelle für dieselbe Übung (z. B. „Latzug alte Maschine“ und „Latzug Matrix“) sind kein Duplikat.
+ */
+export async function findMachineDuplicates(gymId?: string): Promise<MachineDupeGroup[]> {
+  const [machines, models, mfs, sets] = await Promise.all([all('gymMachines'), all('equipmentModels'), all('manufacturers'), all('sets')]);
+  const modelText = new Map(models.map((m) => [m.id, norm(`${mfs.find((f) => f.id === m.manufacturerId)?.name ?? ''} ${m.name}`)]));
+  const mfName = new Map(models.map((m) => [m.id, norm(mfs.find((f) => f.id === m.manufacturerId)?.name ?? '')]));
+  const setCount = new Map<string, number>();
+  for (const s of sets) if (s.machineId) setCount.set(s.machineId, (setCount.get(s.machineId) ?? 0) + 1);
+
+  const same = (a: GymMachine, b: GymMachine) => {
+    if (a.exerciseId !== b.exerciseId) return false;
+    if (a.modelId && b.modelId) return a.modelId === b.modelId;
+    if (norm(a.label) === norm(b.label)) return true;
+    const [withModel, without] = a.modelId ? [a, b] : b.modelId ? [b, a] : [undefined, undefined];
+    if (!withModel || !without) return false;
+    const label = ` ${norm(without.label)} `;
+    const mf = mfName.get(withModel.modelId!);
+    return (!!mf && label.includes(` ${mf} `)) || (modelText.get(withModel.modelId!) ?? '').split(' ').some((w) => w.length > 3 && label.includes(` ${w} `) && w !== norm(without.label));
+  };
+
+  const groups: MachineDupeGroup[] = [];
+  const byGym = new Map<string, GymMachine[]>();
+  for (const m of machines) if (!gymId || m.gymId === gymId) byGym.set(m.gymId, [...(byGym.get(m.gymId) ?? []), m]);
+  for (const [g, list] of byGym) {
+    const used = new Set<string>();
+    for (const a of list) {
+      if (used.has(a.id)) continue;
+      const cluster = [a, ...list.filter((b) => b.id !== a.id && !used.has(b.id) && same(a, b))];
+      if (cluster.length < 2) continue;
+      cluster.forEach((m) => used.add(m.id));
+      // behalten: meiste Sätze, dann mit Modell, dann ältester Stand
+      const sorted = [...cluster].sort(
+        (x, y) => (setCount.get(y.id) ?? 0) - (setCount.get(x.id) ?? 0) || Number(!!y.modelId) - Number(!!x.modelId) || (x.updatedAt ?? 0) - (y.updatedAt ?? 0),
+      );
+      groups.push({ gymId: g, keep: sorted[0], remove: sorted.slice(1) });
+    }
+  }
+  return groups;
+}
+
+/** Geräte zusammenführen: Sätze, Notizen und Zuordnungen in Trainings ziehen um */
+export async function mergeMachines(keepId: string, removeIds: string[]) {
+  const ids = new Set(removeIds.filter((id) => id !== keepId));
+  if (!ids.size) return 0;
+  const [machines, sets, notes, sessions] = await Promise.all([all('gymMachines'), all('sets'), all('machineNotes'), all('sessions')]);
+  const keep = machines.find((m) => m.id === keepId);
+  if (!keep) return 0;
+  let moved = 0;
+  for (const s of sets)
+    if (s.machineId && ids.has(s.machineId)) {
+      await patch('sets', s.id, { machineId: keepId });
+      moved++;
+    }
+  const keepNote = notes.find((n) => n.machineId === keepId);
+  for (const n of notes.filter((x) => ids.has(x.machineId))) {
+    if (!keepNote) await patch('machineNotes', n.id, { machineId: keepId });
+    else {
+      const text = [keepNote.note, n.note].filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).join(' · ');
+      await patch('machineNotes', keepNote.id, { note: text });
+      await remove('machineNotes', n.id);
+    }
+  }
+  for (const s of sessions)
+    if (s.machineFor && Object.values(s.machineFor).some((v) => ids.has(v)))
+      await patch('sessions', s.id, { machineFor: Object.fromEntries(Object.entries(s.machineFor).map(([k, v]) => [k, ids.has(v) ? keepId : v])) });
+  // Modell und Gewichtsstufen vom Duplikat übernehmen, falls beim behaltenen Gerät leer
+  const donor = machines.find((m) => ids.has(m.id) && m.modelId);
+  if (!keep.modelId && donor) await patch('gymMachines', keepId, { modelId: donor.modelId });
+  const steps = machines.find((m) => ids.has(m.id) && m.weightSteps?.length);
+  if (!keep.weightSteps?.length && steps) await patch('gymMachines', keepId, { weightSteps: steps.weightSteps });
+  for (const id of ids) await remove('gymMachines', id);
+  return moved;
+}
+
+export async function mergeAllMachineDuplicates(gymId?: string) {
+  let n = 0;
+  for (const g of await findMachineDuplicates(gymId)) {
+    await mergeMachines(g.keep.id, g.remove.map((m) => m.id));
+    n += g.remove.length;
+  }
+  return n;
+}
+
+/**
+ * Eigene Übungen, die genauso heißen wie eine Katalog-Übung (z. B. importiertes „Shrugs“ ↔ Katalog „Shrugs“):
+ * werden automatisch auf die Katalog-Übung umgestellt (Sätze, Geräte, Pläne). Läuft beim Start.
+ */
+export async function repairExerciseDuplicates(): Promise<number> {
+  // Klammern zählen hier mit („Shrugs“ ≠ „Shrugs (Maschine)“)
+  const normEx = (x: string) => x.toLowerCase().replace(/[^a-z0-9äöüß()]+/g, ' ').trim();
+  const catalogByName = new Map(CATALOG_EXERCISES.map((e) => [normEx(e.name), e]));
+  const catalogIds = new Set(CATALOG_EXERCISES.map((e) => e.id));
+  const exercises = await all('exercises');
+  let n = 0;
+  for (const e of exercises) {
+    if (catalogIds.has(e.id)) continue;
+    const c = catalogByName.get(normEx(e.name));
+    if (!c || c.type !== e.type || e.name.match(/\((links|rechts)\)/i)) continue;
+    for (const s of await all('sets')) if (s.exerciseId === e.id) await patch('sets', s.id, { exerciseId: c.id });
+    for (const m of await all('gymMachines')) if (m.exerciseId === e.id) await patch('gymMachines', m.id, { exerciseId: c.id });
+    for (const p of await all('planDayExercises')) if (p.exerciseId === e.id) await patch('planDayExercises', p.id, { exerciseId: c.id });
+    await remove('exercises', e.id);
+    n++;
+  }
+  return n;
+}
