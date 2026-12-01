@@ -70,3 +70,23 @@ describe('3D-Haltungen (Best Practice)', () => {
     expect(w(b.joints.ankleR).y).toBeGreaterThan(0.1);
   });
 });
+
+describe('Bankdrücken: Berührpunkt der Stange', () => {
+  const handInChest = async (id: string) => {
+    const b = await load();
+    applyP3(b, sampleP3(spec3D(id)!.frames, 0));
+    const sh = b.joints.chest.worldToLocal(w(b.joints.shoulderR));
+    const g = b.joints.chest.worldToLocal(w(b.grip.R));
+    return g.y - sh.y; // Höhe relativ zum Schultergelenk entlang der Rumpfachse (m)
+  };
+  it('Schrägbank: obere Brust (0–10 cm unter dem Schultergelenk)', async () => {
+    const dy = await handInChest('incline-bench');
+    expect(dy).toBeLessThan(0);
+    expect(dy).toBeGreaterThan(-0.1);
+  });
+  it('Flachbank: untere/mittlere Brust (10–22 cm unter dem Schultergelenk)', async () => {
+    const dy = await handInChest('bench');
+    expect(dy).toBeLessThan(-0.1);
+    expect(dy).toBeGreaterThan(-0.22);
+  });
+});
