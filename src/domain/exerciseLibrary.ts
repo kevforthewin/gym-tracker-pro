@@ -141,7 +141,7 @@ const SIDE: Movement[] = [
     id: 'pushdown',
     title: 'Trizepsdrücken am Kabel',
     // Start knapp über waagerecht (Stange etwa auf Brusthöhe) – höher würden die Schultern mitarbeiten
-    start: stand(174, 180, 180, { upperArm: 356, forearm: 122 }),
+    start: stand(174, 180, 180, { upperArm: 356, forearm: 92 }),
     // unten: Arme gestreckt, Stange vor (nicht an) den Oberschenkeln
     end: stand(174, 180, 180, { upperArm: 356, forearm: 14 }),
     highlight: ['triceps'],
