@@ -147,8 +147,8 @@ const CFG: Record<string, Cfg> = {
   press: { handX: 0.25, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.2, -0.17, -0.03], hand: [0.12, -0.15, 0.24] }, end: { elbow: [0.094, -0.07, 0.256], hand: [0.12, -0.157, 0.596] }, space: 'chest' }, az: 40 },
   'incline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.2, -0.14, -0.03], hand: [0.12, -0.1, 0.24] }, end: { elbow: [0.095, 0.055, 0.258], hand: [0.12, 0.129, 0.602] }, space: 'chest' }, az: 40 },
   'decline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.18, -0.2, -0.03], hand: [0.12, -0.2, 0.24] }, end: { elbow: [0.095, -0.151, 0.22], hand: [0.12, -0.349, 0.508] }, space: 'chest' }, az: 40 },
-  bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', arms: { start: { elbow: [0.2, -0.15, -0.06], hand: [0.2, -0.12, 0.22] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest' }, az: 55, foot: 'world' },
-  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.19, -0.21, 0.01], hand: [0.19, -0.02, 0.21] }, end: { elbow: [0.114, 0.17, 0.186], hand: [0.19, 0.412, 0.433] }, space: 'chest' }, az: 55, foot: 'world' },
+  bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', arms: { start: { elbow: [0.2, -0.15, -0.06], hand: [0.2, -0.12, 0.145] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest' }, az: 55, foot: 'world' },
+  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.19, -0.21, 0.01], hand: [0.19, -0.09, 0.105] }, end: { elbow: [0.114, 0.17, 0.186], hand: [0.19, 0.412, 0.433] }, space: 'chest' }, az: 55, foot: 'world' },
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
   'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
