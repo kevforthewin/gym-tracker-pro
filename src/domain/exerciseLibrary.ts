@@ -138,7 +138,8 @@ const SIDE: Movement[] = [
   {
     id: 'pushdown',
     title: 'Trizepsdrücken am Kabel',
-    start: stand(174, 180, 180, { upperArm: 356, forearm: 148 }),
+    // Start knapp über waagerecht (Stange etwa auf Brusthöhe) – höher würden die Schultern mitarbeiten
+    start: stand(174, 180, 180, { upperArm: 356, forearm: 122 }),
     end: stand(174, 180, 180, { upperArm: 356, forearm: 6 }),
     highlight: ['triceps'],
     secondary: ['forearm'],
@@ -150,8 +151,9 @@ const SIDE: Movement[] = [
   {
     id: 'overhead-triceps',
     title: 'Überkopf-Trizeps',
-    start: stand(166, 180, 175, { upperArm: 162, forearm: 345 }),
-    end: stand(166, 180, 175, { upperArm: 162, forearm: 160 }),
+    // Unterarm streckt sich hinter dem Kopf nach oben (Winkel so gewählt, dass die Interpolation diesen Weg nimmt)
+    start: stand(166, 180, 175, { upperArm: 162, forearm: 340 }),
+    end: stand(166, 180, 175, { upperArm: 162, forearm: 165 }),
     highlight: ['triceps'],
     gear: [{ k: 'cable', from: [44, 40], rope: true }],
     setup: 'Mit dem Rücken zum Kabelzug, Seil hinter dem Kopf, Oberarme neben den Ohren.',
@@ -239,7 +241,8 @@ const SIDE: Movement[] = [
     id: 'pullup',
     title: 'Klimmzüge',
     start: { root: [96, 100], rootAt: 'pelvis', torso: 178, upperArm: 0, forearm: 0, thigh: 8, shin: 345, hand: [8, -55], elbow: 'down' },
-    end: { root: [96, 70], rootAt: 'pelvis', torso: 186, upperArm: 0, forearm: 0, thigh: 8, shin: 345, hand: [15, -25], elbow: 'down' },
+    // oben: Kinn über der Stange (Hände bleiben an derselben Stelle)
+    end: { root: [96, 54], rootAt: 'pelvis', torso: 186, upperArm: 0, forearm: 0, thigh: 8, shin: 345, hand: [15, -9], elbow: 'down' },
     highlight: ['lats'],
     secondary: ['biceps', 'rearDelt', 'forearm'],
     gear: [{ k: 'pullupBar' }],
@@ -418,8 +421,9 @@ const SIDE: Movement[] = [
   {
     id: 'rdl',
     title: 'Rumänisches Kreuzheben',
-    start: stand(180, 184, 174, { upperArm: 0, forearm: 0 }),
-    end: stand(112, 200, 170, { upperArm: 0, forearm: 0 }),
+    // Hüfte weit nach hinten, Stange gleitet eng an den Beinen bis knapp unter das Knie (über dem Mittelfuß)
+    start: stand(180, 184, 174, { hand: [-2, 56], elbow: 'back' }),
+    end: stand(106, 224, 172, { hand: [-16, 52], elbow: 'back' }),
     highlight: ['hamstrings', 'glutes'],
     secondary: ['lowerBack'],
     gear: [{ k: 'barbell' }],
@@ -430,7 +434,7 @@ const SIDE: Movement[] = [
   {
     id: 'deadlift',
     title: 'Kreuzheben',
-    start: stand(123, 260, 150, { hand: [-8, 56], elbow: 'back' }),
+    start: stand(123, 260, 150, { hand: [-8, 53], elbow: 'back' }),
     end: stand(180, 180, 180, { hand: [-2, 56], elbow: 'back' }),
     highlight: ['glutes', 'hamstrings', 'lowerBack'],
     secondary: ['quads', 'traps', 'forearm'],
@@ -455,7 +459,8 @@ const SIDE: Movement[] = [
     id: 'calf-raise',
     title: 'Wadenheben',
     start: stand(180, 180, 180, { hand: [12, 50], elbow: 'down', footAngle: 112 }, [96, 186]),
-    end: stand(180, 180, 180, { hand: [12, 50], elbow: 'down', footAngle: 48 }, [96, 172]),
+    // Drehpunkt ist der Fußballen auf der Stufenkante: Sprunggelenk wandert leicht nach vorne-oben
+    end: stand(180, 180, 180, { hand: [12, 50], elbow: 'down', footAngle: 44 }, [98.1, 176.2]),
     highlight: ['calves'],
     gear: [{ k: 'step' }],
     setup: 'Fußballen auf der Kante, Fersen frei, Knie fast gestreckt.',
@@ -548,7 +553,7 @@ const FRONT: FrontMovement[] = [
     title: 'Klimmzüge',
     seated: false,
     start: { arm: 0, forearm: 0, hand: [15, -55], lift: 0 },
-    end: { arm: 0, forearm: 0, hand: [22, -30], lift: 26 },
+    end: { arm: 0, forearm: 0, hand: [22, -14], lift: 42 },
     highlight: ['lats'],
     secondary: ['rearDelt', 'traps', 'triceps'],
     gear: [{ k: 'pullupBar' }],

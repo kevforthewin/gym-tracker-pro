@@ -197,16 +197,23 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         add(post(c.clone().add(new THREE.Vector3(0, -0.08, -0.05)), fr, 0.07));
         const ak = s0.ankleC.clone().add(new THREE.Vector3(0, 0.08, -0.08));
         add(rod(ak.clone().setX(-0.2), ak.clone().setX(0.2), 0.045, pd, 16));
-        add(slab(new THREE.Vector3(0, 0.03, ak.z - 0.1), new THREE.Vector3(0, 0.03, c.z + 0.1), 0.25, 0.05, fr));
+        // erhöhte Fußplattform unter den Füßen, Rahmen schräg zum Hüftpolster
+        const foot = s0.ankleC.clone().add(new THREE.Vector3(0, -0.085, 0.04));
+        add(box(0.42, 0.04, 0.3, fr, foot));
+        add(post(foot.clone().add(new THREE.Vector3(0, -0.02, 0)), fr, 0.07));
+        add(slab(foot.clone().add(new THREE.Vector3(0, -0.04, 0)), c.clone().add(new THREE.Vector3(0, -0.08, -0.05)), 0.1, 0.06, fr));
         break;
       }
       case 'step': {
         // Fußspitzen in der Startpose: Stufe darunter
-        const toes = ['R', 'L'].map((S) => b.joints[`ankle${S}` as JointName].localToWorld(new THREE.Vector3(0, -0.06, 0.15)));
-        const tz = (toes[0].z + toes[1].z) / 2;
-        const ty = Math.min(toes[0].y, toes[1].y) - 0.01;
-        const h = Math.max(0.06, ty);
-        add(box(0.7, h, spec.id === 'hack-squat' ? 0.5 : 0.22, fr, new THREE.Vector3(0, h / 2, spec.id === 'hack-squat' ? s0.ankleC.z + 0.05 : tz - 0.02)));
+        if (spec.id === 'hack-squat') {
+          add(box(0.7, 0.06, 0.5, fr, new THREE.Vector3(0, 0.03, s0.ankleC.z + 0.05)));
+          break;
+        }
+        // Stufe unter dem Vorfuß, Fersen hängen nach hinten frei
+        const h = (spec.cfg.raise ?? 0.12) + 0.012;
+        // Kante 3 cm hinter dem Fußballen (13 cm vor dem Sprunggelenk)
+        add(box(0.7, h, 0.28, fr, new THREE.Vector3(0, h / 2, s0.ankleC.z + 0.1 + 0.14)));
         break;
       }
       case 'armPad': {
@@ -237,6 +244,17 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       case 'handle': {
+        if (spec.id === 'preacher') {
+          // Bizepsmaschine: durchgehende Griffstange zwischen den Händen
+          const bar = add(rod(new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.016, metal()));
+          ups.push(() => {
+            const gR = b.grip.R.getWorldPosition(new THREE.Vector3());
+            const gL = b.grip.L.getWorldPosition(new THREE.Vector3());
+            const d = gL.clone().sub(gR).normalize();
+            setRod(bar, gR.clone().addScaledVector(d, -0.08), gL.clone().addScaledVector(d, 0.08));
+          });
+          break;
+        }
         for (const S of ['R', 'L'] as const) {
           if (spec.cfg.only && spec.cfg.only.side !== S) continue;
           const h = handleGrip();
@@ -429,6 +447,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       case 'beltWeight': {
+        // Haltebügel vorne
+        const gm = mid(s0.grips.R, s0.grips.L);
+        add(rod(gm.clone().setX(-0.32), gm.clone().setX(0.32), 0.018, metal()));
+        for (const x of [-0.32, 0.32]) add(post(gm.clone().setX(x), fr, 0.05));
         const chain = add(rod(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.008, metal()));
         const w = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 32), plateMat()));
         ups.push(() => {

@@ -18,6 +18,8 @@ export interface Arm3 {
   pole: V3;
   /** gewünschte Achse der Fingergrundgelenke (kleiner Finger → Zeigefinger), Welt; null = egal */
   grip: V3 | null;
+  /** optional fester Ellenbogen (x absolut, y/z relativ zur Schulter): Oberarm zielt dorthin, Unterarm zur Hand */
+  elbow?: V3;
 }
 export interface Leg3 {
   /** Sprunggelenk (Welt) */
@@ -49,7 +51,13 @@ const mixG = (a: V3 | null, b: V3 | null, k: number) => (a && b ? mixV(a, b, k) 
 
 export function lerpP3(a: P3, b: P3, k: number): P3 {
   const side = (s: 'R' | 'L') => ({
-    arm: { hand: mixV(a[s].arm.hand, b[s].arm.hand, k), space: a[s].arm.space, pole: mixV(a[s].arm.pole, b[s].arm.pole, k), grip: mixG(a[s].arm.grip, b[s].arm.grip, k) },
+    arm: {
+      hand: mixV(a[s].arm.hand, b[s].arm.hand, k),
+      space: a[s].arm.space,
+      pole: mixV(a[s].arm.pole, b[s].arm.pole, k),
+      grip: mixG(a[s].arm.grip, b[s].arm.grip, k),
+      elbow: a[s].arm.elbow && b[s].arm.elbow ? mixV(a[s].arm.elbow, b[s].arm.elbow, k) : undefined,
+    },
     leg: { ankle: mixV(a[s].leg.ankle, b[s].leg.ankle, k), pole: mixV(a[s].leg.pole, b[s].leg.pole, k), foot: mixF(a[s].leg.foot, b[s].leg.foot, k) },
   });
   return {
@@ -127,6 +135,23 @@ function solveChain(b: Body3D, c: Chain, target: THREE.Vector3, pole: THREE.Vect
   setWorldQuat(J[c.mid], straightFrame(f, axis, qB).multiply(b.rest[c.mid] ?? qA.identity()));
 }
 
+/** Oberarm/Oberschenkel auf `midTarget` richten, Unterarm/Unterschenkel auf `aim` (feste Gelenkposition statt IK) */
+function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vector3, pole: THREE.Vector3) {
+  const J = b.joints;
+  const s = J[c.root].getWorldPosition(new THREE.Vector3());
+  const u = midTarget.clone().sub(s).normalize();
+  const mid = s.clone().addScaledVector(u, b.length[c.root]!);
+  const f = aim.clone().sub(mid).normalize();
+  let k = new THREE.Vector3().crossVectors(u, f);
+  if (k.lengthSq() < 1e-5) {
+    const p = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u)));
+    k = new THREE.Vector3().crossVectors(p, u);
+  }
+  const axis = k.normalize().multiplyScalar(-c.bend);
+  setWorldQuat(J[c.root], straightFrame(u, axis, qB).multiply(b.rest[c.root] ?? qA.identity()));
+  setWorldQuat(J[c.mid], straightFrame(f, axis, qB).multiply(b.rest[c.mid] ?? qA.identity()));
+}
+
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 
@@ -183,9 +208,11 @@ export function applyP3(b: Body3D, p: P3) {
     const chain: Chain = { root: `shoulder${side}`, mid: `elbow${side}`, end: `wrist${side}`, bend: 1 };
     // Griffpunkt liegt vor dem Handgelenk: Ziel des Handgelenks iterativ nachführen
     const wristTarget = target.clone().sub(target.clone().sub(sh).normalize().multiplyScalar(0.08));
+    const elbowT = arm.elbow && (!arm.space || arm.space === 'shoulder') ? new THREE.Vector3(arm.elbow[0], sh.y + arm.elbow[1], sh.z + arm.elbow[2]) : null;
     for (let it = 0; it < 3; it++) {
       J[`wrist${side}`].quaternion.identity();
-      solveChain(b, chain, wristTarget, pole);
+      if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole);
+      else solveChain(b, chain, wristTarget, pole);
       if (arm.grip) twistForGrip(b, side, v(arm.grip));
       const g = b.grip[side].getWorldPosition(new THREE.Vector3());
       wristTarget.add(target.clone().sub(g));
