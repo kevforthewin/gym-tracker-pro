@@ -58,7 +58,7 @@ Lokal: `.env.local` mit `VITE_SUPABASE_URL=…` und `VITE_SUPABASE_ANON_KEY=…`
 
 ## 3D-Übungsanimationen
 
-Unter „So geht's“ → „3D“ zeigt jede Übung eine drehbare anatomische Figur.
+Unter „Technik“ zeigt jede Übung eine drehbare anatomische Figur.
 
 - **Körper und Skelett:** [MakeHuman](https://github.com/makehumancommunity/makehuman)-Basismodell, Standard-Skelett und Gewichte (CC0) – konvertiert mit `python3 scripts/build-human.py <ordner>`.
 - **Muskeln:** 59 Muskeln pro Seite aus [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) © The Database Center for Life Science (CC BY-SA 2.1 Japan), vereinfacht, in das MakeHuman-Modell eingepasst und gespiegelt – `python3 scripts/build-muscles.py <ordner>` (benötigt numpy, scipy, trimesh, fast-simplification). Die abgeleiteten Daten `src/assets/muscles.*` stehen unter derselben Lizenz.

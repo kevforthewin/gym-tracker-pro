@@ -5,7 +5,8 @@ import { ChevronDown, EyeOff, ListChecks } from 'lucide-react';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { matchCatalog } from '../../import/legacyBackup';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { MuscleTile } from '../../components/MuscleIcon';
+import { TechnikTile } from '../../components/Technik';
+import { TechnikHint } from '../technik/TechnikHint';
 import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -294,6 +295,7 @@ export function ActiveSessionPage() {
         }
       />
       <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} volume={volume} />
+      <TechnikHint />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
           <span className="flex-1">Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.</span>
@@ -394,7 +396,7 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
         <ul className="divide-y divide-slate-800 border-t border-slate-800">
           {units.map((u) => (
             <li key={u.key} className="flex items-center gap-3 px-4 py-2.5">
-              <MuscleTile muscle={u.exercise.muscleGroup} exerciseId={u.exercise.id} />
+              <TechnikTile exercise={u.exercise} />
               <span className="min-w-0 flex-1">
                 <ExerciseName name={u.exercise.name} className="block text-sm font-medium" />
                 <span className="block text-xs text-slate-500">{reason(u)}</span>

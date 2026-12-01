@@ -1,5 +1,5 @@
 /**
- * Bibliothek aller Übungs-Animationen („So geht's“) und Zuordnung zu Übungen.
+ * Bibliothek aller Übungs-Animationen („Technik“) und Zuordnung zu Übungen.
  * Seitenansicht: Pose-Keyframes (siehe movement.ts), Front-/Rückansicht: siehe movementFront.ts.
  * Pro Übung bis zu zwei Ansichten – die erste ist der Standard.
  */

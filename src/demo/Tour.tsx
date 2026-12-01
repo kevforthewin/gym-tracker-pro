@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Check, MapPin } from 'lucide-react';
+import { Check, MapPin, Rotate3d } from 'lucide-react';
+import { thumbUrl } from '../domain/technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
@@ -85,6 +86,23 @@ const DEMO_VOLUME: Record<string, string> = {
   'Unterer Rücken': '#ff9f0a',
 };
 
+function TechnikVisual() {
+  return (
+    <div className="relative h-64 w-full max-w-xs">
+      {[
+        { k: 'pulldown', cls: 'left-0 top-8 h-36 w-36 -rotate-6 opacity-80' },
+        { k: 'squat', cls: 'right-0 top-8 h-36 w-36 rotate-6 opacity-80' },
+        { k: 'bench', cls: 'left-1/2 top-0 h-48 w-48 -translate-x-1/2 z-10 shadow-2xl shadow-orange-500/20' },
+      ].map(({ k, cls }) => (
+        <img key={k} src={thumbUrl(k)} alt="" className={`absolute rounded-3xl object-cover ring-1 ring-white/10 ${cls}`} />
+      ))}
+      <span className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-sm font-semibold text-orange-300 ring-1 ring-orange-400/30">
+        <Rotate3d size={16} /> 360° drehbar
+      </span>
+    </div>
+  );
+}
+
 function BodyVisual() {
   return (
     <div className="pointer-events-none flex flex-col items-center">
@@ -107,6 +125,12 @@ const SLIDES = [
     kicker: 'Mehrere Studios',
     title: 'Deine Gewichte. In jedem Gym.',
     text: 'HopTrack merkt sich jedes Gerät, das du benutzt. Egal ob du heute in Ehrenfeld oder in der Südstadt trainierst: Du siehst sofort, was du dort zuletzt geschafft hast.',
+  },
+  {
+    visual: TechnikVisual,
+    kicker: 'Technik',
+    title: 'Jede Übung in 3D.',
+    text: 'Dreh die Figur mit dem Finger: Du siehst die saubere Ausführung und welche Muskeln arbeiten. Für jede Übung – direkt im Training oder im Plan-Tab unter „Technik“.',
   },
   {
     visual: SetVisual,

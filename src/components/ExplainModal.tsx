@@ -1,4 +1,4 @@
-/** „So geht's“: animierte Figur + kurze Anleitung zu einer Übung */
+/** „Technik“: drehbare 3D-Figur (Standard), 2D-Ansichten und kurze Anleitung zu einer Übung */
 import { lazy, Suspense, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal, Segmented } from './ui';
@@ -10,12 +10,14 @@ const Exercise3D = lazy(() => import('./Exercise3D'));
 
 /** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
 export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; title: string; onClose: () => void }) {
-  const [idx, setIdx] = useState(0);
+  // 3D ist der Standard; die 2D-Ansichten folgen als weitere Reiter
+  const [idx, setIdx] = useState(views.length);
   const is3d = idx === views.length;
   const movement = views[Math.min(idx, views.length - 1)] ?? views[0];
-  const options = [...views.map((v, i) => ({ value: String(i), label: viewLabel(v) })), { value: String(views.length), label: '3D' }];
+  const options = [{ value: String(views.length), label: '3D' }, ...views.map((v, i) => ({ value: String(i), label: viewLabel(v).replace('Von der ', '').replace('Von ', '') }))];
   return (
     <Modal open onClose={onClose} title={title}>
+      <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-orange-400">Technik</p>
       {options.length > 1 && (
         <div className="mb-3">
           <Segmented value={String(idx)} onChange={(v) => setIdx(Number(v))} options={options} />

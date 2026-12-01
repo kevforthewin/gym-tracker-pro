@@ -10,6 +10,7 @@ import { HistoryPage } from './features/history/HistoryPage';
 import { PlanPage } from './features/profile/PlanPage';
 import { PlanImportPage } from './features/profile/PlanImportPage';
 import { PlanHubPage } from './features/plan/PlanHubPage';
+import { TechnikPage } from './features/technik/TechnikPage';
 import { useSyncBootstrap } from './sync/useSync';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/gyms" element={<Navigate to="/plan" replace />} />
           <Route path="/plan" element={<PlanHubPage />} />
+          <Route path="/technik" element={<TechnikPage />} />
           <Route path="/plan/:id" element={<PlanPage />} />
           <Route path="/gyms/:id" element={<GymPage />} />
           <Route path="/session/:id" element={<ActiveSessionPage />} />

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, Eye, EyeOff, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
-import { MuscleTile } from '../../components/MuscleIcon';
+import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { myGyms } from '../../local/queries';
@@ -311,7 +311,7 @@ function PdeRow({
   return (
     <li className="py-2">
       <div className="flex items-center gap-2">
-        <MuscleTile muscle={muscle} exerciseId={pde.exerciseId} className={off ? 'opacity-40' : ''} />
+        <TechnikTile exercise={{ id: pde.exerciseId, name, muscleGroup: muscle }} className={off ? 'opacity-40' : ''} />
         <button type="button" className={`min-w-0 flex-1 text-left ${off ? 'opacity-50' : ''}`} onClick={() => setEdit((e) => !e)}>
           <ExerciseName name={name} className={off ? 'line-through' : ''} />
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
@@ -430,9 +430,9 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
             <h3 className="label">{s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s]}</h3>
             <ul className="divide-y divide-slate-800">
               {items.map((e) => (
-                <li key={e.id}>
-                  <button type="button" className="flex w-full items-center gap-3 py-2 text-left text-sm" onClick={() => addExercise(e.id, e.type === 'time_distance', e.name)}>
-                    <MuscleTile muscle={e.muscleGroup} exerciseId={e.id} />
+                <li key={e.id} className="flex items-center gap-3">
+                  <TechnikTile exercise={e} />
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left text-sm" onClick={() => addExercise(e.id, e.type === 'time_distance', e.name)}>
                     <span className="min-w-0 flex-1">
                       {e.name}
                       <span className="block text-xs text-slate-500">{e.muscleGroup}</span>

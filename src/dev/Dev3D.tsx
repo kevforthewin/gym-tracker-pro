@@ -11,9 +11,9 @@ export default function Dev3D() {
   (globalThis as { HT_NOSKIN?: boolean }).HT_NOSKIN = p.get('noskin') === '1';
   const az = p.get('az');
   return (
-    <div style={{ width: 360, height: 320, background: '#0b0b0c' }}>
+    <div style={{ width: Number(p.get('w') ?? 360), height: Number(p.get('h') ?? 320), background: p.get('bg') ?? '#0b0b0c' }}>
       <Suspense fallback={null}>
-        <Exercise3D ids={[p.get('id') ?? 'squat']} progress={Number(p.get('k') ?? 0)} azimuth={az === null || az === 'auto' ? undefined : Number(az)} distance={p.get('d') ? Number(p.get('d')) : undefined} />
+        <Exercise3D ids={[p.get('id') ?? 'squat']} progress={Number(p.get('k') ?? 0)} azimuth={az === null || az === 'auto' ? undefined : Number(az)} distance={p.get('d') ? Number(p.get('d')) : undefined} className="h-full w-full" />
       </Suspense>
     </div>
   );

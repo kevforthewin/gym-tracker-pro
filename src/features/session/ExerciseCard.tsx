@@ -3,8 +3,8 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName, shortLine } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
-import { MuscleTile } from '../../components/MuscleIcon';
+import { ArrowDown, ArrowRight, ArrowUp, Check, Rotate3d, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton, Modal } from '../../components/ui';
@@ -71,7 +71,6 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
   }, [machine?.modelId]);
   const [menu, setMenu] = useState(false);
   const [explain, setExplain] = useState(false);
-  // „So geht's“ vorerst ausgeblendet – die eigene Figur wirkt nicht professionell genug (Entscheidung über lizenzierte Animationen offen)
   const views = SHOW_EXERCISE_DEMOS ? movementViewsFor(exercise) : [];
   const movement = views[0];
 
@@ -149,7 +148,7 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
       <>
       {/* Kopf: Muskel-Icon, Übung, Gerät (antippen = wechseln), Aktionen */}
       <div className="flex items-start gap-3">
-        <MuscleTile muscle={exercise.muscleGroup} exerciseId={exercise.id} />
+        <TechnikTile exercise={exercise} />
         <div className="min-w-0 flex-1">
           {slot && <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{slot.label}</p>}
           <h3 className="text-lg font-bold leading-snug">
@@ -265,7 +264,7 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
                 setExplain(true);
               }}
             >
-              <BookOpen size={18} /> So geht's
+              <Rotate3d size={18} /> Technik in 3D
             </Button>
           )}
           <Button variant="secondary" className="w-full" onClick={() => nav(`/progress?ex=${exercise.id}`)}>

@@ -11,6 +11,7 @@ import { ALL_MOVEMENTS } from '../domain/exerciseLibrary';
 import { isFront, joints, lerpPose, type Highlight, type Movement, type Pose } from '../domain/movement';
 import { frontJoints, lerpFront, type FrontMovement, type FrontPose } from '../domain/movementFront';
 import meta from '../assets/human.json';
+import { SAME_AS } from '../domain/technik';
 import type { Arm3, Leg3, P3, V3 } from './rig';
 
 // ---------------- Maßstab 2D → 3D ----------------
@@ -466,14 +467,6 @@ const BY_ID = new Map(ALL_MOVEMENTS.map((m) => [m.id, m]));
 const cache = new Map<string, Spec3D>();
 
 /** Front-/Rückansichten mit Seiten-Gegenstück: in 3D ist es dieselbe Bewegung */
-const SAME_AS: Record<string, string> = {
-  'squat-front': 'squat',
-  'pulldown-back': 'pulldown',
-  'pullup-back': 'pullup',
-  'face-pull-back': 'face-pull',
-  'shoulder-press': 'shoulder-press-side',
-};
-
 export function spec3D(id: string): Spec3D | undefined {
   if (SAME_AS[id]) return spec3D(SAME_AS[id]);
   if (cache.has(id)) return cache.get(id);

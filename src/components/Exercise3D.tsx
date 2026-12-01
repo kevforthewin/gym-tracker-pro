@@ -18,6 +18,7 @@ export default function Exercise3D({
   progress,
   azimuth,
   distance,
+  className = 'h-80 w-full',
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -25,6 +26,7 @@ export default function Exercise3D({
   progress?: number;
   azimuth?: number;
   distance?: number;
+  className?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const idsKey = ids.join(',');
@@ -161,5 +163,5 @@ export default function Exercise3D({
     };
   }, [idsKey, progress, azimuth, distance]);
 
-  return <div ref={host} className="h-80 w-full touch-none" aria-label="3D-Animation – zum Drehen wischen" role="img" />;
+  return <div ref={host} className={`${className} touch-none`} aria-label="3D-Animation – zum Drehen wischen" role="img" />;
 }

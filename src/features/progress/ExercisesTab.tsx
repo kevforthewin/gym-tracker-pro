@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ChevronRight } from 'lucide-react';
-import { MuscleTile } from '../../components/MuscleIcon';
+import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
 import { SPLIT_LABEL, SPLITS } from '../../domain/dashboard';
 import { e1rm } from '../../domain/metrics';
@@ -83,9 +83,9 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
               <h3 className="label">{SPLIT_LABEL[sp]}</h3>
               <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">
                 {list.map((r) => (
-                  <li key={r.id}>
-                    <button type="button" className="flex w-full items-center gap-3 px-3 py-2.5 text-left" onClick={() => onOpen(r.id)}>
-                      <MuscleTile muscle={r.muscle} exerciseId={r.id} />
+                  <li key={r.id} className="flex items-center gap-3 pl-3">
+                    <TechnikTile exercise={{ id: r.id, name: r.name, muscleGroup: r.muscle }} />
+                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 text-left" onClick={() => onOpen(r.id)}>
                       <span className="min-w-0 flex-1">
                         <ExerciseName name={r.name} className="text-sm font-semibold" />
                         <span className="block text-xs text-slate-500">
