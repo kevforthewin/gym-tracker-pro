@@ -360,7 +360,7 @@ const SIDE: Movement[] = [
   {
     id: 'leg-press',
     title: 'Beinpresse',
-    start: { root: [82, 150], rootAt: 'pelvis', torso: 236, upperArm: 0, forearm: 0, thigh: 0, shin: 0, hand: [44, 30], elbow: 'down', foot: [24, -42], knee: 'up' },
+    start: { root: [82, 150], rootAt: 'pelvis', torso: 236, upperArm: 0, forearm: 0, thigh: 0, shin: 0, hand: [44, 30], elbow: 'down', foot: [28.3, -49.5], knee: 'up' },
     end: { root: [82, 150], rootAt: 'pelvis', torso: 236, upperArm: 0, forearm: 0, thigh: 0, shin: 0, hand: [44, 30], elbow: 'down', foot: [52, -64], knee: 'up' },
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings', 'calves'],
@@ -420,7 +420,7 @@ const SIDE: Movement[] = [
     id: 'leg-curl-lying',
     title: 'Beinbeuger liegend',
     start: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 270, hand: [16, 14], elbow: 'down' },
-    end: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 188, hand: [16, 14], elbow: 'down' },
+    end: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 176, hand: [16, 14], elbow: 'down' },
     highlight: ['hamstrings'],
     secondary: ['glutes', 'calves'],
     gear: [{ k: 'bench' }, { k: 'shinPadBack' }],
@@ -431,9 +431,9 @@ const SIDE: Movement[] = [
   {
     id: 'rdl',
     title: 'Rumänisches Kreuzheben',
-    // Hüfte weit nach hinten, Stange gleitet eng an den Beinen bis knapp unter das Knie (über dem Mittelfuß)
     start: stand(180, 184, 174, { hand: [6, 56], elbow: 'back' }),
-    end: stand(106, 224, 172, { hand: [-12, 53], elbow: 'back' }),
+    // Knie nur leicht gebeugt (~23°), Hüfte weit nach hinten, Oberkörper fast waagerecht; Stange auf Kniehöhe über dem Mittelfuß
+    end: stand(112, 208, 185, { hand: [-15, 54], elbow: 'back' }),
     highlight: ['hamstrings', 'glutes'],
     secondary: ['lowerBack'],
     gear: [{ k: 'barbell' }],
