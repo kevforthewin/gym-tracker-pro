@@ -124,7 +124,7 @@ export interface Cfg {
   /** Beine laufen voraus (Exponent < 1): erst Knie strecken, dann Hüfte – z. B. Kreuzheben */
   legLead?: number;
   /** Arme direkt vorgeben (rechte Seite, Schulter-relativ, x seitlich nach außen): Start → Ende, links gespiegelt */
-  arms?: { start: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 }; /** 'chest': Werte im Rumpfsystem (Liegen, Pressen) */ space?: 'chest' };
+  arms?: { start: { hand: V3; elbow: V3 }; /** optionaler Zwischenpunkt bei k = 0,5 */ mid?: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 }; /** 'chest': Werte im Rumpfsystem (Liegen, Pressen) */ space?: 'chest'; /** Ellenbogen fest vorgeben statt nur als Richtung (wenn die IK nahe an der Schulter keine Lösung findet) */ fixed?: boolean };
   /** Arme in der Schulterblattebene: Hände um diesen Winkel vor der Körperebene (Seitheben) */
   scap?: number;
   /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
@@ -148,7 +148,8 @@ const CFG: Record<string, Cfg> = {
   'incline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.2, -0.14, -0.03], hand: [0.12, -0.1, 0.24] }, end: { elbow: [0.095, 0.055, 0.258], hand: [0.12, 0.129, 0.602] }, space: 'chest' }, az: 40 },
   'decline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.18, -0.2, -0.03], hand: [0.12, -0.2, 0.24] }, end: { elbow: [0.095, -0.151, 0.22], hand: [0.12, -0.349, 0.508] }, space: 'chest' }, az: 40 },
   bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', arms: { start: { elbow: [0.2, -0.15, -0.06], hand: [0.2, -0.12, 0.145] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest' }, az: 55, foot: 'world' },
-  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.19, -0.21, 0.01], hand: [0.19, -0.09, 0.105] }, end: { elbow: [0.114, 0.17, 0.186], hand: [0.19, 0.412, 0.433] }, space: 'chest' }, az: 55, foot: 'world' },
+  // Stange an der oberen Brust knapp unter dem Schlüsselbein (Ellenbogen per Suche ermittelt: Griff exakt, Oberarm ~53° zum Rumpf)
+  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.031, -0.154, -0.205], hand: [0.19, -0.052, 0.124] }, mid: { elbow: [0.24, -0.093, 0.019], hand: [0.19, 0.18, 0.28] }, end: { elbow: [0.114, 0.17, 0.186], hand: [0.19, 0.412, 0.433] }, space: 'chest', fixed: true }, az: 55, foot: 'world' },
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
   'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
@@ -292,12 +293,16 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
           elbow: p.hand ? undefined : [sx * (L.shoulderX + (handX - L.shoulderX) * 0.4 + out * 0.08), e2[0] - sh2[0], e2[1] - sh2[1]],
         };
     if (cfg.arms) {
+      const mix2 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
       const mixA = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-      const h = mixA(cfg.arms.start.hand, cfg.arms.end.hand);
-      const e = mixA(cfg.arms.start.elbow, cfg.arms.end.elbow);
+      const A = cfg.arms;
+      const seg = (f: 'hand' | 'elbow') =>
+        !A.mid ? mixA(A.start[f], A.end[f]) : k < 0.5 ? mix2(A.start[f], A.mid[f], k * 2) : mix2(A.mid[f], A.end[f], k * 2 - 1);
+      const h = seg('hand');
+      const e = seg('elbow');
       const o = cfg.arms.space === 'chest' ? SH_IN_CHEST : [0, 0];
       arm =
-        cfg.arms.space === 'chest'
+        cfg.arms.space === 'chest' && !cfg.arms.fixed
           ? // Rumpfsystem: Hand exakt per IK, Ellenbogen-Vorgabe nur als Richtung (Ebene der Beugung)
             { hand: [sx * (L.shoulderX + h[0]), h[1] + o[0], h[2] + o[1]], space: 'chest', pole: unit(sx * e[0], e[1], e[2]), poleInSpace: true, grip: g }
           : {
