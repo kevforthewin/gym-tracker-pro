@@ -25,13 +25,17 @@ export const yz = (p: P2): [number, number] => [(GROUND - p[1]) * K, (p[0] - X0)
 type J = { name: string; pos: number[] };
 const JP = Object.fromEntries((meta as unknown as { joints: J[] }).joints.map((j) => [j.name, j.pos]));
 const dist = (a: string, b: string) => Math.hypot(...JP[a].map((x: number, i: number) => x - JP[b][i]));
+const GRIP_OFF = 0.104;
+/** Schultergelenk im Brustkorb-System (y, z) */
+const SH_IN_CHEST: [number, number] = [JP.shoulderR[1] - JP.chest[1], JP.shoulderR[2] - JP.chest[2]];
 const L0 = { ua: dist('shoulderR', 'elbowR') };
 const L = {
   upperArm: L0.ua,
-  foreGrip: dist('elbowR', 'wristR') + 0.07,
+  foreGrip: dist('elbowR', 'wristR') + GRIP_OFF,
   thigh: dist('hipR', 'kneeR'),
   shin: dist('kneeR', 'ankleR'),
-  arm: dist('shoulderR', 'elbowR') + dist('elbowR', 'wristR') + 0.07,
+  // Griffpunkt liegt ~10,5 cm hinter dem Handgelenk (am Modell gemessen: Schulter→Griff gestreckt 63,5 cm)
+  arm: dist('shoulderR', 'elbowR') + dist('elbowR', 'wristR') + GRIP_OFF,
   shoulderX: Math.abs(JP.shoulderR[0]),
   hipX: Math.abs(JP.hipR[0]),
 };
@@ -120,7 +124,11 @@ export interface Cfg {
   /** Beine laufen voraus (Exponent < 1): erst Knie strecken, dann Hüfte – z. B. Kreuzheben */
   legLead?: number;
   /** Arme direkt vorgeben (rechte Seite, Schulter-relativ, x seitlich nach außen): Start → Ende, links gespiegelt */
-  arms?: { start: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 } };
+  arms?: { start: { hand: V3; elbow: V3 }; end: { hand: V3; elbow: V3 }; /** 'chest': Werte im Rumpfsystem (Liegen, Pressen) */ space?: 'chest' };
+  /** Arme in der Schulterblattebene: Hände um diesen Winkel vor der Körperebene (Seitheben) */
+  scap?: number;
+  /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
+  armPole?: V3;
   reach?: number;
 }
 
@@ -136,11 +144,11 @@ const SIT_BASE: Pose = { root: [78, 132], rootAt: 'pelvis', torso: 184, upperArm
 
 const CFG: Record<string, Cfg> = {
   // Brust
-  press: { handX: 0.25, elbowOut: 0.55, grip: 'over', az: 40 },
-  'incline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', az: 40 },
-  'decline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', az: 40 },
-  bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', az: 55, foot: 'world' },
-  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', az: 55, foot: 'world' },
+  press: { handX: 0.25, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.2, -0.17, -0.03], hand: [0.12, -0.15, 0.24] }, end: { elbow: [0.094, -0.07, 0.256], hand: [0.12, -0.157, 0.596] }, space: 'chest' }, az: 40 },
+  'incline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.2, -0.14, -0.03], hand: [0.12, -0.1, 0.24] }, end: { elbow: [0.095, 0.055, 0.258], hand: [0.12, 0.129, 0.602] }, space: 'chest' }, az: 40 },
+  'decline-press': { handX: 0.25, elbowOut: 0.45, grip: 'over', arms: { start: { elbow: [0.18, -0.2, -0.03], hand: [0.12, -0.2, 0.24] }, end: { elbow: [0.095, -0.151, 0.22], hand: [0.12, -0.349, 0.508] }, space: 'chest' }, az: 40 },
+  bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', arms: { start: { elbow: [0.2, -0.15, -0.06], hand: [0.2, -0.12, 0.22] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest' }, az: 55, foot: 'world' },
+  'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', arms: { start: { elbow: [0.19, -0.21, 0.01], hand: [0.19, -0.02, 0.21] }, end: { elbow: [0.114, 0.17, 0.186], hand: [0.19, 0.412, 0.433] }, space: 'chest' }, az: 55, foot: 'world' },
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
   'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
@@ -199,8 +207,9 @@ const CFG: Record<string, Cfg> = {
   crunch: { handX: 0.12, elbowOut: 0.4, grip: 'neutral', share: 0.15, az: 60 },
   'leg-raise': { handX: 0.3, grip: 'over', raise: 0.42, az: 60 },
   // nur Front-/Rückansicht
-  'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, az: 20 },
-  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.9, az: 30 },
+  // Schulterblattebene: Arme ~25° vor der Körperebene
+  'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, scap: 25, az: 20 },
+  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.9, armPole: [1, -0.1, -0.35], az: 30 },
   'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 30 },
   'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 150 },
   shrug: { base: SIT_STAND, grip: 'neutral', fwd: 0.03, az: 160 },
@@ -286,12 +295,18 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
       const mixA = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
       const h = mixA(cfg.arms.start.hand, cfg.arms.end.hand);
       const e = mixA(cfg.arms.start.elbow, cfg.arms.end.elbow);
-      arm = {
-        hand: [sx * (L.shoulderX + h[0]), h[1], h[2]],
-        elbow: [sx * (L.shoulderX + e[0]), e[1], e[2]],
-        pole: unit(sx, 0, 0.4),
-        grip: g,
-      };
+      const o = cfg.arms.space === 'chest' ? SH_IN_CHEST : [0, 0];
+      arm =
+        cfg.arms.space === 'chest'
+          ? // Rumpfsystem: Hand exakt per IK, Ellenbogen-Vorgabe nur als Richtung (Ebene der Beugung)
+            { hand: [sx * (L.shoulderX + h[0]), h[1] + o[0], h[2] + o[1]], space: 'chest', pole: unit(sx * e[0], e[1], e[2]), poleInSpace: true, grip: g }
+          : {
+              hand: [sx * (L.shoulderX + h[0]), h[1] + o[0], h[2] + o[1]],
+              elbow: [sx * (L.shoulderX + e[0]), e[1] + o[0], e[2] + o[1]],
+              space: cfg.arms.space,
+              pole: unit(sx, 0, 0.4),
+              grip: g,
+            };
     }
     if (cfg.only && s !== cfg.only.side) {
       const r = cfg.only.rest;
@@ -354,8 +369,10 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
       const r = L.arm * (cfg.reach ?? 0.9);
       fwd = Math.sqrt(Math.max(0.0025, r * r - fa.lat * fa.lat - fa.up * fa.up));
     }
+    if (cfg.scap) fwd = Math.max(fwd, Math.max(0, fa.lat) * Math.tan(rad(cfg.scap)));
     let g = gripFor(cfg.grip, 0);
     if (g && s === 'L') g = mirrorX(g);
+    if (cfg.armPole) return { hand: [sx * handX, fa.up, fwd], pole: unit(sx * Math.abs(cfg.armPole[0]), cfg.armPole[1], cfg.armPole[2]), grip: g };
     // Ellenbogen: in der Frontansicht seitlich/oben – nach hinten-außen, bei gestrecktem Arm nach unten
     const pole = unit(sx * Math.max(0.2, fa.eLat * 8), fa.eUp * 8 - 0.3, -0.6);
     return { hand: [sx * handX, fa.up, fwd], pole, grip: g };
@@ -375,7 +392,7 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
 
 /** Außenrotation: Ellenbogen am Körper, Unterarm schwenkt waagerecht nach außen (einseitig, rechts) */
 function extRotation(k: number): P3 {
-  const base = sideToP3(SIT_STAND, { grip: null });
+  const base = sideToP3(SIT_STAND, { grip: null, handX: 0.27 });
   // Start: Hand vor dem Bauch (nicht dahinter), Ellenbogen am Körper leicht vorne
   const phi = rad(-40 + 110 * k); // 0 = nach vorne, + = nach außen
   const fore = L.arm - dist('shoulderR', 'elbowR');

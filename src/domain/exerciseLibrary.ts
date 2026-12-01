@@ -101,7 +101,8 @@ const SIDE: Movement[] = [
     id: 'dips',
     title: 'Dips',
     start: { root: [96, 92], rootAt: 'pelvis', torso: 170, upperArm: 0, forearm: 0, thigh: 10, shin: 330, hand: [6, 55], elbow: 'back' },
-    end: { root: [92, 116], rootAt: 'pelvis', torso: 162, upperArm: 0, forearm: 0, thigh: 10, shin: 330, hand: [3.5, 30], elbow: 'back' },
+    // unten: Ellenbogen ~90°, Oberkörper 20–25° vorgeneigt (Brust-Betonung) – tiefer belastet die Schulter
+    end: { root: [86.95, 105.8], rootAt: 'pelvis', torso: 158, upperArm: 0, forearm: 0, thigh: 10, shin: 330, hand: [5, 38.3], elbow: 'back' },
     highlight: ['chest', 'triceps'],
     secondary: ['frontDelt'],
     gear: [{ k: 'dipBars' }],
@@ -112,8 +113,8 @@ const SIDE: Movement[] = [
   {
     id: 'seated-dip',
     title: 'Dips an der Maschine',
-    // Start: Ellenbogen ~90°, Hände seitlich etwa auf Brusthöhe
-    start: sit(182, [8, 26], 'back'),
+    // Start: Ellenbogen ~90–100°
+    start: sit(182, [8, 37], 'back'),
     end: sit(182, [6, 54], 'back'),
     highlight: ['triceps'],
     secondary: ['chest', 'frontDelt'],
@@ -672,8 +673,8 @@ const FRONT: FrontMovement[] = [
     view: 'front',
     title: 'Abduktoren',
     seated: true,
-    start: { arm: 0, forearm: 0, hand: [-4, 64], knee: 0 },
-    end: { arm: 0, forearm: 0, hand: [-4, 64], knee: 20 },
+    start: { arm: 0, forearm: 0, hand: [10, 58], knee: 0 },
+    end: { arm: 0, forearm: 0, hand: [10, 58], knee: 20 },
     highlight: ['abductors'],
     secondary: ['glutes'],
     gear: [{ k: 'seat' }, { k: 'kneePads' }],
@@ -686,8 +687,8 @@ const FRONT: FrontMovement[] = [
     view: 'front',
     title: 'Adduktoren',
     seated: true,
-    start: { arm: 0, forearm: 0, hand: [-4, 64], knee: 20 },
-    end: { arm: 0, forearm: 0, hand: [-4, 64], knee: 0 },
+    start: { arm: 0, forearm: 0, hand: [10, 58], knee: 20 },
+    end: { arm: 0, forearm: 0, hand: [10, 58], knee: 0 },
     highlight: ['adductors'],
     gear: [{ k: 'seat' }, { k: 'kneePads' }],
     setup: 'Rücken an die Lehne, Polster innen an den Knien.',

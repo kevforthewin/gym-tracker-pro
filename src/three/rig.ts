@@ -14,8 +14,9 @@ export interface Arm3 {
   /** Hand (Griffpunkt): bei space 'shoulder' x absolut (Welt), y/z relativ zur Schulter; sonst lokal im Becken/Brustkorb */
   hand: V3;
   space?: 'shoulder' | 'chest' | 'pelvis';
-  /** Richtung, in die der Ellenbogen ausweicht (Welt) */
+  /** Richtung, in die der Ellenbogen ausweicht (Welt; bei poleInSpace im Raum von `space`) */
   pole: V3;
+  poleInSpace?: boolean;
   /** gewünschte Achse der Fingergrundgelenke (kleiner Finger → Zeigefinger), Welt; null = egal */
   grip: V3 | null;
   /** optional fester Ellenbogen (gleicher Raum wie `hand`): Oberarm zielt dorthin, Unterarm zur Hand – stabil auch bei stark gebeugtem Arm */
@@ -56,6 +57,7 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
       space: a[s].arm.space,
       pole: mixV(a[s].arm.pole, b[s].arm.pole, k),
       grip: mixG(a[s].arm.grip, b[s].arm.grip, k),
+      poleInSpace: a[s].arm.poleInSpace,
       elbow: a[s].arm.elbow && b[s].arm.elbow ? mixV(a[s].arm.elbow, b[s].arm.elbow, k) : undefined,
     },
     leg: { ankle: mixV(a[s].leg.ankle, b[s].leg.ankle, k), pole: mixV(a[s].leg.pole, b[s].leg.pole, k), foot: mixF(a[s].leg.foot, b[s].leg.foot, k) },
@@ -205,6 +207,7 @@ export function applyP3(b: Body3D, p: P3) {
     const target =
       !arm.space || arm.space === 'shoulder' ? new THREE.Vector3(arm.hand[0], sh.y + arm.hand[1], sh.z + arm.hand[2]) : J[arm.space].localToWorld(v(arm.hand));
     const pole = v(arm.pole);
+    if (arm.poleInSpace && arm.space && arm.space !== 'shoulder') pole.applyQuaternion(J[arm.space].getWorldQuaternion(new THREE.Quaternion()));
     const chain: Chain = { root: `shoulder${side}`, mid: `elbow${side}`, end: `wrist${side}`, bend: 1 };
     // Griffpunkt liegt vor dem Handgelenk: Ziel des Handgelenks iterativ nachführen
     const wristTarget = target.clone().sub(target.clone().sub(sh).normalize().multiplyScalar(0.08));
