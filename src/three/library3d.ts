@@ -42,6 +42,13 @@ const LEG_RATIO = (L.thigh + L.shin) / (82 * K);
 const PELVIS_OFF: [number, number] = [JP.pelvis[1] - JP.hipR[1], JP.pelvis[2] - JP.hipR[2]];
 
 const rad = (a: number) => (a * Math.PI) / 180;
+/** Anteil von v senkrecht zur Richtung d (beides [y, z]) – Pol nur quer zur Gliedmaße */
+const perp = (v: [number, number], d: [number, number]): [number, number] => {
+  const l2 = d[0] * d[0] + d[1] * d[1];
+  if (l2 < 1e-9) return v;
+  const t = (v[0] * d[0] + v[1] * d[1]) / l2;
+  return [v[0] - d[0] * t, v[1] - d[1] * t];
+};
 /** 2D-Richtung a → b als Einheitsvektor [y, z] (y nach oben) */
 const dir2 = (a: P2, b: P2): [number, number] => {
   const dx = b[0] - a[0];
@@ -110,6 +117,8 @@ export interface Cfg {
   raise?: number;
   /** Drehpunkt Fußballen (Wadenheben): Ballen bleibt liegen, Sprunggelenk und Körper heben sich */
   ballPivot?: boolean;
+  /** Beine laufen voraus (Exponent < 1): erst Knie strecken, dann Hüfte – z. B. Kreuzheben */
+  legLead?: number;
   reach?: number;
 }
 
@@ -169,8 +178,8 @@ const CFG: Record<string, Cfg> = {
   'leg-curl-seated': { handX: 0.26, grip: 'neutral', footX: 0.12, az: 60 },
   'leg-curl-lying': { handX: 0.2, elbowOut: 0.4, grip: 'neutral', footX: 0.1, az: 60 },
   rdl: { handX: 0.23, grip: 'over', share: 0.88, az: 70 },
-  deadlift: { handX: 0.24, grip: 'over', share: 0.85, footX: 0.14, az: 60 },
-  'hip-thrust': { handsAt: { space: 'pelvis', at: [0.25, 0.1, 0.1] }, grip: 'over', share: 1, footX: 0.17, az: 60 },
+  deadlift: { handX: 0.24, grip: 'over', share: 0.85, footX: 0.14, legLead: 0.55, az: 60 },
+  'hip-thrust': { handsAt: { space: 'pelvis', at: [0.25, 0.05, 0.16] }, grip: 'over', share: 1, footX: 0.17, az: 60 },
   'calf-raise': { handX: 0.22, grip: null, fist: 30, footX: 0.12, foot: 'world', raise: 0.12, ballPivot: true, az: 60 },
   'seated-calf': { handX: 0.22, grip: 'neutral', footX: 0.12, foot: 'world', az: 60 },
   // Rumpf
@@ -237,7 +246,7 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
     const handX = fa ? L.shoulderX + fa.lat : cfg.handX ?? 0.22;
     rel = keepReach(rel, L.arm * 0.985, handX - L.shoulderX);
     const mid = [(sh2[0] + h2[0]) / 2, (sh2[1] + h2[1]) / 2];
-    let pole: V3 = [0, e2[0] - mid[0], e2[1] - mid[1]];
+    let pole: V3 = [0, ...perp([e2[0] - mid[0], e2[1] - mid[1]], [h2[0] - sh2[0], h2[1] - sh2[1]])];
     if (Math.hypot(pole[1], pole[2]) < 0.01) pole = POLE[p.elbow ?? 'down'];
     pole = unit(pole[0], pole[1], pole[2]);
     const out = fa ? Math.max(0, fa.eLat) * 6 : cfg.elbowOut ?? 0.15;
@@ -279,8 +288,12 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
     const k2 = yz(j.knee);
     const a2 = yz(j.ankle);
     const p2 = yz(j.pelvis);
-    let kpole: V3 = [0, k2[0] - (a2[0] + p2[0]) / 2, k2[1] - (a2[1] + p2[1]) / 2];
-    if (Math.hypot(kpole[1], kpole[2]) < 0.01) kpole = POLE[p.knee ?? 'front'];
+    let kpole: V3 = [0, ...perp([k2[0] - (a2[0] + p2[0]) / 2, k2[1] - (a2[1] + p2[1]) / 2], [a2[0] - p2[0], a2[1] - p2[1]])];
+    if (Math.hypot(kpole[1], kpole[2]) < 0.01) {
+      // gestrecktes Bein: Knie zeigt zur Vorderseite des Oberschenkels (senkrecht zum Oberschenkel; im Stehen nach vorne, in Bauchlage zum Boden)
+      const th = dir2(j.pelvis, j.knee);
+      kpole = p.knee ? POLE[p.knee] : [0, th[1], -th[0]];
+    }
     kpole = unit(kpole[0], kpole[1], kpole[2]);
     const kOut = (cfg.kneeOut ?? 0.08) + (fa ? fa.spread * 5 : 0);
     kpole = unit(sx * kOut, kpole[1], kpole[2]);
@@ -388,7 +401,13 @@ export function spec3D(id: string): Spec3D | undefined {
   let spec: Spec3D;
   if (!isFront(m)) {
     const fm = cfg.front ? (BY_ID.get(cfg.front) as FrontMovement | undefined) : undefined;
-    const side2d = ks.map((k) => lerpPose(m.start, m.end, k));
+    const side2d = ks.map((k) => {
+      const p = lerpPose(m.start, m.end, k);
+      if (!cfg.legLead) return p;
+      // Beine (Schienbein/Oberschenkel) eilen voraus, Rumpf und Hände folgen linear
+      const legs = lerpPose(m.start, m.end, Math.pow(k, cfg.legLead));
+      return { ...p, thigh: legs.thigh, shin: legs.shin };
+    });
     const front2d = fm ? ks.map((k) => lerpFront(fm.start, fm.end, k)) : undefined;
     spec = {
       id,

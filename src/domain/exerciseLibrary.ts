@@ -143,7 +143,7 @@ const SIDE: Movement[] = [
     end: stand(174, 180, 180, { upperArm: 356, forearm: 6 }),
     highlight: ['triceps'],
     secondary: ['forearm'],
-    gear: [{ k: 'cable', from: [118, 10], bar: true }],
+    gear: [{ k: 'cable', from: [132, 10], bar: true }],
     setup: 'Aufrecht vor dem Kabelzug, Ellenbogen seitlich am Körper.',
     steps: ['Griff nach unten drücken, bis die Arme gestreckt sind', 'Nur die Unterarme bewegen sich', 'Langsam zurück bis etwa 90°'],
     mistake: 'Ellenbogen wandern nach vorne oder der Oberkörper drückt mit.',
@@ -152,10 +152,11 @@ const SIDE: Movement[] = [
     id: 'overhead-triceps',
     title: 'Überkopf-Trizeps',
     // Unterarm streckt sich hinter dem Kopf nach oben (Winkel so gewählt, dass die Interpolation diesen Weg nimmt)
-    start: stand(166, 180, 175, { upperArm: 162, forearm: 340 }),
-    end: stand(166, 180, 175, { upperArm: 162, forearm: 165 }),
+    // Ellenbogen maximal ~150° gebeugt: Hände hinter dem Kopf, nicht auf dem Rücken
+    start: stand(160, 180, 175, { upperArm: 162, forearm: 312 }),
+    end: stand(160, 180, 175, { upperArm: 162, forearm: 165 }),
     highlight: ['triceps'],
-    gear: [{ k: 'cable', from: [44, 40], rope: true }],
+    gear: [{ k: 'cable', from: [40, 2], rope: true }],
     setup: 'Mit dem Rücken zum Kabelzug, Seil hinter dem Kopf, Oberarme neben den Ohren.',
     steps: ['Arme nach oben-vorne strecken', 'Oberarme bleiben still', 'Langsam zurück, bis du die Dehnung im Trizeps spürst'],
     mistake: 'Ellenbogen weit auseinander oder ins Hohlkreuz fallen.',
@@ -192,8 +193,9 @@ const SIDE: Movement[] = [
   {
     id: 'row-cable',
     title: 'Rudern am Kabel',
-    start: sit(172, [50, 10], 'back', { root: [66, 160], thigh: 80, shin: 70 }),
-    end: sit(182, [6, 18], 'back', { root: [66, 160], thigh: 80, shin: 70 }),
+    // Griff zum Bauchnabel ziehen, Ellenbogen eng am Körper nach hinten
+    start: sit(172, [50, 22], 'back', { root: [66, 160], thigh: 80, shin: 70 }),
+    end: sit(182, [17, 34], 'back', { root: [66, 160], thigh: 80, shin: 70 }),
     highlight: ['lats', 'traps'],
     secondary: ['rearDelt', 'biceps'],
     gear: [{ k: 'seat' }, { k: 'footPlate', dir: [1, 0] }, { k: 'cable', from: [164, 126], bar: true }],
@@ -205,7 +207,8 @@ const SIDE: Movement[] = [
     id: 't-bar-row',
     title: 'T-Bar-Rudern',
     start: stand(132, 200, 165, { hand: [0, 56], elbow: 'back' }),
-    end: stand(132, 200, 165, { hand: [-6, 26], elbow: 'back' }),
+    // Griff knapp unter die Brust ziehen
+    end: stand(132, 200, 165, { hand: [2, 34], elbow: 'back' }),
     highlight: ['lats', 'traps'],
     secondary: ['rearDelt', 'biceps', 'lowerBack'],
     gear: [{ k: 'barbell' }],
@@ -315,7 +318,8 @@ const SIDE: Movement[] = [
     id: 'preacher',
     title: 'Bizepscurl an der Maschine',
     start: sit(172, [0, 0], 'down', { upperArm: 48, forearm: 62, hand: undefined }),
-    end: sit(172, [0, 0], 'down', { upperArm: 48, forearm: 188, hand: undefined }),
+    // oben vor der Senkrechten stoppen: Spannung bleibt, Stange nicht ans Gesicht
+    end: sit(172, [0, 0], 'down', { upperArm: 48, forearm: 168, hand: undefined }),
     highlight: ['biceps'],
     secondary: ['forearm'],
     gear: [{ k: 'seat' }, { k: 'armPad' }, { k: 'handle' }],
@@ -422,8 +426,8 @@ const SIDE: Movement[] = [
     id: 'rdl',
     title: 'Rumänisches Kreuzheben',
     // Hüfte weit nach hinten, Stange gleitet eng an den Beinen bis knapp unter das Knie (über dem Mittelfuß)
-    start: stand(180, 184, 174, { hand: [-2, 56], elbow: 'back' }),
-    end: stand(106, 224, 172, { hand: [-16, 52], elbow: 'back' }),
+    start: stand(180, 184, 174, { hand: [6, 56], elbow: 'back' }),
+    end: stand(106, 224, 172, { hand: [-12, 53], elbow: 'back' }),
     highlight: ['hamstrings', 'glutes'],
     secondary: ['lowerBack'],
     gear: [{ k: 'barbell' }],
@@ -434,8 +438,9 @@ const SIDE: Movement[] = [
   {
     id: 'deadlift',
     title: 'Kreuzheben',
-    start: stand(123, 260, 150, { hand: [-8, 53], elbow: 'back' }),
-    end: stand(180, 180, 180, { hand: [-2, 56], elbow: 'back' }),
+    // Schienbeine fast senkrecht, Stange am Schienbein über dem Mittelfuß, Schultern knapp vor der Stange, Hüfte über dem Knie
+    start: stand(118, 258, 164, { hand: [-2, 56], elbow: 'back' }),
+    end: stand(180, 180, 180, { hand: [6, 56], elbow: 'back' }),
     highlight: ['glutes', 'hamstrings', 'lowerBack'],
     secondary: ['quads', 'traps', 'forearm'],
     gear: [{ k: 'barbell' }],
