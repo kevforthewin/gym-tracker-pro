@@ -144,13 +144,13 @@ const CFG: Record<string, Cfg> = {
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
   'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
-  // Ellenbogen ~30° vor der Körperebene (Schulterblattebene), etwa auf Schulterhöhe; Unterarme senkrecht,
+  // Ellenbogen ~40° vor der Körperebene (Schulterblattebene), etwa auf Schulterhöhe; Unterarme senkrecht,
   // Hanteln knapp außerhalb der Schultern; nach innen-oben drücken bis fast gestreckt über den Schultern
   'shoulder-press-side': {
     grip: 'over',
     az: 30,
     arms: {
-      start: { elbow: [0.22, -0.04, 0.13], hand: [0.22, 0.3, 0.13] },
+      start: { elbow: [0.196, -0.04, 0.164], hand: [0.196, 0.3, 0.164] },
       end: { elbow: [0.05, 0.255, 0.03], hand: [0.07, 0.56, 0.05] },
     },
   },
