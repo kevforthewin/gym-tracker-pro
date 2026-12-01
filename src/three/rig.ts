@@ -18,7 +18,7 @@ export interface Arm3 {
   pole: V3;
   /** gewünschte Achse der Fingergrundgelenke (kleiner Finger → Zeigefinger), Welt; null = egal */
   grip: V3 | null;
-  /** optional fester Ellenbogen (x absolut, y/z relativ zur Schulter): Oberarm zielt dorthin, Unterarm zur Hand */
+  /** optional fester Ellenbogen (gleicher Raum wie `hand`): Oberarm zielt dorthin, Unterarm zur Hand – stabil auch bei stark gebeugtem Arm */
   elbow?: V3;
 }
 export interface Leg3 {
@@ -208,14 +208,22 @@ export function applyP3(b: Body3D, p: P3) {
     const chain: Chain = { root: `shoulder${side}`, mid: `elbow${side}`, end: `wrist${side}`, bend: 1 };
     // Griffpunkt liegt vor dem Handgelenk: Ziel des Handgelenks iterativ nachführen
     const wristTarget = target.clone().sub(target.clone().sub(sh).normalize().multiplyScalar(0.08));
-    const elbowT = arm.elbow && (!arm.space || arm.space === 'shoulder') ? new THREE.Vector3(arm.elbow[0], sh.y + arm.elbow[1], sh.z + arm.elbow[2]) : null;
-    for (let it = 0; it < 3; it++) {
+    const elbowT = !arm.elbow
+      ? null
+      : !arm.space || arm.space === 'shoulder'
+        ? new THREE.Vector3(arm.elbow[0], sh.y + arm.elbow[1], sh.z + arm.elbow[2])
+        : J[arm.space].localToWorld(v(arm.elbow));
+    // Griffpunkt liegt vor dem Handgelenk: Versatz Handgelenk→Griff messen, Handgelenk auf „Ziel − Versatz“ setzen.
+    // Der Versatz ändert sich von Schritt zu Schritt kaum → konvergiert auch bei gestrecktem oder stark gebeugtem Arm.
+    for (let it = 0; it < 5; it++) {
       J[`wrist${side}`].quaternion.identity();
       if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole);
       else solveChain(b, chain, wristTarget, pole);
       if (arm.grip) twistForGrip(b, side, v(arm.grip));
       const g = b.grip[side].getWorldPosition(new THREE.Vector3());
-      wristTarget.add(target.clone().sub(g));
+      const w = J[`wrist${side}`].getWorldPosition(new THREE.Vector3());
+      if (g.distanceToSquared(target) < 1e-6) break;
+      wristTarget.copy(target).sub(g.sub(w));
     }
     const leg = p[side].leg;
     solveChain(b, { root: `hip${side}`, mid: `knee${side}`, end: `ankle${side}`, bend: -1 }, v(leg.ankle), v(leg.pole));

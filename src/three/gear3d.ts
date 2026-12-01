@@ -171,7 +171,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Rückenlage: Bank endet am Gesäß (Beine gehen zum Boden), Bauchlage: Polster bis zu den Knien
         const a = s0.hipC.clone().addScaledVector(n, off).addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
         const c = s0.neck.clone().addScaledVector(n, off).addScaledVector(s0.up, 0.12);
-        add(slab(a, c, 0.25, 0.08, pd));
+        add(slab(a, c, spec.id === 'seated-dip' ? 0.2 : 0.25, 0.08, pd));
         if (g.k === 'bench' && lying) {
           for (const p of [a, c]) add(post(p.clone().addScaledVector(n, 0.05).setY(p.y - 0.04), fr, 0.06));
         } else {

@@ -104,7 +104,7 @@ export interface Cfg {
   /** Fuß: Neigung in Grad (Welt), 'world' = aus 2D, 'shin' = neutral zum Unterschenkel */
   foot?: number | 'world' | 'shin';
   /** Hände an einem Punkt im Brustkorb/Becken (z. B. Stange auf dem Rücken) */
-  handsAt?: { space: 'chest' | 'pelvis'; at: V3 };
+  handsAt?: { space: 'chest' | 'pelvis'; at: V3; /** Ellenbogenrichtung (x wird gespiegelt) */ pole?: V3; /** fester Ellenbogen im selben Raum (x gespiegelt) */ elbow?: V3; /** getrennte Handpositionen (nicht gespiegelt), z. B. verschränkte Arme */ cross?: { R: V3; L: V3 } };
   /** nur eine Seite arbeitet; die andere Hand ruht an `rest` (Schulter-relativ) */
   only?: { side: 'R'; rest: Arm3 };
   /** Startblickwinkel */
@@ -140,15 +140,16 @@ const CFG: Record<string, Cfg> = {
   bench: { handX: 0.4, elbowOut: 0.6, grip: 'over', az: 55, foot: 'world' },
   'incline-bench': { handX: 0.38, elbowOut: 0.55, grip: 'over', az: 55, foot: 'world' },
   dips: { handX: 0.26, elbowOut: 0.15, grip: 'neutral', raise: 0.16, az: 35 },
-  'seated-dip': { handX: 0.26, elbowOut: 0.1, grip: 'neutral', az: 40 },
+  'seated-dip': { handX: 0.26, elbowOut: 0.25, grip: 'neutral', az: 40 },
   // Schultern / Trizeps
   'shoulder-press-side': { front: 'shoulder-press', grip: 'over', az: 30 },
-  pushdown: { handX: 0.12, elbowOut: 0.05, grip: 'over', az: 100 },
-  'overhead-triceps': { handX: 0.1, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
+  pushdown: { handX: 0.17, elbowOut: 0.1, grip: 'over', az: 100 },
+  'overhead-triceps': { handX: 0.13, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
   // Rücken
   pulldown: { front: 'pulldown-back', grip: 'over', az: 145 },
   'row-machine': { handX: 0.2, elbowOut: 0.1, grip: [0, 1, 0], az: 60 },
-  'row-cable': { handX: 0.07, elbowOut: 0.1, grip: [0, 1, 0], foot: -70, az: 60 },
+  // Ellenbogen laufen leicht seitlich am Körper vorbei nach hinten
+  'row-cable': { handX: 0.08, elbowOut: 0.4, grip: [0, 1, 0], foot: -70, az: 60 },
   't-bar-row': { handX: 0.08, elbowOut: 0.15, grip: 'neutral', share: 0.85, az: 60 },
   'high-row': { handX: 0.22, elbowOut: 0.15, grip: 'over', az: 50 },
   'db-row': {
@@ -163,14 +164,15 @@ const CFG: Record<string, Cfg> = {
   pullup: { front: 'pullup-back', grip: 'over', raise: 0.15, az: 150 },
   pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60 },
   'face-pull': { front: 'face-pull-back', grip: null, fist: 70, az: 140 },
-  'back-extension': { handX: 0.06, elbowOut: 0.6, grip: null, fist: 25, share: 0.85, foot: 'world', raise: 0.42, az: 70 },
+  // Arme vor der Brust verschränkt (Hand an der Gegenschulter), Unterarme leicht versetzt übereinander
+  'back-extension': { handsAt: { space: 'chest', at: [0, 0, 0], pole: [0.5, -1, 0.3], cross: { R: [0.12, 0.27, 0.19], L: [-0.12, 0.18, 0.33] } }, grip: null, fist: 25, share: 0.85, foot: 'world', raise: 0.42, az: 70 },
   // Bizeps
   curl: { handX: 0.21, elbowOut: 0, grip: 'under', az: 35 },
-  'cable-curl': { handX: 0.17, elbowOut: 0, grip: 'under', az: 40 },
+  'cable-curl': { handX: 0.2, elbowOut: 0, grip: 'under', az: 40 },
   preacher: { handX: 0.18, elbowOut: 0, grip: 'under', az: 50 },
   'hammer-curl': { handX: 0.21, elbowOut: 0, grip: 'hammer', az: 35 },
   // Beine
-  squat: { front: 'squat-front', handsAt: { space: 'chest', at: [0.3, 0.32, -0.04] }, grip: 'over', share: 0.8, footX: 0.17, kneeOut: 0.25, az: 35 },
+  squat: { front: 'squat-front', handsAt: { space: 'chest', at: [0.36, 0.32, -0.04], pole: [0.8, -1, -0.7] }, grip: 'over', share: 0.8, footX: 0.17, kneeOut: 0.25, az: 35 },
   'leg-press': { handX: 0.27, elbowOut: 0.2, grip: 'neutral', footX: 0.14, foot: -128, az: 70 },
   'hack-squat': { handX: 0.24, elbowOut: 0.2, grip: 'over', footX: 0.15, kneeOut: 0.15, az: 55 },
   'belt-squat': { handX: 0.2, elbowOut: 0, grip: 'over', footX: 0.18, kneeOut: 0.2, az: 40 },
@@ -255,7 +257,13 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false): P3 {
     let g = gripFor(cfg.grip, fore);
     if (g && s === 'L') g = mirrorX(g);
     let arm: Arm3 = cfg.handsAt
-      ? { hand: [sx * Math.abs(cfg.handsAt.at[0]), cfg.handsAt.at[1], cfg.handsAt.at[2]], space: cfg.handsAt.space, pole: unit(sx * 0.3, -1, -0.4), grip: g }
+      ? {
+          hand: cfg.handsAt.cross ? cfg.handsAt.cross[s] : [sx * Math.abs(cfg.handsAt.at[0]), cfg.handsAt.at[1], cfg.handsAt.at[2]],
+          space: cfg.handsAt.space,
+          pole: cfg.handsAt.pole ? unit(sx * Math.abs(cfg.handsAt.pole[0]), cfg.handsAt.pole[1], cfg.handsAt.pole[2]) : unit(sx * 0.3, -1, -0.4),
+          grip: g,
+          elbow: cfg.handsAt.elbow ? [sx * Math.abs(cfg.handsAt.elbow[0]), cfg.handsAt.elbow[1], cfg.handsAt.elbow[2]] : undefined,
+        }
       : {
           hand: [sx * handX, rel[0], rel[1]],
           pole,
@@ -346,10 +354,18 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
 /** Außenrotation: Ellenbogen am Körper, Unterarm schwenkt waagerecht nach außen (einseitig, rechts) */
 function extRotation(k: number): P3 {
   const base = sideToP3(SIT_STAND, { grip: null });
-  const phi = rad(-55 + 110 * k); // 0 = nach vorne, + = nach außen
+  // Start: Hand vor dem Bauch (nicht dahinter), Ellenbogen am Körper leicht vorne
+  const phi = rad(-40 + 110 * k); // 0 = nach vorne, + = nach außen
   const fore = L.arm - dist('shoulderR', 'elbowR');
   const ua = dist('shoulderR', 'elbowR');
-  const R: Arm3 = { hand: [-(L.shoulderX - 0.02 + Math.sin(phi) * fore), -ua + 0.02, 0.03 + Math.cos(phi) * fore], pole: [0, -1, -0.2], grip: [0, 1, 0] };
+  const ex = L.shoulderX - 0.01;
+  const ez = 0.08;
+  const R: Arm3 = {
+    hand: [-(ex + Math.sin(phi) * fore), -ua + 0.03, ez + Math.cos(phi) * fore],
+    elbow: [-ex, -ua + 0.03, ez],
+    pole: [0, -1, 0.2],
+    grip: [0, 1, 0],
+  };
   return { ...base, R: { ...base.R, arm: R } };
 }
 
@@ -392,7 +408,17 @@ const N = 9;
 const BY_ID = new Map(ALL_MOVEMENTS.map((m) => [m.id, m]));
 const cache = new Map<string, Spec3D>();
 
+/** Front-/Rückansichten mit Seiten-Gegenstück: in 3D ist es dieselbe Bewegung */
+const SAME_AS: Record<string, string> = {
+  'squat-front': 'squat',
+  'pulldown-back': 'pulldown',
+  'pullup-back': 'pullup',
+  'face-pull-back': 'face-pull',
+  'shoulder-press': 'shoulder-press-side',
+};
+
 export function spec3D(id: string): Spec3D | undefined {
+  if (SAME_AS[id]) return spec3D(SAME_AS[id]);
   if (cache.has(id)) return cache.get(id);
   const m = BY_ID.get(id);
   if (!m) return undefined;

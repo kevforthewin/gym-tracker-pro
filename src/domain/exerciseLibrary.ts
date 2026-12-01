@@ -112,7 +112,8 @@ const SIDE: Movement[] = [
   {
     id: 'seated-dip',
     title: 'Dips an der Maschine',
-    start: sit(182, [4, 10], 'back'),
+    // Start: Ellenbogen ~90°, Hände seitlich etwa auf Brusthöhe
+    start: sit(182, [8, 26], 'back'),
     end: sit(182, [6, 54], 'back'),
     highlight: ['triceps'],
     secondary: ['chest', 'frontDelt'],
@@ -140,7 +141,8 @@ const SIDE: Movement[] = [
     title: 'Trizepsdrücken am Kabel',
     // Start knapp über waagerecht (Stange etwa auf Brusthöhe) – höher würden die Schultern mitarbeiten
     start: stand(174, 180, 180, { upperArm: 356, forearm: 122 }),
-    end: stand(174, 180, 180, { upperArm: 356, forearm: 6 }),
+    // unten: Arme gestreckt, Stange vor (nicht an) den Oberschenkeln
+    end: stand(174, 180, 180, { upperArm: 356, forearm: 14 }),
     highlight: ['triceps'],
     secondary: ['forearm'],
     gear: [{ k: 'cable', from: [132, 10], bar: true }],
@@ -220,7 +222,8 @@ const SIDE: Movement[] = [
     id: 'high-row',
     title: 'Rudern von oben',
     start: sit(186, [40, -38], 'back'),
-    end: sit(188, [10, 8], 'back'),
+    // Griffe enden vor der oberen Brust
+    end: sit(188, [18, 13], 'back'),
     highlight: ['lats', 'traps'],
     secondary: ['rearDelt', 'biceps'],
     gear: [{ k: 'seat' }, { k: 'chestPad' }, { k: 'handle' }],
@@ -256,8 +259,9 @@ const SIDE: Movement[] = [
   {
     id: 'pullover',
     title: 'Pullover-Maschine',
-    start: sit(186, [-14, -52], 'front'),
-    end: sit(186, [30, 30], 'front'),
+    // Bogen um die Schulter (Arme leicht gebeugt), nicht gerade durch die Brust
+    start: sit(186, [0, 0], 'front', { upperArm: 170, forearm: 150, hand: undefined }),
+    end: sit(186, [0, 0], 'front', { upperArm: 35, forearm: 62, hand: undefined }),
     highlight: ['lats'],
     secondary: ['chest', 'triceps'],
     gear: [{ k: 'seat' }, { k: 'backrest' }, { k: 'handle' }],
@@ -305,7 +309,7 @@ const SIDE: Movement[] = [
   {
     id: 'cable-curl',
     title: 'Bizepscurl am Kabel',
-    start: stand(180, 180, 180, { upperArm: 4, forearm: 10 }),
+    start: stand(180, 180, 180, { upperArm: 4, forearm: 16 }),
     end: stand(180, 180, 180, { upperArm: 8, forearm: 158 }),
     highlight: ['biceps'],
     secondary: ['forearm'],
@@ -366,8 +370,8 @@ const SIDE: Movement[] = [
   {
     id: 'hack-squat',
     title: 'Hackenschmidt',
-    start: stand(198, 182, 180, { hand: [12, 4], elbow: 'down' }, [112, 182]),
-    end: stand(200, 256, 146, { hand: [12, 4], elbow: 'down' }, [112, 182]),
+    start: stand(198, 182, 180, { hand: [12, 4], elbow: 'front' }, [112, 182]),
+    end: stand(200, 256, 146, { hand: [12, 4], elbow: 'front' }, [112, 182]),
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings'],
     gear: [{ k: 'backPad' }, { k: 'step' }],

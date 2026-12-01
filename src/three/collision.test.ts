@@ -1,5 +1,5 @@
 /**
- * Prüft für alle Übungen, ob Geräteteile oder Kabel sichtbar in den Körper ragen.
+ * Prüft für alle Übungen, ob Geräteteile oder Kabel sichtbar in den Körper ragen – und ob Körperteile ineinander stecken.
  * Körper als Kapseln (Rumpf, Kopf, Arme, Beine); Kontakt mit Polstern bis 3 cm ist erlaubt,
  * alles in Griffnähe (Hände halten es) wird ignoriert.
  */
@@ -18,7 +18,7 @@ const buf = (f: string) => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 };
 const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
-type Cap = { name: string; a: THREE.Vector3; c: THREE.Vector3; r: number };
+type Cap = { name: string; side?: 'R' | 'L'; a: THREE.Vector3; c: THREE.Vector3; r: number };
 
 function capsules(b: Body3D): Cap[] {
   const hipC = W(b, 'hipR').add(W(b, 'hipL')).multiplyScalar(0.5);
@@ -39,14 +39,61 @@ function capsules(b: Body3D): Cap[] {
   const head = W(b, 'head').addScaledVector(up, 0.08);
   caps.push({ name: 'Kopf', a: head, c: head.clone(), r: 0.1 });
   for (const S of ['R', 'L'] as const) {
-    caps.push({ name: 'Oberarm', a: W(b, `shoulder${S}`), c: W(b, `elbow${S}`), r: 0.05 });
-    caps.push({ name: 'Unterarm', a: W(b, `elbow${S}`), c: W(b, `wrist${S}`), r: 0.04 });
-    caps.push({ name: 'Oberschenkel', a: W(b, `hip${S}`), c: W(b, `knee${S}`), r: 0.075 });
+    caps.push({ name: 'Oberarm', side: S, a: W(b, `shoulder${S}`), c: W(b, `elbow${S}`), r: 0.05 });
+    caps.push({ name: 'Unterarm', side: S, a: W(b, `elbow${S}`), c: W(b, `wrist${S}`), r: 0.04 });
+    caps.push({ name: 'Oberschenkel', side: S, a: W(b, `hip${S}`), c: W(b, `knee${S}`), r: 0.075 });
     // Unterschenkel ohne Knöchel/Fuß (dort ist Bodenkontakt gewollt)
-    caps.push({ name: 'Unterschenkel', a: W(b, `knee${S}`), c: W(b, `ankle${S}`).lerp(W(b, `knee${S}`), 0.15), r: 0.05 });
+    caps.push({ name: 'Unterschenkel', side: S, a: W(b, `knee${S}`), c: W(b, `ankle${S}`).lerp(W(b, `knee${S}`), 0.15), r: 0.05 });
   }
   return caps;
 }
+/** kürzester Abstand zweier Strecken p1–q1 und p2–q2 */
+function segSegDist(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2: THREE.Vector3) {
+  const d1 = q1.clone().sub(p1);
+  const d2 = q2.clone().sub(p2);
+  const r = p1.clone().sub(p2);
+  const a = d1.dot(d1);
+  const e = d2.dot(d2);
+  const f = d2.dot(r);
+  let s = 0;
+  let t = 0;
+  if (a < 1e-9 && e < 1e-9) return p1.distanceTo(p2);
+  if (a < 1e-9) t = THREE.MathUtils.clamp(f / e, 0, 1);
+  else {
+    const c = d1.dot(r);
+    if (e < 1e-9) s = THREE.MathUtils.clamp(-c / a, 0, 1);
+    else {
+      const bb = d1.dot(d2);
+      const den = a * e - bb * bb;
+      s = den > 1e-12 ? THREE.MathUtils.clamp((bb * f - c * e) / den, 0, 1) : 0;
+      t = (bb * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = THREE.MathUtils.clamp(-c / a, 0, 1);
+      } else if (t > 1) {
+        t = 1;
+        s = THREE.MathUtils.clamp((bb - c) / a, 0, 1);
+      }
+    }
+  }
+  return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
+}
+
+/** Paare, die an einem Gelenk zusammenhängen bzw. sich dort natürlich berühren (nicht geprüft) */
+function adjacent(x: Cap, y: Cap) {
+  const pair = (u: string, v: string) => (x.name === u && y.name === v) || (x.name === v && y.name === u);
+  const same = x.side === y.side;
+  return (
+    x.name === y.name && x.name === 'Rumpf' ||
+    pair('Rumpf', 'Oberarm') ||
+    pair('Rumpf', 'Oberschenkel') ||
+    pair('Rumpf', 'Kopf') ||
+    (same && pair('Oberarm', 'Unterarm')) ||
+    (same && pair('Oberschenkel', 'Unterschenkel')) ||
+    (same && pair('Unterarm', 'Hand'))
+  );
+}
+
 const segDist = (p: THREE.Vector3, a: THREE.Vector3, c: THREE.Vector3) => {
   const ac = c.clone().sub(a);
   const t = ac.lengthSq() < 1e-9 ? 0 : THREE.MathUtils.clamp(p.clone().sub(a).dot(ac) / ac.lengthSq(), 0, 1);
@@ -105,6 +152,38 @@ describe('3D-Geräte ragen nicht in den Körper', () => {
       for (const [kind, w] of worst) problems.push(`${m.id}: ${kind} steckt ${(w.depth * 100).toFixed(0)} cm im ${w.cap} (Phase ${w.k}) bei ${w.at}`);
     }
     console.log('KOLLISIONEN\n' + (problems.join('\n') || 'keine'));
+    expect(problems).toEqual([]);
+  }, 300000);
+});
+
+describe('3D-Körperteile stecken nicht ineinander', () => {
+  it('alle Übungen, alle Phasen', async () => {
+    const b = await loadHuman(buf('src/assets/human.bin'), buf('src/assets/muscles.bin'));
+    const problems: string[] = [];
+    for (const m of ALL_MOVEMENTS) {
+      const spec = spec3D(m.id)!;
+      const worst = new Map<string, { depth: number; k: number }>();
+      for (const k of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) {
+        applyP3(b, sampleP3(spec.frames, k));
+        const caps = capsules(b);
+        // Faust als Kugel
+        for (const S of ['R', 'L'] as const) {
+          const g = b.grip[S].getWorldPosition(new THREE.Vector3());
+          caps.push({ name: 'Hand', side: S, a: g, c: g.clone(), r: 0.045 });
+        }
+        for (let i = 0; i < caps.length; i++)
+          for (let j = i + 1; j < caps.length; j++) {
+            const x = caps[i];
+            const y = caps[j];
+            if (adjacent(x, y)) continue;
+            const depth = x.r + y.r - segSegDist(x.a, x.c, y.a, y.c);
+            const key = [`${x.name}${x.side ? ' ' + x.side : ''}`, `${y.name}${y.side ? ' ' + y.side : ''}`].sort().join(' ↔ ');
+            if (depth > 0.03 && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
+          }
+      }
+      for (const [key, w] of worst) problems.push(`${m.id}: ${key} ${(w.depth * 100).toFixed(0)} cm (Phase ${w.k})`);
+    }
+    console.log('KÖRPER\n' + (problems.join('\n') || 'keine'));
     expect(problems).toEqual([]);
   }, 300000);
 });
