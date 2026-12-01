@@ -90,12 +90,13 @@ export function GymPage() {
           </>
         }
         back={() => nav('/plan')}
+        right={!!machines?.length && <Button onClick={() => setAdding({})}>+ Gerät</Button>}
       />
       <StatRow
         items={[
           { label: 'Besuche', value: stats?.visits ?? 0 },
           { label: 'Letzter Besuch', value: lastVisit },
-          { label: 'Geräte', value: machines?.length ?? 0 },
+          { label: 'Geräte', value: machines?.filter((m) => !m.exercise?.freeWeight).length ?? 0 },
         ]}
       />
 
@@ -144,7 +145,7 @@ export function GymPage() {
                       <MuscleTile muscle={m.exercise?.muscleGroup} exerciseId={m.exerciseId} />
                       <span className="min-w-0 flex-1">
                         <ExerciseName name={m.label} className="block font-semibold leading-snug" />
-                        <span className="line-clamp-2 text-xs text-slate-500">{m.modelTitle ?? `${m.exercise?.name ?? ''} · ohne Modell`}</span>
+                        <span className="line-clamp-2 text-xs text-slate-500">{m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : `${m.exercise?.name ?? ''} · ohne Modell`)}</span>
                       </span>
                       {st && st.best.v > 0 && (
                         <span className="shrink-0 text-right text-sm">
@@ -183,16 +184,6 @@ export function GymPage() {
 
       <AddMachineModal gymId={id} open={!!adding} split={adding ? adding.split : undefined} onClose={() => setAdding(false)} />
 
-      {/* Schnell erreichbar: schwebender Button unten rechts (Daumenbereich) */}
-      {!!machines?.length && !adding && !open && (
-        <button
-          type="button"
-          onClick={() => setAdding({})}
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-20 flex items-center gap-1.5 rounded-full bg-white px-5 py-3 font-semibold text-black shadow-2xl active:bg-slate-200"
-        >
-          <Plus size={18} strokeWidth={2.5} /> Gerät
-        </button>
-      )}
       {open && <MachineModal machine={open} mine={open.createdBy === me} onClose={() => setOpen(null)} />}
     </>
   );

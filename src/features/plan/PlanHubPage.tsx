@@ -63,20 +63,6 @@ export function PlanHubPage() {
     <>
       <PageHeader title="Plan" right={plans.length > 0 && <Button onClick={() => setPicker(true)}>+ Plan</Button>} />
       <div className="space-y-4">
-        <Link to="/technik" className="flex items-center gap-3 overflow-hidden rounded-card bg-gradient-to-r from-orange-500/20 to-slate-900 p-3">
-          <span className="flex -space-x-3">
-            {['bench', 'pulldown', 'squat'].map((k) => (
-              <img key={k} src={thumbUrl(k)} alt="" className="h-14 w-14 rounded-xl object-cover ring-2 ring-black" />
-            ))}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 font-bold">
-              <Rotate3d size={16} className="text-orange-300" /> Technik in 3D
-            </span>
-            <span className="block text-xs text-slate-400">Alle Übungen als drehbare Figur – sieh, welche Muskeln arbeiten</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-slate-500" />
-        </Link>
         {!active ? (
           <Card className="text-center">
             <h2 className="text-lg font-bold">Noch kein Trainingsplan</h2>
@@ -145,6 +131,21 @@ export function PlanHubPage() {
             </div>
           </Card>
         )}
+
+        <Link to="/technik" className="flex items-center gap-3 rounded-card bg-slate-900 px-4 py-2.5">
+          <span className="flex -space-x-2">
+            {['bench', 'pulldown', 'squat'].map((k) => (
+              <img key={k} src={thumbUrl(k)} alt="" className="h-9 w-9 rounded-lg object-cover ring-2 ring-slate-900" />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <Rotate3d size={14} className="text-orange-300" /> Technik in 3D
+            </span>
+            <span className="block truncate text-xs text-slate-500">Jede Übung als drehbare Figur</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-slate-600" />
+        </Link>
 
         {others.length > 0 && (
           <section>

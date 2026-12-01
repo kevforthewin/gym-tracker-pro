@@ -38,7 +38,12 @@ export function VolumeTab({ data }: { data: ProgressData }) {
   const rolling = span > 1;
   const days = span * 7;
   // Kalenderwoche: Wochenanfang ohne Training → letzte Woche zeigen
-  const [weekOffset, setWeekOffset] = useState(() => (!data.volume.get(thisWeek)?.size && data.volume.get(addWeeks(thisWeek, -1))?.size ? 1 : 0));
+  // Start: aktuelle Woche, falls dort schon trainiert wurde – sonst die letzte Woche mit Sätzen
+  const [weekOffset, setWeekOffset] = useState(() => {
+    if (data.volume.get(thisWeek)?.size) return 0;
+    for (let i = 1; i <= 52; i++) if (data.volume.get(addWeeks(thisWeek, -i))?.size) return i;
+    return 0;
+  });
   // rollierend: wie viele Zeiträume zurück
   const [back, setBack] = useState(0);
   const [selected, setSelected] = useState<string>();
