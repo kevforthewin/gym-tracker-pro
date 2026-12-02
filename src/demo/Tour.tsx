@@ -5,7 +5,7 @@ import { thumbUrl } from '../domain/technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
-import { getMeta, setMeta } from '../local/db';
+import { all, getMeta, setMeta } from '../local/db';
 import { hasDemo, loadDemo, removeDemo } from './demoData';
 
 /* ---------- Bildelemente: echte Ausschnitte im Stil der App statt Symbolen ---------- */
@@ -221,7 +221,8 @@ export function Tour({ onDone }: { onDone: () => void }) {
     await setMeta('tourSeen', true);
     if (demo) await loadDemo();
     onDone();
-    nav(demo ? '/' : '/plan');
+    // ohne Beispieldaten: direkt in die Einrichtung (Gym, Häufigkeit, Ziel → fertiger Plan)
+    nav(demo ? '/' : (await all('plans')).length ? '/' : '/setup');
   };
   return (
     <div

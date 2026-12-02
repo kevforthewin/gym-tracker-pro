@@ -46,8 +46,8 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
               <span className="min-w-0 flex-1">
                 <ExerciseName name={ex.name} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
-                  <span className="flex items-center gap-1 text-xs text-amber-300">
-                    <AlertTriangle size={12} /> {REASON_LABEL.missing} – im Training wählen
+                  <span className="flex items-center gap-1 text-xs text-slate-400">
+                    <AlertTriangle size={12} className="text-amber-300" /> Gerät wählst du beim ersten Satz
                   </span>
                 ) : (
                   <span className="block truncate text-xs text-slate-500">

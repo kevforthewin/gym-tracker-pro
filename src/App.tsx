@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
 import { ConfirmHost } from './components/confirm';
+import { SetupPage } from './features/setup/SetupPage';
 import { HomePage } from './features/home/HomePage';
 import { GymPage } from './features/gyms/GymPage';
 import { ActiveSessionPage } from './features/session/ActiveSessionPage';
@@ -42,6 +43,7 @@ export default function App() {
           />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/plan-import" element={<PlanImportPage />} />
+          <Route path="/setup" element={<SetupPage />} />
           {Dev3D && (
             <Route
               path="/dev3d"

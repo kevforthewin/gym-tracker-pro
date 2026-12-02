@@ -66,12 +66,13 @@ export function PlanHubPage() {
         {!active ? (
           <Card className="text-center">
             <h2 className="text-lg font-bold">Noch kein Trainingsplan</h2>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">
-              Starte mit einer Vorlage wie Push/Pull/Legs oder Upper/Lower. Die Übungen werden automatisch an die Geräte in deinem Gym angepasst.
-            </p>
-            <Button className="mt-4 w-full" onClick={() => setPicker(true)}>
-              Plan erstellen
-            </Button>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.</p>
+            <Link to="/setup" className="mt-4 block w-full rounded-full bg-white py-3 font-semibold text-black">
+              Plan einrichten
+            </Link>
+            <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setPicker(true)}>
+              Lieber selbst zusammenstellen
+            </button>
           </Card>
         ) : (
           <Card>

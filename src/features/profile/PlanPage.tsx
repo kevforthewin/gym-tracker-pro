@@ -386,85 +386,108 @@ function PdeRow({
   );
 }
 
+/**
+ * Übungen zu einem Tag hinzufügen – wie eine Einkaufsliste: antippen hakt ab, unten „N hinzufügen“.
+ * Filter nach Muskel, Bilder aus der 3D-Technik, Sätze/Wiederholungen setzt die App passend (Grund- oder Isolationsübung).
+ * „Bewegungen“ (passen sich dem Gym an) gibt es weiter, aber eingeklappt für Fortgeschrittene.
+ */
 function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onClose: () => void }) {
   const [q, setQ] = useState('');
-  const [added, setAdded] = useState<string[]>([]);
+  const [muscle, setMuscle] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [slotsOpen, setSlotsOpen] = useState(false);
   const exercises = useLiveQuery(() => all('exercises'), []);
+  const inDay = useLiveQuery(async () => new Set((await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).map((p) => p.exerciseId)), [day.id]);
   const t = q.trim().toLowerCase();
-  const list = (exercises ?? []).filter((e) => !isCardioExercise(e) && (!t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t)));
-  const slots = SLOTS.filter((sl) => !t || sl.label.toLowerCase().includes(t));
+  const base = (exercises ?? []).filter((e) => !isCardioExercise(e));
+  const muscles = [...new Set(base.map((e) => e.muscleGroup).filter((m): m is string => !!m))].sort((x, y) => x.localeCompare(y, 'de'));
+  const list = base.filter((e) => (!muscle || e.muscleGroup === muscle) && (!t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t)));
   // Bereich des Tages zuerst (z. B. „Push A“ → Push-Übungen oben)
   const dayName = day.name.toLowerCase();
   const first: Split | undefined = /push|brust|schulter/.test(dayName) ? 'push' : /pull|rücken|ruecken/.test(dayName) ? 'pull' : /leg|bein|lower/.test(dayName) ? 'legs' : undefined;
   const order: Split[] = first ? [first, ...(['push', 'pull', 'legs', 'other'] as Split[]).filter((x) => x !== first)] : ['push', 'pull', 'legs', 'other'];
+  const compound = new Set(SLOTS.filter((sl) => sl.compound).flatMap((sl) => sl.alternatives));
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  const addExercise = async (exerciseId: string, endurance: boolean, label: string) => {
-    await save('planDayExercises', { planDayId: day.id, exerciseId, order: count + added.length, sets: endurance ? 1 : 3, repMin: 8, repMax: 12 });
-    setAdded((a) => [...a, label]);
+  const addAll = async () => {
+    for (const [i, id] of picked.entries()) {
+      const e = exercises?.find((x) => x.id === id);
+      const reps = e?.type === 'time_distance' ? { sets: 1, repMin: 8, repMax: 12 } : compound.has(id) ? { sets: 3, repMin: 6, repMax: 10 } : { sets: 3, repMin: 10, repMax: 15 };
+      await save('planDayExercises', { planDayId: day.id, exerciseId: id, order: count + i, ...reps });
+    }
+    onClose();
   };
   const addSlot = async (slotId: string) => {
     const sl = slotById(slotId)!;
-    await save('planDayExercises', { planDayId: day.id, exerciseId: sl.alternatives[0], slotId, order: count + added.length, ...repsFor(sl) });
-    setAdded((a) => [...a, sl.label]);
+    await save('planDayExercises', { planDayId: day.id, exerciseId: sl.alternatives[0], slotId, order: count + picked.length, ...repsFor(sl) });
+    onClose();
   };
-  const isAdded = (label: string) => added.includes(label);
 
   return (
-    <Modal open onClose={onClose} title={`Übungen zu ${day.name}`}>
-      <p className="mb-2 text-xs text-slate-500">Antippen fügt sofort hinzu – wähle beliebig viele nacheinander.</p>
-      <input className="input mb-3" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} />
-      {slots.length > 0 && (
-        <section className="mb-4">
-          <h3 className="label">Bewegungen (passen sich dem Gym an)</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {slots.map((sl) => (
-              <button
-                key={sl.id}
-                type="button"
-                onClick={() => addSlot(sl.id)}
-                className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm ${isAdded(sl.label) ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-200'}`}
-              >
-                {isAdded(sl.label) ? <Check size={14} /> : <Plus size={14} />}
-                {sl.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {order.map((s) => {
-        const items = list.filter((e) => e.split === s).sort(compareExercises);
+    <Modal open onClose={onClose} title={`Übungen für ${day.name}`}>
+      <input className="input mb-2" placeholder="Suchen, z. B. „Latzug“" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="-mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 pb-1">
+        {['', ...muscles].map((m) => (
+          <button
+            key={m || 'alle'}
+            type="button"
+            onClick={() => setMuscle(m)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold ${muscle === m ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+          >
+            {m || 'Alle'}
+          </button>
+        ))}
+      </div>
+      {order.map((sp) => {
+        const items = list.filter((e) => e.split === sp).sort(compareExercises);
         if (!items.length) return null;
         return (
-          <section key={s} className="mb-3">
-            <h3 className="label">{s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s]}</h3>
+          <section key={sp} className="mb-3">
+            {!muscle && <h3 className="label">{sp === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[sp]}</h3>}
             <ul className="divide-y divide-slate-800">
-              {items.map((e) => (
-                <li key={e.id} className="flex items-center gap-3">
-                  <TechnikTile exercise={e} />
-                  <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left text-sm" onClick={() => addExercise(e.id, e.type === 'time_distance', e.name)}>
-                    <span className="min-w-0 flex-1">
-                      {e.name}
-                      <span className="block text-xs text-slate-500">{e.muscleGroup}</span>
-                    </span>
-                    {isAdded(e.name) && <Check size={18} className="text-emerald-400" />}
-                  </button>
-                </li>
-              ))}
+              {items.map((e) => {
+                const on = picked.includes(e.id);
+                const already = inDay?.has(e.id);
+                return (
+                  <li key={e.id} className="flex items-center gap-3">
+                    <TechnikTile exercise={e} />
+                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => toggle(e.id)}>
+                      <span className="min-w-0 flex-1">
+                        <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
+                        <span className="block text-xs text-slate-500">
+                          {e.muscleGroup}
+                          {already ? ' · schon im Tag' : ''}
+                        </span>
+                      </span>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-white bg-white text-black' : 'border-slate-600'}`}>
+                        {on && <Check size={16} strokeWidth={3} />}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         );
       })}
-      {added.length > 0 && (
-        <div className="sticky bottom-0 -mx-5 mt-3 flex items-center gap-3 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
-          <span className="min-w-0 flex-1 text-sm">
-            <span className="flex items-center gap-1 font-semibold text-emerald-400">
-              <Check size={16} /> {added.length} hinzugefügt
-            </span>
-            <span className="block truncate text-xs text-slate-500">Zuletzt: {added[added.length - 1]}</span>
-          </span>
-          <Button onClick={onClose}>Fertig</Button>
+      {list.length === 0 && <p className="mb-3 text-sm text-slate-500">Keine Übung gefunden.</p>}
+      <button type="button" className="mb-2 w-full py-2 text-left text-xs font-semibold text-slate-500" onClick={() => setSlotsOpen(!slotsOpen)}>
+        {slotsOpen ? '▾' : '▸'} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)
+      </button>
+      {slotsOpen && (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {SLOTS.map((sl) => (
+            <button key={sl.id} type="button" onClick={() => addSlot(sl.id)} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
+              <Plus size={14} /> {sl.label}
+            </button>
+          ))}
         </div>
       )}
+      <div className="sticky bottom-0 -mx-5 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
+        <Button className="w-full" disabled={!picked.length} onClick={addAll}>
+          {picked.length ? `${picked.length} ${picked.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen antippen zum Auswählen'}
+        </Button>
+      </div>
     </Modal>
   );
 }

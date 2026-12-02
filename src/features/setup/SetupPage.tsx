@@ -1,0 +1,237 @@
+/**
+ * Einrichtung in drei Fragen: Wo trainierst du? Wie oft? Was ist dein Ziel?
+ * Daraus entsteht der passende Plan (Vorlage), aufgelöst auf die Geräte des Gyms – mit Vorschau,
+ * „Passt so“ startet direkt, „Anpassen“ öffnet den Plan. Ohne Gym geht es genauso.
+ */
+import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ArrowLeft, Check, MapPin, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '../../components/ui';
+import { TechnikTile } from '../../components/Technik';
+import { ExerciseName } from '../../components/ExerciseName';
+import { all, remove, setMeta } from '../../local/db';
+import { addMyGym, myGyms, searchGyms } from '../../local/queries';
+import { createPlanFromTemplate, setActivePlan } from '../../local/plans';
+import { planDayForGym, type DayPreviewItem } from '../../local/dayPlan';
+import type { Exercise, Gym } from '../../model/types';
+
+type Goal = 'build' | 'fit' | 'start';
+
+/** Vorlage aus Häufigkeit und Ziel */
+export function templateFor(perWeek: number, goal: Goal): { id: string; freq: number } {
+  if (goal === 'start' || perWeek <= 2) return { id: 'full-body', freq: Math.min(3, Math.max(2, perWeek)) };
+  if (goal === 'fit') return { id: 'full-body', freq: Math.min(3, perWeek) };
+  if (perWeek >= 4) return { id: 'upper-lower', freq: 4 };
+  return { id: 'ppl', freq: 3 };
+}
+
+export function SetupPage() {
+  const nav = useNavigate();
+  const [step, setStep] = useState(0);
+  const [gym, setGym] = useState<Gym | null>(null);
+  const [perWeek, setPerWeek] = useState(3);
+  const [goal, setGoal] = useState<Goal>('build');
+  const [result, setResult] = useState<{ planId: string; days: { id: string; name: string; items: DayPreviewItem[] }[] } | null>(null);
+  const exercises = useLiveQuery(async () => new Map((await all('exercises')).map((e) => [e.id, e])), []);
+
+  const build = async (g: Goal) => {
+    const t = templateFor(perWeek, g);
+    const plan = await createPlanFromTemplate(t.id, t.freq);
+    await setActivePlan(plan.id);
+    await setMeta('weeklyGoal', perWeek);
+    if (gym) await setMeta('lastStart', { gymId: gym.id, dayId: '' });
+    // erster Tag des neuen Plans auf der Startseite vorausgewählt
+    const firstDay = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order)[0];
+    if (firstDay) await setMeta('lastStart', { gymId: gym?.id ?? '', dayId: firstDay.id });
+    const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
+    const withItems = await Promise.all(days.map(async (d) => ({ id: d.id, name: d.name, items: gym ? await planDayForGym(d.id, gym.id) : [] })));
+    setResult({ planId: plan.id, days: withItems });
+    setStep(3);
+  };
+
+  const steps = 4;
+  return (
+    <div className="flex min-h-[100dvh] flex-col pb-6 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <div className="mb-6 flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Zurück"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900"
+          onClick={async () => {
+            if (step === 0) return nav('/');
+            if (step === 3 && result) {
+              // Zurück aus der Vorschau: erstellten Plan wieder entfernen
+              await remove('plans', result.planId);
+              setResult(null);
+            }
+            setStep(step - 1);
+          }}
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div className="flex flex-1 gap-1.5">
+          {Array.from({ length: steps }, (_, i) => (
+            <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-white' : 'bg-slate-800'}`} />
+          ))}
+        </div>
+      </div>
+
+      {step === 0 && <GymStep selected={gym} onPick={(g) => (setGym(g), setStep(1))} onSkip={() => (setGym(null), setStep(1))} />}
+
+      {step === 1 && (
+        <Choice
+          title="Wie oft willst du trainieren?"
+          hint="Pro Woche. Lieber realistisch – du kannst es jederzeit ändern."
+          options={[
+            { v: 2, label: '2× pro Woche', sub: 'Ganzkörper – wenig Zeit, trotzdem alles dabei' },
+            { v: 3, label: '3× pro Woche', sub: 'Der Klassiker' },
+            { v: 4, label: '4× pro Woche', sub: 'Oberkörper und Beine im Wechsel' },
+          ]}
+          value={perWeek}
+          onPick={(v) => (setPerWeek(v), setStep(2))}
+        />
+      )}
+
+      {step === 2 && (
+        <Choice
+          title="Was ist dein Ziel?"
+          options={[
+            { v: 'build' as Goal, label: 'Muskeln aufbauen', sub: 'Mehr Übungen pro Muskel, Gewichte steigern' },
+            { v: 'fit' as Goal, label: 'Fit und gesund bleiben', sub: 'Ganzkörper, kompakt' },
+            { v: 'start' as Goal, label: 'Ich fange gerade an', sub: 'Einfache Maschinen, die Technik zeigen wir dir in 3D' },
+          ]}
+          value={goal}
+          onPick={(v) => {
+            setGoal(v);
+            void build(v);
+          }}
+        />
+      )}
+
+      {step === 3 && result && exercises && (
+        <div className="flex flex-1 flex-col">
+          <h1 className="text-[1.75rem] font-bold leading-tight">Dein Plan steht.</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            {perWeek}× pro Woche · {result.days.map((d) => d.name).join(' · ')}
+            {gym ? ` · Übungen passend zu ${gym.name}` : ''}
+          </p>
+          <div className="mt-4 flex-1 space-y-3">
+            {result.days.map((d, i) => (
+              <DayCard key={d.id} name={d.name} first={i === 0} items={d.items} dayId={d.id} exercises={exercises} />
+            ))}
+          </div>
+          <div className="sticky bottom-0 mt-4 space-y-2 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
+            <Button className="w-full" onClick={() => nav('/')}>
+              Passt so – los geht's
+            </Button>
+            <Button variant="secondary" className="w-full" onClick={() => nav(`/plan/${result.planId}`)}>
+              Übungen anpassen
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (g: Gym) => void; onSkip: () => void }) {
+  const [q, setQ] = useState('');
+  const mine = useLiveQuery(myGyms, []);
+  const [hits, setHits] = useState<Gym[]>([]);
+  useEffect(() => {
+    if (q.trim().length < 2) return setHits([]);
+    searchGyms(q).then((r) => setHits(r.slice(0, 8)));
+  }, [q]);
+  const pick = async (g: Gym) => {
+    await addMyGym(g.id);
+    onPick(g);
+  };
+  return (
+    <div className="flex flex-1 flex-col">
+      <h1 className="text-[1.75rem] font-bold leading-tight">Wo trainierst du?</h1>
+      <p className="mt-2 text-sm text-slate-400">Dann passen wir die Übungen an die Geräte dort an.</p>
+      <label className="relative mt-5 block">
+        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+        <input className="input pl-11" placeholder="Studio oder Stadtteil, z. B. „Iron“" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+      </label>
+      <ul className="mt-3 space-y-2">
+        {(q.trim().length >= 2 ? hits : (mine ?? [])).map((g) => (
+          <li key={g.id}>
+            <button type="button" onClick={() => pick(g)} className="flex w-full items-center gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-left">
+              <MapPin size={18} className="shrink-0 text-slate-400" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{g.name}</span>
+                <span className="block truncate text-xs text-slate-500">{[g.district, g.city].filter(Boolean).join(' · ')}</span>
+              </span>
+              {selected?.id === g.id && <Check size={18} className="text-emerald-400" />}
+            </button>
+          </li>
+        ))}
+        {q.trim().length >= 2 && hits.length === 0 && <li className="px-1 text-sm text-slate-500">Nichts gefunden – du kannst dein Gym später im Tab „Plan“ anlegen.</li>}
+      </ul>
+      <button type="button" onClick={onSkip} className="mt-auto py-4 text-sm font-semibold text-slate-400">
+        Überspringen – ohne Gym weiter
+      </button>
+    </div>
+  );
+}
+
+function Choice<T extends string | number>({
+  title,
+  hint,
+  options,
+  value,
+  onPick,
+}: {
+  title: string;
+  hint?: string;
+  options: { v: T; label: string; sub: string }[];
+  value: T;
+  onPick: (v: T) => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-[1.75rem] font-bold leading-tight">{title}</h1>
+      {hint && <p className="mt-2 text-sm text-slate-400">{hint}</p>}
+      <div className="mt-5 space-y-2">
+        {options.map((o) => (
+          <button
+            key={String(o.v)}
+            type="button"
+            onClick={() => onPick(o.v)}
+            className={`w-full rounded-2xl px-4 py-4 text-left ${o.v === value ? 'bg-slate-800 ring-1 ring-white/30' : 'bg-slate-900'}`}
+          >
+            <span className="block text-lg font-semibold">{o.label}</span>
+            <span className="block text-sm text-slate-400">{o.sub}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DayCard({ name, first, items, dayId, exercises }: { name: string; first: boolean; items: DayPreviewItem[]; dayId: string; exercises: Map<string, Exercise> }) {
+  // ohne Gym: Übungen direkt aus dem Plan
+  const fallback = useLiveQuery(async () => (items.length ? [] : (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order)), [dayId, items.length]);
+  const ids = items.length ? items.filter((i) => !i.skipped).map((i) => i.exerciseId) : (fallback ?? []).map((p) => p.exerciseId);
+  return (
+    <section className="rounded-2xl bg-slate-900 p-3">
+      <h2 className="mb-1 flex items-center gap-2 font-bold">
+        {name}
+        {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">als Erstes</span>}
+      </h2>
+      <ul className="space-y-1.5">
+        {ids.map((id, i) => {
+          const e = exercises.get(id);
+          return e ? (
+            <li key={`${id}-${i}`} className="flex items-center gap-3">
+              <TechnikTile exercise={e} size="sm" />
+              <ExerciseName name={e.name} className="text-sm" />
+            </li>
+          ) : null;
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -36,6 +36,8 @@ async function dayContext(gymId: string) {
     lastHere,
     lastMachineHere: new Map([...lastMachineHere].map(([k, v]) => [k, v.id])),
     knownModels,
+    // Studio (keine Functional-Box) ohne erfasste Geräte: Maschinen vorschlagen
+    preferMachines: !machines.some((m) => m.gymId === gymId) && gyms.find((g) => g.id === gymId)?.kind !== 'functional',
   };
   return { ctx, sets, sessionById };
 }

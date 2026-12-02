@@ -38,6 +38,8 @@ export interface DayContext {
   lastMachineHere: Map<string, string>;
   /** Modell → Name eines anderen Gyms, in dem du darauf trainiert hast */
   knownModels: Map<string, string>;
+  /** Gym mit Maschinen, aber noch ohne erfasste Geräte: Maschinen-Alternative statt Freihantel vorschlagen */
+  preferMachines?: boolean;
 }
 
 export interface DayItem {
@@ -77,6 +79,11 @@ export function pickForSlot(alternatives: string[], ctx: DayContext, used: Set<s
     if (known) return { exerciseId: known, reason: 'model-known' };
     const machine = pool.find((a) => hasMachine(a, ctx));
     if (machine) return { exerciseId: machine, reason: 'machine' };
+    // neues Gym ohne erfasste Geräte: erste (Maschinen-)Alternative – das Gerät wird im Training gewählt
+    if (ctx.preferMachines) {
+      const mach = pool.find((a) => !ctx.freeWeight.has(a));
+      if (mach) return { exerciseId: mach, reason: 'missing' };
+    }
     const free = pool.find((a) => ctx.freeWeight.has(a));
     if (free) return { exerciseId: free, reason: 'free' };
   }

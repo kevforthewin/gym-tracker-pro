@@ -142,8 +142,8 @@ export function HomePage() {
 
       {gyms && gyms.length === 0 ? (
         <EmptyState title="Willkommen!">
-          <p className="mb-3 text-sm">Lege zuerst dein Gym an oder übernimm eins, das andere schon erfasst haben.</p>
-          <Button onClick={() => nav('/plan')}>Gym hinzufügen</Button>
+          <p className="mb-3 text-sm">Drei kurze Fragen – dann steht dein Plan, passend zu deinem Gym.</p>
+          <Button onClick={() => nav('/setup')}>Plan einrichten</Button>
         </EmptyState>
       ) : (
         <Card className="space-y-3">
@@ -187,9 +187,10 @@ export function HomePage() {
             <HeartPulse size={18} strokeWidth={2} /> Cardio eintragen
           </Button>
           {!days?.length && (
-            <p className="text-xs text-slate-500">
-              Tipp: Im Tab <Link to="/plan" className="text-white underline">Plan</Link> legst du Trainingstage an (z. B. Push/Pull/Legs).
-            </p>
+            <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+              <span className="block font-semibold text-white">Noch kein Plan?</span>
+              Drei Fragen, dann steht er – passend zu deinem Gym ›
+            </Link>
           )}
         </Card>
       )}
