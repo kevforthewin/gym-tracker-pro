@@ -4,7 +4,8 @@
  */
 import { CATALOG_EXERCISES } from '../catalog/catalog';
 import type { GymMachine } from '../model/types';
-import { all, patch, remove } from './db';
+import { all, getMeta, patch, remove, setMeta } from './db';
+import { dedupePlanEntries } from './plans';
 
 const norm = (s: string) =>
   s
@@ -129,4 +130,32 @@ export async function repairExerciseDuplicates(): Promise<number> {
     n++;
   }
   return n;
+}
+
+/**
+ * Übungen zusammenführen: Sätze, Geräte, Plan-Einträge, Trainings-Zuordnungen und angeheftete Fortschrittskarten
+ * ziehen auf `toId` um, die anderen Übungen werden entfernt. Doppelte Einträge im selben Plantag werden danach zusammengelegt.
+ */
+export async function mergeExercises(fromIds: string[], toId: string, rename?: string) {
+  const ids = new Set(fromIds.filter((id) => id !== toId));
+  const [sets, machines, pdes, sessions] = await Promise.all([all('sets'), all('gymMachines'), all('planDayExercises'), all('sessions')]);
+  let moved = 0;
+  for (const s of sets)
+    if (ids.has(s.exerciseId)) {
+      await patch('sets', s.id, { exerciseId: toId });
+      moved++;
+    }
+  for (const m of machines) if (ids.has(m.exerciseId)) await patch('gymMachines', m.id, { exerciseId: toId });
+  for (const p of pdes) if (ids.has(p.exerciseId)) await patch('planDayExercises', p.id, { exerciseId: toId });
+  for (const s of sessions)
+    if (s.exerciseFor && Object.values(s.exerciseFor).some((v) => ids.has(v)))
+      await patch('sessions', s.id, { exerciseFor: Object.fromEntries(Object.entries(s.exerciseFor).map(([k, v]) => [k, ids.has(v) ? toId : v])) });
+  const pins = await getMeta<string[]>('pinnedProgress');
+  if (pins?.some((p) => ids.has(p))) await setMeta('pinnedProgress', [...new Set(pins.map((p) => (ids.has(p) ? toId : p)))]);
+  if (rename) await patch('exercises', toId, { name: rename });
+  for (const id of ids) await remove('exercises', id);
+  await dedupePlanEntries();
+  // gleiche Geräte, die jetzt dieselbe Übung haben, zusammenlegen
+  await mergeAllMachineDuplicates();
+  return moved;
 }

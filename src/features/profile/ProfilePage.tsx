@@ -10,6 +10,7 @@ import { runSync, signInWithEmail, signOut, useSyncStore, verifyEmailCode } from
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
 import { Duplicates } from '../gyms/Duplicates';
+import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { Tour } from '../../demo/Tour';
 import { hasDemo, loadDemo, removeDemo } from '../../demo/demoData';
 
@@ -58,6 +59,7 @@ export function ProfilePage() {
         <Card className="space-y-2">
           <h2 className="font-semibold">Daten</h2>
           <Duplicates showEmpty />
+          <CleanupHint />
           <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
             Sicherung einlesen
           </Button>

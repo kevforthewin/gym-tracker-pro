@@ -1,3 +1,4 @@
+import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
 import { useEffect, useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
@@ -482,6 +483,7 @@ function AddExerciseModal({
   const free = [...exercises.values()].filter((e) => e.freeWeight && (!t || e.name.toLowerCase().includes(t))).sort(compareExercises);
   return (
     <Modal open={open} onClose={onClose} title="Übung hinzufügen">
+      <CleanupHint />
       <input className="input mb-3" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} />
       <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Geräte in diesem Gym</h3>
       <ul className="mb-3 divide-y divide-slate-800">

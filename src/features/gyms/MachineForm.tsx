@@ -1,3 +1,4 @@
+import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -168,6 +169,7 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
   const prefer = preferId ? list.filter((e) => e.id === preferId) : [];
   return (
     <div className="space-y-3">
+      <CleanupHint />
       <input className="input" placeholder="Übung suchen, z. B. „Latzug“ oder „Brust“" value={q} onChange={(e) => setQ(e.target.value)} />
       {prefer.length > 0 && <Group title="Passend">{prefer.map(row)}</Group>}
       {SPLITS.map((s) => {

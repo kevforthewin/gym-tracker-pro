@@ -13,6 +13,7 @@ import { PlanPage } from './features/profile/PlanPage';
 import { PlanImportPage } from './features/profile/PlanImportPage';
 import { PlanHubPage } from './features/plan/PlanHubPage';
 import { TechnikPage } from './features/technik/TechnikPage';
+import { ExerciseCleanupPage } from './features/exercises/ExerciseCleanupPage';
 import { useSyncBootstrap } from './sync/useSync';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/plan-import" element={<PlanImportPage />} />
           <Route path="/setup" element={<SetupPage />} />
+          <Route path="/exercises/cleanup" element={<ExerciseCleanupPage />} />
           {Dev3D && (
             <Route
               path="/dev3d"

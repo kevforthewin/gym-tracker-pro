@@ -1,3 +1,4 @@
+import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
@@ -425,6 +426,7 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
 
   return (
     <Modal open onClose={onClose} title={`Übungen für ${day.name}`}>
+      <CleanupHint />
       <input className="input mb-2" placeholder="Suchen, z. B. „Latzug“" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="-mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 pb-1">
         {['', ...muscles].map((m) => (
