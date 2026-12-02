@@ -84,7 +84,7 @@ export function AddMachineModal({
           {quick && (
             <p className="mb-3 text-xs text-slate-500">Antippen fügt das Gerät sofort hinzu – du kannst mehrere nacheinander wählen.</p>
           )}
-          <ModelPicker preferExerciseId={presetExercise} split={split} added={added} onPick={onPick} />
+          <ModelPicker gymId={gymId} preferExerciseId={presetExercise} split={split} added={added} onPick={onPick} />
           {quick && added.size > 0 && (
             <div className="sticky bottom-0 -mx-5 mt-3 flex items-center gap-3 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
               <span className="min-w-0 flex-1 text-sm">

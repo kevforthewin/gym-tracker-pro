@@ -8,6 +8,7 @@ import { Check } from 'lucide-react';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { all, getMeta, setMeta } from '../../local/db';
+import { gymBrands } from '../../local/queries';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { isCardioExercise, type EquipmentModel, type Exercise, type Split } from '../../model/types';
 
@@ -25,8 +26,11 @@ export function ModelPicker({
   allowNoModel = true,
   split,
   added,
+  gymId,
 }: {
   onPick: (r: PickResult) => void;
+  /** Gym: dessen Hersteller stehen oben und sind vorausgewählt */
+  gymId?: string;
   /** passende Übung (z. B. beim Zuordnen eines bestehenden Geräts) – wird oben gezeigt */
   preferExerciseId?: string;
   allowNoModel?: boolean;
@@ -36,20 +40,25 @@ export function ModelPicker({
   added?: Set<string>;
 }) {
   const data = useLiveQuery(async () => {
-    const [models, mfs, exercises] = await Promise.all([all('equipmentModels'), all('manufacturers'), all('exercises')]);
+    const [models, mfs, exercises, brands] = await Promise.all([all('equipmentModels'), all('manufacturers'), all('exercises'), gymId ? gymBrands(gymId) : []]);
     const strength = models.filter((m) => m.kind !== 'cardio' && m.exerciseId);
     const withModels = new Set(strength.map((m) => m.manufacturerId));
+    const here = brands.map((b) => b.id).filter((id) => withModels.has(id));
     return {
       models: strength,
       manufacturers: mfs.filter((m) => withModels.has(m.id)).sort((a, b) => a.name.localeCompare(b.name, 'de')),
       exercises: new Map(exercises.map((e) => [e.id, e])),
+      here,
     };
-  }, []);
+  }, [gymId]);
   const [mf, setMfState] = useState('');
-  // zuletzt gewählten Hersteller merken – beim Hinzufügen mehrerer Geräte spart das Tipps
+  // Vorauswahl: zuletzt gewählter Hersteller, wenn er im Gym steht – sonst der erste Hersteller des Gyms
   useEffect(() => {
-    getMeta<string>('lastManufacturer').then((v) => v && setMfState((cur) => cur || v));
-  }, []);
+    if (!data) return;
+    getMeta<string>('lastManufacturer').then((v) =>
+      setMfState((cur) => cur || (v && (!data.here.length || data.here.includes(v)) ? v : (data.here[0] ?? v ?? ''))),
+    );
+  }, [data]);
   const setMf = (v: string) => {
     setMfState(v);
     setMeta('lastManufacturer', v);
@@ -96,6 +105,25 @@ export function ModelPicker({
 
   return (
     <div className="space-y-3">
+      {data.here.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-slate-500">In diesem Gym:</span>
+          {data.here.map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setMf(id);
+                setLineState('');
+                setQ('');
+              }}
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${mf === id ? 'bg-white text-black' : 'bg-slate-800 text-slate-200'}`}
+            >
+              {data.manufacturers.find((m) => m.id === id)?.name ?? id}
+            </button>
+          ))}
+        </div>
+      )}
       <select
         className="input"
         aria-label="Hersteller"
@@ -107,11 +135,35 @@ export function ModelPicker({
         }}
       >
         <option value="">Hersteller wählen …</option>
-        {data.manufacturers.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name}
-          </option>
-        ))}
+        {data.here.length > 0 ? (
+          <>
+            <optgroup label="In diesem Gym">
+              {data.here.map((id) => {
+                const m = data.manufacturers.find((x) => x.id === id);
+                return m ? (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ) : null;
+              })}
+            </optgroup>
+            <optgroup label="Weitere Hersteller">
+              {data.manufacturers
+                .filter((m) => !data.here.includes(m.id))
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+            </optgroup>
+          </>
+        ) : (
+          data.manufacturers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))
+        )}
         {allowNoModel && <option value={NONE}>Anderer / unbekannt – nur Übung wählen</option>}
       </select>
 

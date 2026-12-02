@@ -49,6 +49,23 @@ export async function machineViews(machines: GymMachine[]): Promise<MachineView[
   });
 }
 
+/**
+ * Hersteller eines Gyms: ausdrücklich hinterlegte zuerst, dann die aus bereits erfassten Geräten (nach Anzahl).
+ * `manual` = von Hand/Katalog gesetzt, `found` = nur aus Geräten abgeleitet.
+ */
+export async function gymBrands(gymId: string): Promise<{ id: string; manual: boolean; machines: number }[]> {
+  const [gym, machines, models] = await Promise.all([db.gyms.get(gymId), db.gymMachines.where('gymId').equals(gymId).toArray(), all('equipmentModels')]);
+  const mfOf = new Map(models.map((m) => [m.id, m.manufacturerId]));
+  const count = new Map<string, number>();
+  for (const m of machines.filter(alive)) {
+    const mf = m.modelId ? mfOf.get(m.modelId) : undefined;
+    if (mf) count.set(mf, (count.get(mf) ?? 0) + 1);
+  }
+  const manual = gym?.brands ?? [];
+  const found = [...count.keys()].filter((id) => !manual.includes(id)).sort((a, b) => count.get(b)! - count.get(a)!);
+  return [...manual.map((id) => ({ id, manual: true, machines: count.get(id) ?? 0 })), ...found.map((id) => ({ id, manual: false, machines: count.get(id)! }))];
+}
+
 export async function gymMachines(gymId: string): Promise<MachineView[]> {
   const ms = (await db.gymMachines.where('gymId').equals(gymId).toArray()).filter(alive);
   return machineViews(ms);

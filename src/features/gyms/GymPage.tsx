@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
-import { ChevronRight, ExternalLink, Plus } from 'lucide-react';
+import { ChevronRight, ExternalLink, Plus, X } from 'lucide-react';
 import { UscPlans } from './UscPlans';
 import { MergeGym } from './MergeGym';
 import { Duplicates } from './Duplicates';
@@ -10,7 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, StatRow } from '../../components/ui';
 import { all, currentUserId, db, patch, remove, save } from '../../local/db';
-import { counted, gymMachines, type MachineView } from '../../local/queries';
+import { counted, gymBrands, gymMachines, type MachineView } from '../../local/queries';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
 import { SPLIT_LABEL } from '../../domain/dashboard';
@@ -99,6 +99,8 @@ export function GymPage() {
           { label: 'Geräte', value: machines?.filter((m) => !m.exercise?.freeWeight).length ?? 0 },
         ]}
       />
+
+      {id && <GymBrands gymId={id} brands={gym.brands ?? []} />}
 
       {machines?.length === 0 ? (
         <div className="mt-4">
@@ -216,6 +218,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
     <>
     <Modal open={choosing} onClose={() => setChoosing(false)} title="Modell zuordnen">
       <ModelPicker
+        gymId={machine.gymId}
         preferExerciseId={machine.exerciseId}
         allowNoModel={false}
         onPick={async ({ model }) => {
@@ -293,4 +296,60 @@ function relDay(ts: number, short = false): string {
   if (d === 1) return 'Gestern';
   if (d < 7) return short ? `vor ${d} T.` : `vor ${d} Tagen`;
   return new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+}
+
+/** Hersteller in diesem Gym: hinterlegt (antippen entfernt) oder aus erfassten Geräten erkannt (antippen bestätigt) */
+function GymBrands({ gymId, brands }: { gymId: string; brands: string[] }) {
+  const data = useLiveQuery(async () => ({ list: await gymBrands(gymId), mfs: await all('manufacturers') }), [gymId, brands.join()]);
+  const [adding, setAdding] = useState(false);
+  if (!data) return null;
+  const name = (id: string) => data.mfs.find((m) => m.id === id)?.name ?? id;
+  const setBrands = (next: string[]) => patch('gyms', gymId, { brands: next });
+  const others = data.mfs.filter((m) => !data.list.some((b) => b.id === m.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return (
+    <section className="mt-4">
+      <h2 className="label mb-1.5">Gerätehersteller hier</h2>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {data.list.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => setBrands(b.manual ? brands.filter((x) => x !== b.id) : [...brands, b.id])}
+            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold ${b.manual ? 'bg-white text-black' : 'border border-dashed border-slate-600 text-slate-300'}`}
+            title={b.manual ? 'Antippen entfernt den Hersteller' : 'Aus erfassten Geräten erkannt – antippen bestätigt'}
+          >
+            {name(b.id)}
+            {b.machines > 0 && <span className={b.manual ? 'text-slate-500' : 'text-slate-500'}>{b.machines}</span>}
+            {b.manual ? <X size={13} /> : <Plus size={13} />}
+          </button>
+        ))}
+        {adding ? (
+          <select
+            className="input w-auto py-1.5 text-sm"
+            autoFocus
+            value=""
+            onBlur={() => setAdding(false)}
+            onChange={(e) => {
+              if (e.target.value) setBrands([...brands, e.target.value]);
+              setAdding(false);
+            }}
+          >
+            <option value="">Hersteller wählen …</option>
+            {others.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-slate-300">
+            + Hersteller
+          </button>
+        )}
+      </div>
+      <p className="mt-1.5 text-xs text-slate-500">
+        {data.list.length ? 'Beim Erfassen von Geräten stehen diese Hersteller oben.' : 'Welche Marken stehen hier? Dann findest du Geräte schneller.'}
+      </p>
+    </section>
+  );
 }

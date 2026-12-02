@@ -269,8 +269,14 @@ export function modelTitle(m: Pick<EquipmentModel, 'line' | 'name'>, mf?: Pick<M
   return `${m.name} · ${[mf?.name, shortLine(m.line)].filter(Boolean).join(' ')}`;
 }
 
+/** Bekannte Gerätehersteller je Katalog-Gym (vor Ort geprüft); weitere ergänzen Nutzer auf der Gym-Seite */
+const GYM_BRANDS: Record<string, string[]> = {
+  'iron-soul-kln': ['matrix', 'hoist'],
+};
+
 /** Katalog-Gyms (aktuell: Köln, Urban-Sports-Club-Partner) */
 export const CATALOG_GYMS: Gym[] = USC_KOELN_GYMS.map(([slug, name, kind, chain, district, street, plans]) => ({
+  brands: GYM_BRANDS[slug],
   id: `usc-koeln-${slug}`,
   name,
   kind,

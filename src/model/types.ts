@@ -66,6 +66,8 @@ export interface Gym extends Row {
   uscPlans?: string[];
   /** Fitnessstudio oder Functional-/CrossFit-Box */
   kind?: 'gym' | 'functional';
+  /** Gerätehersteller im Gym (IDs), z. B. Matrix und Hoist – Geräteauswahl startet damit */
+  brands?: string[];
   sourceUrl?: string;
   createdBy?: string;
 }

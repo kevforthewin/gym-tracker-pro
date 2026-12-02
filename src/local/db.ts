@@ -105,7 +105,7 @@ export const uid = () => crypto.randomUUID();
 export const alive = <T extends Row>(r: T | undefined): r is T => !!r && !r.deletedAt;
 
 /** Katalog lokal bereitstellen (überschreibt keine neueren Nutzer-Änderungen). */
-export const CATALOG_VERSION = 3;
+export const CATALOG_VERSION = 4;
 
 /**
  * Katalog lokal bereitstellen bzw. aktualisieren.
@@ -124,7 +124,12 @@ export async function seedCatalog() {
       const t = table as EntityTable<Row & { createdBy?: string }, 'id'>;
       const existing = new Map((await t.toArray()).map((r) => [r.id, r]));
       // nur Katalogzeilen schreiben – nie eine Zeile, die ein Nutzer angelegt hat
-      await t.bulkPut((rows as Row[]).filter((r) => !existing.get(r.id)?.createdBy));
+      // Hersteller, die Nutzer bei einem Katalog-Gym ergänzt haben, bleiben erhalten
+      const merged = (rows as (Row & { brands?: string[] })[]).map((r) => {
+        const ex = existing.get(r.id) as (Row & { brands?: string[] }) | undefined;
+        return ex?.brands?.length ? { ...r, brands: [...new Set([...(r.brands ?? []), ...ex.brands])] } : r;
+      });
+      await t.bulkPut(merged.filter((r) => !existing.get(r.id)?.createdBy));
     }
     // Geräte, die auf ein altes, generiertes Modell zeigen, umstellen (lokal, ohne Sync – der Server macht dasselbe per SQL)
     const old = Object.keys(LEGACY_MODEL_ALIAS);
