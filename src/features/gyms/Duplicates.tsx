@@ -1,4 +1,5 @@
 /** Doppelte Geräte anzeigen und zusammenführen (Verlauf, Notizen, Zuordnungen bleiben erhalten) */
+import { askConfirm } from '../../components/confirm';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Copy } from 'lucide-react';
 import { Button } from '../../components/ui';
@@ -30,7 +31,7 @@ export function Duplicates({ gymId, showEmpty = false }: { gymId?: string; showE
         variant="secondary"
         className="w-full"
         onClick={async () => {
-          if (!confirm('Doppelte Geräte zusammenführen? Dein Verlauf und deine Notizen bleiben erhalten.')) return;
+          if (!(await askConfirm('Doppelte Geräte zusammenführen? Dein Verlauf und deine Notizen bleiben erhalten.', { ok: 'Zusammenführen', danger: false }))) return;
           const n = await mergeAllMachineDuplicates(gymId);
           alert(`${n} ${n === 1 ? 'Gerät' : 'Geräte'} zusammengeführt.`);
         }}

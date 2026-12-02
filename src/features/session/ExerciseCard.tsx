@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
@@ -324,8 +325,8 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
                   <Button
                     variant="ghost"
                     className="w-full text-red-400"
-                    onClick={() => {
-                      if (!confirm(`„${exercise.name}“ aus dem Plan „${plan.dayName}“ entfernen – für alle Gyms?`)) return;
+                    onClick={async () => {
+                      if (!(await askConfirm(`„${exercise.name}“ aus dem Plan „${plan.dayName}“ entfernen – für alle Gyms?`, { ok: 'Entfernen' }))) return;
                       setMenu(false);
                       plan.onRemove!();
                     }}

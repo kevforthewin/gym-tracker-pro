@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
+import { ConfirmHost } from './components/confirm';
 import { HomePage } from './features/home/HomePage';
 import { GymPage } from './features/gyms/GymPage';
 import { ActiveSessionPage } from './features/session/ActiveSessionPage';
@@ -55,6 +56,7 @@ export default function App() {
         </Routes>
       </main>
       <BottomNav />
+      <ConfirmHost />
     </HashRouter>
   );
 }

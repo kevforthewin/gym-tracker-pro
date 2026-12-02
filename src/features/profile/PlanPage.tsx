@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -85,7 +86,7 @@ export function PlanPage() {
     }
   };
   const deletePlan = async () => {
-    if (!confirm(`Plan „${plan.name}“ löschen? Bisherige Trainings bleiben erhalten.`)) return;
+    if (!(await askConfirm(`Plan „${plan.name}“ löschen? Bisherige Trainings bleiben erhalten.`, { ok: 'Löschen' }))) return;
     await remove('plans', id);
     nav('/plan');
   };
@@ -260,7 +261,7 @@ export function PlanPage() {
           }}
           onMove={(dir) => dayDialog.day && moveDay(dayDialog.day, dir)}
           onDelete={async () => {
-            if (!dayDialog.day || !confirm(`Tag „${dayDialog.day.name}“ löschen? Bisherige Trainings bleiben erhalten.`)) return;
+            if (!dayDialog.day || !(await askConfirm(`Tag „${dayDialog.day.name}“ löschen? Bisherige Trainings bleiben erhalten.`, { ok: 'Löschen' }))) return;
             await remove('planDays', dayDialog.day.id);
             setDayDialog(null);
           }}

@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -64,7 +65,7 @@ export function GymPage() {
         : [{ key: 'az', title: '', items: sorted }];
   const lastVisit = stats?.last ? relDay(stats.last, true) : '—';
   const leave = async () => {
-    if (!confirm(`„${gym.name}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.`)) return;
+    if (!(await askConfirm(`„${gym.name}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.`, { ok: 'Entfernen' }))) return;
     for (const l of (await all('userGyms')).filter((l) => l.gymId === id)) await remove('userGyms', l.id);
     nav('/plan');
   };
@@ -273,7 +274,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             <Button
               variant="danger"
               onClick={async () => {
-                if (!confirm('Gerät für alle entfernen? Deine bisherigen Sätze bleiben erhalten.')) return;
+                if (!(await askConfirm('Gerät für alle entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
                 await remove('gymMachines', machine.id);
                 onClose();
               }}

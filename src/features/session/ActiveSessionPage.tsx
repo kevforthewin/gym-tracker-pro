@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm';
 import { useEffect, useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -162,7 +163,7 @@ export function ActiveSessionPage() {
     nav(`/session/${session.id}/summary`, { replace: true });
   };
   const discard = async () => {
-    if (!confirm('Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.')) return;
+    if (!(await askConfirm('Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.', { ok: 'Verwerfen' }))) return;
     for (const s of sets) await remove('sets', s.id);
     for (const c of data.cardio) await remove('cardio', c.id);
     await remove('sessions', session.id);

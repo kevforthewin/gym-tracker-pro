@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/confirm';
 import { useRef, useState } from 'react';
 import { ArrowDown, Check, Link2, MapPin, Repeat2, Rotate3d } from 'lucide-react';
 import { thumbUrl } from '../domain/technik';
@@ -310,7 +311,7 @@ export function DemoBanner() {
   return (
     <div className="mb-4 flex items-center gap-3 rounded-card bg-best/10 px-4 py-3 text-sm">
       <span className="flex-1 text-best">Du siehst Beispieldaten. Probier alles aus – es wird nichts gespeichert, was andere sehen.</span>
-      <button type="button" className="shrink-0 font-semibold text-white" onClick={() => confirm('Beispieldaten entfernen?') && removeDemo()}>
+      <button type="button" className="shrink-0 font-semibold text-white" onClick={async () => (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo()}>
         Entfernen
       </button>
     </div>

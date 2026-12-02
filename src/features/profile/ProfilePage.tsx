@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
@@ -85,7 +86,7 @@ export function ProfilePage() {
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
             Rundgang ansehen
           </Button>
-          <Button variant="secondary" className="w-full" onClick={() => (demo ? confirm('Beispieldaten entfernen?') && removeDemo() : loadDemo())}>
+          <Button variant="secondary" className="w-full" onClick={async () => (demo ? (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo() : loadDemo())}>
             {demo ? 'Beispieldaten entfernen' : 'Beispieldaten laden'}
           </Button>
         </Card>
@@ -136,7 +137,7 @@ function Account() {
           <Button variant="secondary" className="flex-1" onClick={() => runSync()}>
             Jetzt synchronisieren
           </Button>
-          <Button variant="ghost" onClick={() => confirm('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).') && signOut()}>
+          <Button variant="ghost" onClick={async () => (await askConfirm('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).', { ok: 'Abmelden' })) && signOut()}>
             Abmelden
           </Button>
         </div>
