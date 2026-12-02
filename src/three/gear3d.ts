@@ -610,7 +610,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const wheel = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 24), mats.chrome)));
         wheel.rotation.z = Math.PI / 2;
         wheel.position.copy(pulley);
-        const gripMid = () => mid(gripPos(b, 'R'), gripPos(b, 'L'));
+        // einarmig: Kabel endet am rechten Einzelgriff
+        const gripMid = () => (g.single ? gripPos(b, 'R') : mid(gripPos(b, 'R'), gripPos(b, 'L')));
+        if (g.single) b.grip.R.add(handleGrip(mats));
         const len0 = pulley.distanceTo(gripMid());
         // Seilweg geht über eine lose Rolle: Stapel hebt sich um den halben Weg
         const pull = () => (pulley.distanceTo(gripMid()) - len0) * 0.5;
@@ -655,7 +657,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         ups.push(() => {
           const gR = gripPos(b, 'R');
           const gL = gripPos(b, 'L');
-          const gm = mid(gR, gL);
+          const gm = gripMid();
           let end = gm;
           if (bar) bar.position.copy(gm).add(V(0, 0.015, 0));
           if (vRods.length) {

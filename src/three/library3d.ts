@@ -446,6 +446,63 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
   return { ...base, shrug: fa.shrug, fist: cfg.fist ?? 80, R: { arm: arm('R'), leg: legs('R') }, L: { arm: arm('L'), leg: legs('L') } };
 }
 
+/**
+ * Seitheben als echter Kreisbogen: Abduktion θ (0 = Arm hängt, 90 = waagerecht) in der Schulterblattebene
+ * (φ vor der Körperebene). 'straight': Arm fast gestreckt, Ellenbogen minimal gebeugt und führt;
+ * 'bent': Ellenbogen 90°, Unterarm zeigt nach vorne (Maschine mit Polstern an den Oberarmen).
+ */
+function raiseArm(sx: number, theta: number, o: { phi: number; mode: 'straight' | 'bent'; fwd0?: number; bend?: number; grip: V3 | null }): Arm3 {
+  const t = rad(theta);
+  const ph = rad(o.phi);
+  // Richtung des Oberarms (x nach außen, y hoch, z vorne); bei θ < 0 (Hand vor dem Körper) bleibt der Arm vorne
+  const dir = (tt: number): V3 => [Math.sin(tt) * Math.cos(ph), -Math.cos(tt), Math.abs(Math.sin(tt)) * Math.sin(ph) + (o.fwd0 ?? 0)];
+  const ua = L.upperArm;
+  const fore = L.arm - ua;
+  const d = dir(t);
+  const n = Math.hypot(...d);
+  const u: V3 = [d[0] / n, d[1] / n, d[2] / n];
+  if (o.mode === 'bent') {
+    const e: V3 = [u[0] * ua, u[1] * ua, u[2] * ua];
+    return { hand: [sx * (L.shoulderX + e[0]), e[1] + 0.02, e[2] + fore * 0.98], elbow: [sx * (L.shoulderX + e[0]), e[1], e[2]], pole: unit(sx, -0.3, 0), grip: o.grip };
+  }
+  // fast gestreckt: Ellenbogen liegt etwas über der Linie Schulter–Hand (führt), Hand etwas tiefer
+  const b = rad(o.bend ?? 12);
+  const ue = dir(t + b * 0.35);
+  const ne = Math.hypot(...ue);
+  const uh = dir(t - b * 0.65);
+  const nh = Math.hypot(...uh);
+  const reach = L.arm * Math.cos(b * 0.5);
+  return {
+    hand: [sx * (L.shoulderX + (uh[0] / nh) * reach), (uh[1] / nh) * reach, (uh[2] / nh) * reach],
+    elbow: [sx * (L.shoulderX + (ue[0] / ne) * ua), (ue[1] / ne) * ua, (ue[2] / ne) * ua],
+    pole: unit(sx, 0.3, -0.2),
+    grip: o.grip,
+  };
+}
+/** Seitheben-Varianten: Frames aus Winkeln statt aus 2D-Punkten (gleichmäßiger Bogen) */
+const RAISES: Record<string, (k: number) => P3> = {
+  'lateral-raise': (k) => {
+    const base = sideToP3(SIT_STAND, { grip: null, handX: 0.24 });
+    const th = 15 + 73 * k;
+    const g: V3 = [0, 0.3, 1];
+    return { ...base, shrug: 0, fist: 80, R: { ...base.R, arm: raiseArm(-1, th, { phi: 25, mode: 'straight', grip: g }) }, L: { ...base.L, arm: raiseArm(1, th, { phi: 25, mode: 'straight', grip: mirrorX(g) }) } };
+  },
+  'lateral-raise-machine': (k) => {
+    const base = sideToP3(SIT_BASE, { grip: null });
+    const th = 6 + 80 * k;
+    const g: V3 = [0, 0, 1];
+    return { ...base, shrug: 0, fist: 80, R: { ...base.R, arm: raiseArm(-1, th, { phi: 10, mode: 'bent', grip: g }) }, L: { ...base.L, arm: raiseArm(1, th, { phi: 10, mode: 'bent', grip: mirrorX(g) }) } };
+  },
+  'cable-lateral-raise': (k) => {
+    const base = sideToP3(SIT_STAND, { grip: null, handX: 0.24 });
+    // Start: Hand vor der Hüfte (Kabel kommt von der Gegenseite), Ende: knapp über waagerecht
+    const th = -12 + 100 * k;
+    const R = raiseArm(-1, th, { phi: 25, mode: 'straight', fwd0: 0.27, bend: 10, grip: [0, 0.3, 1] });
+    const rest: Arm3 = { hand: [0.24, -0.5, 0.06], pole: unit(1, -0.4, -0.6), grip: null };
+    return { ...base, shrug: 0, fist: 80, R: { ...base.R, arm: R }, L: { ...base.L, arm: rest } };
+  },
+};
+
 /** Außenrotation: Ellenbogen am Körper, Unterarm schwenkt waagerecht nach außen (einseitig, rechts) */
 function extRotation(k: number): P3 {
   const base = sideToP3(SIT_STAND, { grip: null, handX: 0.27 });
@@ -467,6 +524,13 @@ function extRotation(k: number): P3 {
 // ---------------- Ergebnis ----------------
 // Varianten übernehmen Haltung und Kamera der Grundbewegung
 CFG['db-bench'] = { ...CFG.bench };
+// einarmig rechts mit Einzelgriff; linke Hand an der Hüfte. Kamera von rechts (Arbeitsarm vorne)
+CFG['pushdown-single'] = {
+  ...CFG.pushdown,
+  grip: 'neutral',
+  az: -100,
+  only: { side: 'R', rest: { hand: [0.24, -0.5, 0.06], pole: [1, -0.4, -0.6], grip: null } },
+};
 CFG['shoulder-press-machine'] = { ...CFG['shoulder-press-side'], az: 40 };
 CFG['smith-squat'] = { ...CFG.squat, az: 40 };
 CFG['shrug-machine'] = { ...CFG.shrug };
@@ -549,7 +613,7 @@ export function spec3D(id: string): Spec3D | undefined {
   const cfg = CFG[id] ?? {};
   // Endlosbewegungen brauchen mehr Stützstellen (Kreisbahnen), k = 1 ist wieder die Startstellung
   const loop = !isFront(m) && !!m.loop;
-  const n = loop ? 25 : N;
+  const n = loop ? 25 : RAISES[id] ? 17 : N;
   const ks = Array.from({ length: n }, (_, i) => i / (n - 1));
   let spec: Spec3D;
   if (!isFront(m)) {
@@ -580,7 +644,7 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: id === 'ext-rotation' ? ks.map(extRotation) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i])),
+      frames: id === 'ext-rotation' ? ks.map(extRotation) : RAISES[id] ? ks.map(RAISES[id]) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i])),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,

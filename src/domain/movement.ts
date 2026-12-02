@@ -172,7 +172,7 @@ export type Gear =
   | { k: 'barbell' }
   | { k: 'barBack' }
   | { k: 'dumbbell' }
-  | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean; tower?: boolean }
+  | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean; tower?: boolean; /** einarmig mit Einzelgriff */ single?: boolean }
   | { k: 'kneePad' }
   | { k: 'anklePad' }
   | { k: 'shinPadBack' }

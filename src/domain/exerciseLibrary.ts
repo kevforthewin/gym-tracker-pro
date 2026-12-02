@@ -706,6 +706,12 @@ SIDE.push(
   variant('db-incline-bench', 'incline-bench', 'Schrägbankdrücken (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
   variant('ez-curl', 'curl', 'SZ-Curl', [{ k: 'barbell' }]),
   {
+    ...variant('pushdown-single', 'pushdown', 'Trizepsdrücken einarmig', [{ k: 'cable', from: [132, 10], single: true }]),
+    setup: 'Einzelgriff mit einer Hand, Ellenbogen seitlich am Körper, freie Hand an der Hüfte.',
+    steps: ['Griff nach unten drücken, bis der Arm gestreckt ist', 'Nur der Unterarm bewegt sich, Ellenbogen bleibt am Körper', 'Langsam zurück bis etwa 90°, dann Seite wechseln'],
+    mistake: 'Mit dem Oberkörper über den Griff lehnen oder den Ellenbogen nach vorne wandern lassen.',
+  },
+  {
     ...SIDE.find((m) => m.id === 'shoulder-press-side')!,
     id: 'shoulder-press-machine',
     title: 'Schulterpresse',
@@ -986,8 +992,12 @@ const BY_EXERCISE: Record<string, string[]> = {
 };
 
 /** Alle Ansichten für eine Übung (Katalog-ID oder – bei eigenen Übungen – über den Namen) */
+/** einarmige Fassungen (erkannt am Namen, z. B. „Kabel-Trizepsdrücken einarmig“) */
+const SINGLE: Record<string, string> = { pushdown: 'pushdown-single' };
+
 export function movementViewsFor(ex: { id: string; name: string }): AnyMovement[] {
-  const ids = BY_EXERCISE[ex.id] ?? BY_EXERCISE[matchCatalog(splitSide(ex.name).base) ?? ''] ?? [];
+  let ids = BY_EXERCISE[ex.id] ?? BY_EXERCISE[matchCatalog(splitSide(ex.name).base) ?? ''] ?? [];
+  if (/einarmig|einseitig|single/i.test(ex.name)) ids = ids.map((id) => SINGLE[id] ?? id);
   return ids.map((id) => ALL.get(id)).filter((m): m is AnyMovement => !!m);
 }
 export const movementFor = (ex: { id: string; name: string }) => movementViewsFor(ex)[0];

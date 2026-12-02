@@ -49,7 +49,7 @@ export function Card({ children, className = '', id }: { children: ReactNode; cl
 /** Großer Seitentitel im iOS-Stil; mit `back` kompakte Kopfzeile mit Zurück-Knopf. */
 export function PageHeader({ title, subtitle, right, back }: { title: string; subtitle?: ReactNode; right?: ReactNode; back?: () => void }) {
   return (
-    <header className="mb-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
+    <header className="mb-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <div className="flex min-h-10 items-center justify-between gap-2">
         {back ? (
           <IconButton label="Zurück" onClick={back}>
