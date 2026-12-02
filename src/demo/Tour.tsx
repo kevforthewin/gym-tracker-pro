@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
-import { Check, MapPin, Rotate3d } from 'lucide-react';
+import { ArrowDown, Check, Link2, MapPin, Repeat2, Rotate3d } from 'lucide-react';
 import { thumbUrl } from '../domain/technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
-import { BodyMap } from '../components/MuscleIcon';
 import { getMeta, setMeta } from '../local/db';
 import { hasDemo, loadDemo, removeDemo } from './demoData';
 
@@ -18,6 +17,7 @@ function GymsVisual() {
   ];
   return (
     <div className="w-full max-w-xs space-y-2.5">
+      <p className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Brustpresse · dein letzter Satz</p>
       {rows.map((r, i) => (
         <div
           key={r.gym}
@@ -70,21 +70,88 @@ function SetVisual() {
   );
 }
 
-const DEMO_VOLUME: Record<string, string> = {
-  Brust: '#30d158',
-  Schultern: '#30d158',
-  Trizeps: '#30d158',
-  Rücken: '#30d158',
-  Bizeps: '#30d158',
-  'Hintere Schulter': '#ff9f0a',
-  Quadrizeps: '#30d158',
-  Beinbeuger: '#ff9f0a',
-  Gesäß: '#30d158',
-  Waden: '#ff9f0a',
-  Bauch: '#4a4a4f',
-  Nacken: '#30d158',
-  'Unterer Rücken': '#ff9f0a',
-};
+function ModelVisual() {
+  return (
+    <div className="w-full max-w-xs space-y-2">
+      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-80">
+        <span className="block text-xs text-slate-500">Studio Südstadt</span>
+        <span className="flex items-baseline justify-between">
+          <span className="font-semibold">Brustpresse · Matrix</span>
+          <span className="text-sm font-semibold tabular-nums">45 kg × 12</span>
+        </span>
+      </div>
+      <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
+        <Link2 size={15} /> gleiches Herstellermodell <ArrowDown size={14} />
+      </div>
+      <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
+        <span className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">Studio Nippes · erster Besuch</span>
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">kennst du</span>
+        </span>
+        <span className="mt-0.5 block font-semibold">Brustpresse · Matrix</span>
+        <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm">
+          <span className="text-slate-400">Ziel heute</span>
+          <span className="ml-auto font-semibold tabular-nums">45 kg × 13</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PlanVisual() {
+  const rows: { name: string; where: string; last?: string; swap?: string }[] = [
+    { name: 'Brustpresse', where: 'Hoist · hinten links', last: '50 × 10' },
+    { name: 'Schrägbankdrücken', where: 'Kurzhanteln', last: '22,5 × 9' },
+    { name: 'Schulterdrücken', where: 'Kurzhanteln', swap: 'statt Maschine', last: '16 × 10' },
+    { name: 'Seitheben', where: 'Kabelzug', last: '7,5 × 14' },
+  ];
+  return (
+    <div className="w-full max-w-xs rounded-3xl bg-slate-900 p-4 text-left">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Push · heute in Studio Nippes</p>
+      <ul className="mt-2 divide-y divide-slate-800">
+        {rows.map((r) => (
+          <li key={r.name} className="flex items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{r.name}</span>
+              <span className="block truncate text-xs text-slate-500">
+                {r.swap ? (
+                  <span className="text-[#ff8a50]">
+                    <Repeat2 size={11} className="mr-0.5 inline" />
+                    {r.where} {r.swap}
+                  </span>
+                ) : (
+                  r.where
+                )}
+              </span>
+            </span>
+            {r.last && <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-300">{r.last}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function StartVisual() {
+  const steps = [
+    { t: 'Gym wählen', d: 'Kölner Urban-Sports-Club-Studios sind schon drin.' },
+    { t: 'Vorlage nehmen', d: 'Upper/Lower, Push/Pull/Legs, Ganzkörper.' },
+    { t: 'Geräte erfassen', d: 'Beim ersten Training: Modell antippen.' },
+  ];
+  return (
+    <ol className="w-full max-w-xs space-y-2 text-left">
+      {steps.map((s, i) => (
+        <li key={s.t} className="flex items-center gap-3 rounded-2xl bg-slate-900 px-4 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-black">{i + 1}</span>
+          <span>
+            <span className="block font-semibold">{s.t}</span>
+            <span className="block text-xs leading-snug text-slate-400">{s.d}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function TechnikVisual() {
   return (
@@ -103,46 +170,42 @@ function TechnikVisual() {
   );
 }
 
-function BodyVisual() {
-  return (
-    <div className="pointer-events-none flex flex-col items-center">
-      <BodyMap colorOf={(m) => DEMO_VOLUME[m] ?? '#4a4a4f'} onSelect={() => undefined} height={200} />
-      <div className="mt-2 flex gap-3 text-[11px] text-slate-400">
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#30d158]" /> genug trainiert
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#ff9f0a]" /> kommt zu kurz
-        </span>
-      </div>
-    </div>
-  );
-}
-
 const SLIDES = [
   {
     visual: GymsVisual,
-    kicker: 'Mehrere Studios',
-    title: 'Deine Gewichte. In jedem Gym.',
-    text: 'HopTrack merkt sich jedes Gerät, das du benutzt. Egal ob du heute in Ehrenfeld oder in der Südstadt trainierst: Du siehst sofort, was du dort zuletzt geschafft hast.',
+    kicker: 'Für mehrere Studios',
+    title: '50 kg sind nicht überall 50 kg.',
+    text: 'Die Brustpresse in Ehrenfeld zieht anders als die in der Südstadt. Deshalb merkt sich HopTrack deine Gewichte pro Gym und pro Gerät – du siehst immer, was du genau dort zuletzt geschafft hast.',
+  },
+  {
+    visual: ModelVisual,
+    kicker: 'Gleiches Modell erkannt',
+    title: 'Neues Studio, bekanntes Gerät.',
+    text: 'Jedes Gerät hängt an seinem Herstellermodell. Steht dieselbe Matrix-Brustpresse in einem anderen Gym, startest du dort mit deinen Werten statt mit Herumprobieren.',
+  },
+  {
+    visual: PlanVisual,
+    kicker: 'Plan passt sich an',
+    title: 'Push-Tag in Nippes? Passt.',
+    text: 'Dein Plan legt Bewegungen fest, keine Geräte. Vor dem Start siehst du, was du heute in diesem Studio machst – fehlt die Schulterpresse, nimmst du Kurzhanteln.',
   },
   {
     visual: TechnikVisual,
-    kicker: 'Technik',
-    title: 'Jede Übung in 3D.',
-    text: 'Dreh die Figur mit dem Finger: Du siehst die saubere Ausführung und welche Muskeln arbeiten. Für jede Übung – direkt im Training oder im Plan-Tab unter „Technik“.',
+    kicker: 'Technik in 3D',
+    title: 'Wie war das Gerät nochmal gedacht?',
+    text: 'Tipp auf das Bild einer Übung: Die Figur zeigt die Bewegung am Gerät und welche Muskeln arbeiten. Mit dem Finger drehst du sie in jede Richtung.',
   },
   {
     visual: SetVisual,
     kicker: 'Im Training',
     title: 'Ein Tipp pro Satz.',
-    text: 'Dein Ziel für heute steht schon drin. Geschafft? Abhaken. Mehr geschafft? Zahl ändern. Neue Bestwerte markiert die App von selbst.',
+    text: 'Das Ziel steht schon drin – eine Wiederholung mehr oder mehr Gewicht. Geschafft? Abhaken. Bestwerte markiert HopTrack selbst, ohne Punkte und Abzeichen.',
   },
   {
-    visual: BodyVisual,
-    kicker: 'Fortschritt',
-    title: 'Sieh, was wirkt.',
-    text: 'Welche Muskeln du genug trainierst, welche zu kurz kommen und bei welchen Übungen du stärker wirst.',
+    visual: StartVisual,
+    kicker: 'So startest du',
+    title: 'In drei Schritten startklar.',
+    text: 'Ohne Konto bleiben alle Daten auf deinem Handy.',
   },
 ];
 
@@ -201,13 +264,16 @@ export function Tour({ onDone }: { onDone: () => void }) {
               className="absolute inset-0 flex flex-col transition-all duration-500 ease-out"
               style={{ opacity: k === i ? 1 : 0, transform: `translateX(${(k - i) * 24}px)`, pointerEvents: k === i ? 'auto' : 'none' }}
             >
-              <div className="flex flex-1 items-center justify-center py-6">
-                <V />
+              {/* auf kleinen Bildschirmen (iPhone SE) schrumpft das Bild, damit der Text Platz hat */}
+              <div className="flex min-h-0 flex-1 items-center justify-center py-4">
+                <div className="flex w-full origin-center justify-center [@media(max-height:700px)]:scale-[0.8]">
+                  <V />
+                </div>
               </div>
-              <div className="pb-6">
+              <div className="pb-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8a50]">{s.kicker}</p>
-                <h1 className="mt-2 text-[2rem] font-bold leading-[1.1] tracking-tight">{s.title}</h1>
-                <p className="mt-3 text-[15px] leading-relaxed text-slate-400">{s.text}</p>
+                <h1 className="mt-2 text-[1.7rem] font-bold leading-[1.1] tracking-tight [@media(min-height:720px)]:text-[2rem]">{s.title}</h1>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-400 [@media(min-height:720px)]:text-[15px]">{s.text}</p>
               </div>
             </section>
           );

@@ -14,7 +14,7 @@ gleichen Modell in verschiedenen Gyms vergleichbar.
 - **Offline zuerst:** Alles wird lokal gespeichert (IndexedDB) und bei Netz mit Supabase synchronisiert.
 - **Satz-Tabelle:** jeder Satz mit Ziel vorbefüllt, ein Tipp zum Bestätigen, Bestwerte sofort sichtbar.
 - **Gym-Katalog Köln:** 69 Gyms aus der öffentlichen Urban-Sports-Club-Partnerliste mit Stadtteil und USC-Paketen (Essential/Classic/Premium/Max), filterbar nach eigenem Paket (`src/catalog/uscKoeln.ts`, Stand 26.11.2026).
-- **Plan-Vorlagen** (Upper/Lower, Push/Pull/Legs, Ganzkörper, Bro-Split) mit Bewegungsplätzen statt fester Geräte – im Gym wird die passende Übung gewählt; nächster Trainingstag vorausgewählt. Wochenvolumen pro Muskel, Deload-Wochen und Teilen per Link.
+- **Plan-Vorlagen** (Upper/Lower, Push/Pull/Legs, Ganzkörper, Bro-Split) mit Bewegungsplätzen statt fester Geräte – im Gym wird die passende Übung gewählt; nächster Trainingstag vorausgewählt. Vor dem Start zeigt „Heute in [Gym]“ Übungen, Geräte und letzten Satz; Reihenfolge der Wahl: zuletzt dort gemacht → Gerät mit bekanntem Herstellermodell → Gerät vorhanden → Freihantel, ohne doppelte Übungen am Tag (`src/domain/dayPlan.ts`). Wochenvolumen pro Muskel, Deload-Wochen und Teilen per Link.
 - **Cardio** als eigener Eintrag (Art, Dauer, optional km) – für sich oder im Krafttraining; Woche, Verlauf und Fortschritt zeigen es in Gold.
 - **Verlauf** nach Monat, **Fortschritts-Karten** (anheften, % seit erstem Training), **Gym-Seite** mit Bestwerten je Gerät.
 - **Rundgang mit Beispieldaten** beim ersten Start, **Feedback** aus der App (Supabase-Tabelle `feedback`).
