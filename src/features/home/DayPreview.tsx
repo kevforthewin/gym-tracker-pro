@@ -68,7 +68,8 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
               <span className="min-w-0 flex-1">
                 <ExerciseName name={paired(ex.name)} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
-                  <span className="block text-xs text-sky-300">neu in diesem Gym</span>
+                  // „neu hier“ nur, wenn du die Übung schon woanders gemacht hast – beim allerersten Training ist alles neu
+                  <span className="block text-xs text-sky-300">{it.last ? 'neu in diesem Gym' : ex.muscleGroup}</span>
                 ) : (
                   <span className="block truncate text-xs text-slate-500">
                     {where}

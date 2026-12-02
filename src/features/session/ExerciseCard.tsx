@@ -158,6 +158,8 @@ export function ExerciseCard({
         : 'Gerät hier';
   const subText = machine && !sameName && linkedGym ? `wie in ${linkedGym}` : !machine && exercise.freeWeight ? 'alle Gyms' : undefined;
 
+  // ohne Gerät und ohne Auswahl gibt es nichts zu wählen – „Gerät hier“ wäre nur Rauschen (benennen geht über „…“)
+  const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight;
   const sideSplit = pair ? splitSide(exercise.name) : undefined;
   const machineButton = (
     <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
@@ -188,12 +190,11 @@ export function ExerciseCard({
           <div className="flex items-start gap-3">
             <TechnikTile exercise={exercise} />
             <div className="min-w-0 flex-1">
-              {slot && <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{slot.label}</p>}
               <h3 className="text-lg font-bold leading-snug">
                 {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
                 <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
               </h3>
-              {!pair && machineButton}
+              {!pair && showMachineLine && machineButton}
             </div>
             <div className="-mr-1 flex shrink-0">
               <IconButton label="Optionen" className="h-9 w-9 bg-transparent" onClick={() => setMenu(true)}>
@@ -299,7 +300,7 @@ export function ExerciseCard({
                         {o.exercise.id === exercise.id && '✓ '}
                         {o.exercise.name}
                       </span>
-                      <span className="text-xs text-slate-500">{o.inGym ? (o.exercise.freeWeight ? 'Freihantel' : 'im Gym') : 'kein Gerät erfasst'}</span>
+                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? 'Freihantel' : o.inGym ? 'schon hier gemacht' : ''}</span>
                     </button>
                   </li>
                 ))}
@@ -314,7 +315,7 @@ export function ExerciseCard({
               onPickMachine();
             }}
           >
-            Gerät wechseln
+            {machine || alternatives.length ? 'Gerät wechseln' : 'Gerät benennen'}
           </Button>
           {movement && (
             <Button

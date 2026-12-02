@@ -206,7 +206,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
           </li>
         ))}
       </ul>
-      {focus !== 'all' && visible.length > 1 && <p className="mt-2 text-xs text-slate-500">Gestrichelt: gleiches Gerätemodell in anderen Gyms.</p>}
+      {focus !== 'all' && visible.length > 1 && <p className="mt-2 text-xs text-slate-500">Gestrichelt: gleiches Gerät in anderen Gyms.</p>}
     </Card>
   );
 }

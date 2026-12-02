@@ -37,7 +37,6 @@ export function PlanPage() {
   const [params, setParams] = useSearchParams();
   const gymId = params.get('gym') ?? '';
   const gyms = useLiveQuery(myGyms, []);
-  const gymMachines = useLiveQuery(async () => (gymId ? (await db.gymMachines.where('gymId').equals(gymId).toArray()).filter(alive) : []), [gymId]);
   const gymName = new Map(gyms?.map((g) => [g.id, g.name]));
   // mit Gym-Filter: welche Übung jeder Bewegungsplatz dort wird (gleiche Auflösung wie beim Start)
   const planned = useLiveQuery(
@@ -161,9 +160,6 @@ export function PlanPage() {
               partnerOf.set(q.id, { other: p, second: true });
             }
           }
-          const missing = gymId
-            ? list.filter((p) => !p.skipGyms?.includes(gymId) && !p.slotId && !exercises?.get(p.exerciseId)?.freeWeight && !gymMachines?.some((m) => m.exerciseId === p.exerciseId))
-            : [];
           return (
             <Card key={d.id} id={`day-${d.id}`} className="scroll-mt-4">
               <div className="mb-2 flex items-center justify-between">
@@ -179,21 +175,6 @@ export function PlanPage() {
                   </IconButton>
                 </span>
               </div>
-              {missing.length > 0 && (
-                <button
-                  type="button"
-                  className="mb-2 w-full rounded-xl bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200"
-                  onClick={async () => {
-                    for (const p of missing)
-                      await patch('planDayExercises', p.id, {
-                        skipGyms: [...(p.skipGyms ?? []), gymId],
-                      });
-                  }}
-                >
-                  {missing.length} Übung{missing.length === 1 ? '' : 'en'} ohne Gerät in {gymName.get(gymId)} –{' '}
-                  <span className="font-semibold underline underline-offset-2">alle hier ausblenden</span>
-                </button>
-              )}
               <ul className="divide-y divide-slate-800">
                 {list.map((p, i) => {
                   if (partnerOf.has(p.id) && partnerOf.get(p.id)!.second) return null;
@@ -207,7 +188,7 @@ export function PlanPage() {
                       name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
                       hint={
                         p.slotId && planned?.get(p.id)
-                          ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}${planned.get(p.id)!.reason === 'missing' ? ' (kein Gerät erfasst)' : ''}`
+                          ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}`
                           : p.slotId
                             ? (slotById(p.slotId)?.alternatives ?? [])
                                 .map((a) => exercises?.get(a)?.name)
@@ -225,7 +206,6 @@ export function PlanPage() {
                             }
                           : undefined
                       }
-                      noMachine={!!gymId && !p.slotId && !exercises?.get(p.exerciseId)?.freeWeight && !gymMachines?.some((m) => m.exerciseId === p.exerciseId)}
                       skippedIn={(p.skipGyms ?? []).map((g) => gymName.get(g)).filter((n): n is string => !!n)}
                     />
                   );
@@ -299,7 +279,6 @@ function PdeRow({
   prev,
   muscle,
   gym,
-  noMachine,
   skippedIn,
 }: {
   pde: PlanDayExercise;
@@ -311,7 +290,6 @@ function PdeRow({
   muscle?: string;
   /** gewähltes Gym (Filter) */
   gym?: { id: string; name: string };
-  noMachine?: boolean;
   skippedIn: string[];
 }) {
   const [edit, setEdit] = useState(false);
@@ -343,8 +321,6 @@ function PdeRow({
           </span>
           {off ? (
             <span className="block text-xs text-slate-400">in {gym!.name} ausgeblendet</span>
-          ) : noMachine ? (
-            <span className="block text-xs text-slate-500">neu in {gym!.name}</span>
           ) : (
             !gym && skippedIn.length > 0 && <span className="block text-xs text-slate-500">nicht in: {skippedIn.join(', ')}</span>
           )}

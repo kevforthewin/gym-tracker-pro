@@ -39,15 +39,18 @@ export function SummaryPage() {
         const machine = first.machineId ? await db.gymMachines.get(first.machineId) : undefined;
         const hist = await exerciseHistSets(first.exerciseId);
         const free = !!exercise?.freeWeight || !machine;
-        const levels = historyLevels({ machine, exerciseId: first.exerciseId, freeWeight: free }, hist.filter((h) => h.date < session.startedAt), machines, id);
+        const levels = historyLevels(
+          { machine, exerciseId: first.exerciseId, freeWeight: free },
+          hist.filter((h) => h.date < session.startedAt),
+          machines,
+          id,
+        );
         const used = bestLevel(levels, free);
         return {
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:
             // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname (nicht „Bankdrücken (Langhantel) · Bankdrücken“)
-            machine && !(exercise?.name ?? '').toLowerCase().includes(machine.label.trim().toLowerCase())
-              ? `${exercise?.name} · ${machine.label}`
-              : (exercise?.name ?? '?'),
+            machine && !(exercise?.name ?? '').toLowerCase().includes(machine.label.trim().toLowerCase()) ? `${exercise?.name} · ${machine.label}` : (exercise?.name ?? '?'),
           type: exercise?.type ?? 'weight_reps',
           sets: list.sort((a, b) => a.setIndex - b.setIndex).map(toWork),
           history: used?.sessions.map((s) => s.sets) ?? [],
@@ -93,7 +96,9 @@ export function SummaryPage() {
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title="Weniger als letztes Mal" items={s.down} accent="text-red-400" />
         <Group icon={<Sparkles size={16} className="text-sky-300" />} title="Zum ersten Mal" items={s.first} accent="text-sky-300" />
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
-        <p className="text-[11px] text-slate-500">Verglichen mit demselben Gerät – oder dem gleichen Gerätemodell in einem anderen Gym. Freihantel: über alle Gyms.</p>
+        <p className="text-[11px] text-slate-500">
+          Verglichen mit diesem Gerät – oder dem Gerät, das du in einem anderen Gym als „gleich“ markiert hast. Freihantel: über alle Gyms.
+        </p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
             Training ansehen
@@ -188,7 +193,8 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
     }
     const order = data.days.filter((d) => d.planId === pid).length;
     const day = await save('planDays', { planId: pid, name: dayName.trim() || draft.name, order });
-    for (const [k, it] of draft.items.entries()) await save('planDayExercises', { planDayId: day.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
+    for (const [k, it] of draft.items.entries())
+      await save('planDayExercises', { planDayId: day.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
     setSaved({ planId: pid, plan: pname ?? 'Mein Plan', day: day.name });
   };
 
@@ -199,7 +205,8 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
         <div>
           <h2 className="font-semibold">Als Trainingstag speichern?</h2>
           <p className="text-sm text-slate-400">
-            {draft.items.length} {draft.items.length === 1 ? 'Übung' : 'Übungen'} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem Tipp.
+            {draft.items.length} {draft.items.length === 1 ? 'Übung' : 'Übungen'} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem
+            Tipp.
           </p>
         </div>
       </div>
