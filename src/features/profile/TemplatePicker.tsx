@@ -73,10 +73,61 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
             </div>
           );
         })}
+        <PastePlan onDone={onClose} />
         <Button variant="ghost" className="w-full" onClick={empty}>
           Leeren Plan anlegen
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Geteilten Plan per Link einfügen – nötig in der installierten App (Home-Bildschirm), die auf dem iPhone
+ * einen eigenen Speicher hat: ein in Safari geöffneter Link landet sonst nicht in der App.
+ */
+function PastePlan({ onDone }: { onDone: () => void }) {
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [err, setErr] = useState('');
+  const go = (raw: string) => {
+    const m = raw.match(/[?&]d=([A-Za-z0-9_-]+)/);
+    if (!m) return setErr('Das ist kein Plan-Link.');
+    onDone();
+    nav(`/plan-import?d=${m[1]}`);
+  };
+  if (!open)
+    return (
+      <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+        Geteilten Plan einfügen
+      </Button>
+    );
+  return (
+    <div className="space-y-2 rounded-2xl bg-slate-800/60 p-3">
+      <p className="text-sm text-slate-300">Plan-Link einfügen, den dir jemand geschickt hat:</p>
+      <textarea className="input" rows={3} value={text} onChange={(e) => (setText(e.target.value), setErr(''))} placeholder="https://…/#/plan-import?d=…" />
+      {err && <p className="text-sm text-red-400">{err}</p>}
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          className="flex-1"
+          onClick={async () => {
+            try {
+              const t = await navigator.clipboard.readText();
+              setText(t);
+              go(t);
+            } catch {
+              setErr('Einfügen nicht erlaubt – bitte lange ins Feld tippen und „Einsetzen“ wählen.');
+            }
+          }}
+        >
+          Aus Zwischenablage
+        </Button>
+        <Button className="flex-1" disabled={!text.trim()} onClick={() => go(text)}>
+          Übernehmen
+        </Button>
+      </div>
+    </div>
   );
 }

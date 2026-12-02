@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
 import { all } from '../../local/db';
-import { importSharedPlan } from '../../local/plans';
+import { importSharedPlan, setActivePlan } from '../../local/plans';
 import { decodePlan, type SharedPlan } from '../../domain/planShare';
 import { slotById } from '../../domain/slots';
 
@@ -63,6 +63,8 @@ export function PlanImportPage() {
           onClick={async () => {
             setBusy(true);
             const plan = await importSharedPlan(p);
+            // übernommener Plan wird gleich der aktive (auf der Startseite vorausgewählt)
+            await setActivePlan(plan.id);
             nav(`/plan/${plan.id}`, { replace: true });
           }}
         >
