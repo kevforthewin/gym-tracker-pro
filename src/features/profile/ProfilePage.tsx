@@ -1,7 +1,6 @@
 import { askConfirm } from '../../components/confirm';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
 import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
@@ -18,8 +17,8 @@ export function ProfilePage() {
   const [msg, setMsg] = useState('');
   const [tour, setTour] = useState(false);
   const demo = useLiveQuery(hasDemo, []);
+  const hasOwnData = useLiveQuery(async () => (await db.sessions.count()) > 0, []);
   const file = useRef<HTMLInputElement>(null);
-
 
   const onImport = async (f: File) => {
     try {
@@ -46,19 +45,9 @@ export function ProfilePage() {
       <div className="space-y-4">
         <Account />
 
-        <Link to="/plan" className="block">
-          <Card className="flex items-center justify-between">
-            <span>
-              <span className="block font-semibold">Trainingspläne & Gyms</span>
-              <span className="text-sm text-slate-500">jetzt im Tab „Plan“</span>
-            </span>
-            <span className="text-slate-500">›</span>
-          </Card>
-        </Link>
-
         <Card className="space-y-2">
           <h2 className="font-semibold">Daten</h2>
-          <Duplicates showEmpty />
+          <Duplicates />
           <CleanupHint />
           <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
             Sicherung einlesen
@@ -88,9 +77,15 @@ export function ProfilePage() {
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
             Rundgang ansehen
           </Button>
-          <Button variant="secondary" className="w-full" onClick={async () => (demo ? (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo() : loadDemo())}>
-            {demo ? 'Beispieldaten entfernen' : 'Beispieldaten laden'}
-          </Button>
+          {(demo || !hasOwnData) && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={async () => (demo ? (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo() : loadDemo())}
+            >
+              {demo ? 'Beispieldaten entfernen' : 'Beispieldaten laden'}
+            </Button>
+          )}
         </Card>
         {tour && <Tour onDone={() => setTour(false)} />}
       </div>
@@ -139,7 +134,10 @@ function Account() {
           <Button variant="secondary" className="flex-1" onClick={() => runSync()}>
             Jetzt synchronisieren
           </Button>
-          <Button variant="ghost" onClick={async () => (await askConfirm('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).', { ok: 'Abmelden' })) && signOut()}>
+          <Button
+            variant="ghost"
+            onClick={async () => (await askConfirm('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).', { ok: 'Abmelden' })) && signOut()}
+          >
             Abmelden
           </Button>
         </div>
@@ -172,7 +170,14 @@ function Account() {
       ) : (
         <>
           <p className="text-sm">Wir haben dir eine E-Mail geschickt. Gib den Code ein – oder tippe auf den Link in der Mail.</p>
-          <input className="input text-center tracking-widest" inputMode="numeric" autoComplete="one-time-code" placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} />
+          <input
+            className="input text-center tracking-widest"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="Code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
           <Button
             className="w-full"
             disabled={code.trim().length < 6}

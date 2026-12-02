@@ -10,7 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
-import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
+import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { e1rm } from '../../domain/metrics';
 import type { Prescription, WorkSet } from '../../domain/progression';
@@ -52,6 +52,9 @@ interface Props {
   pair?: 'first' | 'second';
   plan?: { gymName: string; dayName: string; onExcludeGym?: () => void; onRemove?: () => void; onAdd?: () => void };
   /** Platz aus einer Vorlage: Übung kann gegen eine Alternative getauscht werden (solange noch kein Satz gespeichert ist) */
+  /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
+  decideAlso?: (same: boolean) => Promise<void>;
+  hideNewHere?: boolean;
   slot?: { label: string; options: { exercise: Exercise; inGym: boolean }[]; onSwap: (exerciseId: string) => void };
 }
 
@@ -75,6 +78,8 @@ export function ExerciseCard({
   onSkip,
   plan,
   pair,
+  decideAlso,
+  hideNewHere,
 }: Props) {
   const nav = useNavigate();
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
@@ -108,16 +113,18 @@ export function ExerciseCard({
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
-    !exercise.freeWeight && !used && !noteRow?.linkKey ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1) : undefined;
+    !hideNewHere && !exercise.freeWeight && !used && !noteRow?.linkKey
+      ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1)
+      : undefined;
   const elsewhereGym = useLiveQuery(async () => (elsewhere?.gymId ? (await db.gyms.get(elsewhere.gymId))?.name : undefined), [elsewhere?.gymId]);
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
   const linkedGym = useLiveQuery(async () => (linkedGymId ? (await db.gyms.get(linkedGymId))?.name : undefined), [linkedGymId]);
   const decide = async (same: boolean) => {
     const m = machine ?? (ensureMachine ? await ensureMachine() : undefined);
-    if (!m || !elsewhere?.machineId) return;
-    if (same) await linkMachines(m.id, elsewhere.machineId);
-    else await unlinkMachine(m.id);
+    if (!m) return;
+    await decideNewHere(exercise.id, gymId, m, same);
+    await decideAlso?.(same);
   };
 
   const [details, setDetails] = useState(false);
@@ -205,7 +212,7 @@ export function ExerciseCard({
       )}
 
       {/* Eine kurze Hinweiszeile – Details beim Antippen */}
-      {target && (
+      {target && !((elsewhere || (hideNewHere && !used && orientation)) && sets.length === 0) && (
         <button type="button" onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center gap-2 text-left text-sm">
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${HINT_STYLE[target.reason]}`}>
             <HintIcon size={14} strokeWidth={2.2} /> {hint}

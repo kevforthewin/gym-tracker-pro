@@ -4,7 +4,8 @@
  */
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, ChevronDown, Repeat2 } from 'lucide-react';
+import { ChevronDown, Repeat2 } from 'lucide-react';
+import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
 import { REASON_LABEL } from '../../domain/dayPlan';
@@ -21,7 +22,28 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
   }, [dayId, gymId]);
   const [open, setOpen] = useState(false);
   if (!data) return null;
-  const visible = data.items.filter((i) => !i.skipped);
+  // Links/Rechts derselben Übung als eine Zeile
+  const seen = new Set<string>();
+  const visible = data.items.filter((i) => {
+    if (i.skipped) return false;
+    const ex = data.ex.get(i.exerciseId);
+    const { base, side } = splitSide(ex?.name ?? '');
+    if (!side) return true;
+    const k = base.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const paired = (name: string) => {
+    const { base, side } = splitSide(name);
+    return side &&
+      data.items.some((i) => {
+        const o = splitSide(data.ex.get(i.exerciseId)?.name ?? '');
+        return o.side && o.side !== side && o.base.toLowerCase() === base.toLowerCase();
+      })
+      ? `${base} (links + rechts)`
+      : name;
+  };
   // eingeklappt: die ersten drei Übungen, Rest per Tipp
   const shown = open ? visible : visible.slice(0, 3);
   const more = visible.length - shown.length;
@@ -44,11 +66,9 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
             <li key={it.id} className="flex items-center gap-3 py-2">
               <TechnikTile exercise={ex} size="sm" />
               <span className="min-w-0 flex-1">
-                <ExerciseName name={ex.name} className="block text-sm font-semibold leading-snug" />
+                <ExerciseName name={paired(ex.name)} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
-                  <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <AlertTriangle size={12} className="text-amber-300" /> neu in diesem Gym
-                  </span>
+                  <span className="block text-xs text-sky-300">neu in diesem Gym</span>
                 ) : (
                   <span className="block truncate text-xs text-slate-500">
                     {where}

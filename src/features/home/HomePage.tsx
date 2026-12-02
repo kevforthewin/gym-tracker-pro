@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Dumbbell, Footprints, HeartPulse } from 'lucide-react';
+import { Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
+import { Chip } from '../../components/MuscleAccordion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
@@ -84,11 +85,7 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader
-        title="Training"
-        subtitle={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
-        right={<SyncBadge />}
-      />
+      <PageHeader title="Training" subtitle={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} />
       <DemoBanner />
       {deload?.active && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm">
@@ -100,6 +97,11 @@ export function HomePage() {
             Normal trainieren
           </button>
         </div>
+      )}
+      {active && (
+        <Link to={`/session/${active.id}`} className="mb-4 block rounded-card bg-emerald-500 p-4 font-semibold text-black">
+          ▶ Laufendes Training fortsetzen · {names?.day.get(active.planDayId ?? '') ?? 'Freies Training'}
+        </Link>
       )}
       <section className="mb-4 rounded-card bg-slate-900 p-4">
         <div className="mb-3 flex items-baseline justify-between">
@@ -116,15 +118,7 @@ export function HomePage() {
               <p className="text-base font-bold tabular-nums">{d.getDate()}</p>
               <span
                 className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${
-                  trained
-                    ? today
-                      ? 'bg-black text-white'
-                      : 'bg-white text-black'
-                    : c
-                      ? 'bg-best text-black'
-                      : today
-                        ? 'border-2 border-black/20'
-                        : 'border-2 border-slate-800'
+                  trained ? (today ? 'bg-black text-white' : 'bg-white text-black') : c ? 'bg-best text-black' : today ? 'border-2 border-black/20' : 'border-2 border-slate-800'
                 }`}
               >
                 {trained ? <Dumbbell size={14} strokeWidth={2.2} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
@@ -134,11 +128,6 @@ export function HomePage() {
           ))}
         </div>
       </section>
-      {active && (
-        <Link to={`/session/${active.id}`} className="mb-4 block rounded-card bg-emerald-500 p-4 font-semibold text-black">
-          ▶ Laufendes Training fortsetzen · {names?.day.get(active.planDayId ?? '') ?? 'Freies Training'}
-        </Link>
-      )}
 
       {gyms && gyms.length === 0 ? (
         <EmptyState title="Willkommen!">
@@ -146,53 +135,54 @@ export function HomePage() {
           <Button onClick={() => nav('/setup')}>Plan einrichten</Button>
         </EmptyState>
       ) : (
-        <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Training starten</h2>
-          <label className="block">
-            <span className="label">Gym</span>
-            <select className="input" value={validGym} onChange={(e) => setGymId(e.target.value)}>
-              {gyms?.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label">Training</span>
-            <select className="input" value={dayId} onChange={(e) => setDayId(e.target.value)}>
-              <option value="">Freies Training</option>
-              {days?.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                  {(days?.filter((x) => x.planId !== d.planId).length ?? 0) > 0 ? ` (${d.planName})` : ''}
-                  {d.id === nextDayId ? ' – als Nächstes' : ''}
-                </option>
-              ))}
-            </select>
-            {dayId && days?.find((d) => d.id === dayId) && (
-              <Link
-                to={`/plan/${days.find((d) => d.id === dayId)!.planId}?day=${dayId}${validGym ? `&gym=${validGym}` : ''}`}
-                className="mt-1.5 inline-block text-xs font-semibold text-slate-400"
-              >
-                Übungen in diesem Plan bearbeiten
+        <>
+          <Card className="space-y-4">
+            <div>
+              <span className="label">Wo trainierst du heute?</span>
+              <div className="flex flex-wrap gap-2">
+                {gyms?.map((g) => (
+                  <Chip key={g.id} on={g.id === validGym} onClick={() => setGymId(g.id)}>
+                    <MapPin size={14} /> {g.name}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="label">Was steht an?</span>
+              <div className="flex flex-wrap gap-2">
+                {days?.map((d) => (
+                  <Chip key={d.id} on={d.id === dayId} onClick={() => setDayId(d.id)}>
+                    {d.name}
+                    {(days?.filter((x) => x.planId !== d.planId).length ?? 0) > 0 && <span className="font-normal opacity-60">{d.planName}</span>}
+                    {d.id === nextDayId && <span className={`h-1.5 w-1.5 rounded-full ${d.id === dayId ? 'bg-emerald-600' : 'bg-emerald-400'}`} aria-label="als Nächstes" />}
+                  </Chip>
+                ))}
+                <Chip on={!dayId} onClick={() => setDayId('')}>
+                  Frei
+                </Chip>
+              </div>
+              {nextDayId && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                  <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />
+                  als Nächstes laut Plan
+                </p>
+              )}
+            </div>
+            {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
+            <Button className="w-full" disabled={!validGym} onClick={start}>
+              {days?.find((d) => d.id === dayId)?.name ?? 'Freies Training'} starten
+            </Button>
+            {!days?.length && (
+              <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+                <span className="block font-semibold text-white">Noch kein Plan?</span>
+                Drei Fragen, dann steht er – passend zu deinem Gym ›
               </Link>
             )}
-          </label>
-          <Button className="w-full" disabled={!validGym} onClick={start}>
-            Krafttraining starten
-          </Button>
-          {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
-          <Button variant="secondary" className="w-full" onClick={() => setCardioOpen(true)}>
-            <HeartPulse size={18} strokeWidth={2} /> Cardio eintragen
-          </Button>
-          {!days?.length && (
-            <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-              <span className="block font-semibold text-white">Noch kein Plan?</span>
-              Drei Fragen, dann steht er – passend zu deinem Gym ›
-            </Link>
-          )}
-        </Card>
+          </Card>
+          <button type="button" className="mt-3 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-400" onClick={() => setCardioOpen(true)}>
+            <HeartPulse size={16} strokeWidth={2} /> Nur Cardio eintragen
+          </button>
+        </>
       )}
 
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />

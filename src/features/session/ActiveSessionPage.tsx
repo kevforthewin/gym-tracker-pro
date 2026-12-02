@@ -5,7 +5,8 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
-import { ChevronDown, EyeOff, ListChecks, Plus } from 'lucide-react';
+import { Check, ChevronDown, EyeOff, ListChecks, Plus } from 'lucide-react';
+import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { matchCatalog } from '../../import/legacyBackup';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -16,7 +17,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, remove, save } from '../../local/db';
-import { lastMachineFor, prescriptionOf } from '../../local/queries';
+import { decideNewHere, lastMachineFor, prescriptionOf } from '../../local/queries';
 import { resolveSlotInGym } from '../../local/plans';
 import { planDayForGym } from '../../local/dayPlan';
 import { slotById } from '../../domain/slots';
@@ -61,6 +62,8 @@ export function ActiveSessionPage() {
 
   const [picking, setPicking] = useState<Unit | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
+  /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
+  const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
   const [cardioSheet, setCardioSheet] = useState<{ entry?: CardioEntry } | null>(null);
 
   const units: Unit[] = useMemo(() => {
@@ -166,6 +169,7 @@ export function ActiveSessionPage() {
       order: [...units.map((u) => u.key), key],
       machineFor: { ...mf, [key]: machineId ?? '' },
     });
+    setFocus({ key, wasDone: false });
     setAddingExercise(false);
   };
   const finish = async () => {
@@ -260,6 +264,15 @@ export function ActiveSessionPage() {
     <ExerciseCard
       key={u.key}
       pair={pair}
+      hideNewHere={pair === 'second'}
+      decideAlso={
+        pair === 'first' && !group[1].exercise.freeWeight
+          ? async (same) => {
+              const other = machineOf(group[1]) ?? (await createMachine(group[1]));
+              await decideNewHere(group[1].exercise.id, session.gymId, other, same);
+            }
+          : undefined
+      }
       onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
       deload={session.deload}
       sessionId={session.id}
@@ -299,6 +312,13 @@ export function ActiveSessionPage() {
     />
   );
 
+  const groupWork = (g: Unit[]) => g.reduce((n, u) => n + setsOf(u).filter((s) => !s.isWarmup).length, 0);
+  const groupPlanned = (g: Unit[]) => g.reduce((n, u) => n + prescriptionOf(u.pde).sets, 0);
+  const groupDone = (g: Unit[]) => groupWork(g) >= groupPlanned(g);
+  // eine angefangene Übung klappt nach dem letzten Satz zu und die nächste auf; eine fertige zum Nachtragen bleibt offen
+  const focusGroup = focus ? groups.find((g) => g[0].key === focus.key) : undefined;
+  const focusKey = focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focus!.key : groups.find((g) => !groupDone(g))?.[0].key;
+
   return (
     <>
       <PageHeader
@@ -323,7 +343,17 @@ export function ActiveSessionPage() {
 
       <div className="space-y-3">
         {groups.map((g) =>
-          g.length === 2 ? (
+          g[0].key !== focusKey ? (
+            <CollapsedGroup
+              key={g[0].key}
+              units={g}
+              work={groupWork(g)}
+              planned={groupPlanned(g)}
+              sets={g.flatMap((u) => setsOf(u))}
+              prescription={prescriptionOf(g[0].pde)}
+              onOpen={() => setFocus({ key: g[0].key, wasDone: groupDone(g) })}
+            />
+          ) : g.length === 2 ? (
             <div key={g[0].key} className="rounded-card bg-slate-900">
               {renderCard(g[0], 'first', g)}
               {renderCard(g[1], 'second', g)}
@@ -386,6 +416,51 @@ export function ActiveSessionPage() {
         onAdd={addExercise}
       />
     </>
+  );
+}
+
+/** Eingeklappte Übung im Training: Name, Fortschritt der Sätze – antippen klappt sie auf */
+function CollapsedGroup({
+  units,
+  work,
+  planned,
+  sets,
+  prescription,
+  onOpen,
+}: {
+  units: Unit[];
+  work: number;
+  planned: number;
+  sets: SetEntry[];
+  prescription: { sets: number; repMin: number; repMax: number };
+  onOpen: () => void;
+}) {
+  const ex = units[0].exercise;
+  const side = units.length === 2 ? splitSide(ex.name) : undefined;
+  const done = work >= planned && work > 0;
+  const best = sets
+    .filter((s) => !s.isWarmup)
+    .reduce<SetEntry | undefined>((b, s) => ((s.weightKg ?? 0) * 100 + (s.reps ?? 0) > (b ? (b.weightKg ?? 0) * 100 + (b.reps ?? 0) : -1) ? s : b), undefined);
+  const sub = work
+    ? `${work}/${planned} Sätze${best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''}`
+    : ex.type === 'time_distance'
+      ? `${planned} ${planned === 1 ? 'Durchgang' : 'Durchgänge'}`
+      : `${prescription.sets} × ${prescription.repMin}–${prescription.repMax} Wdh.${units.length === 2 ? ' je Seite' : ''}`;
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left">
+      <TechnikTile exercise={ex} size="sm" />
+      <span className="min-w-0 flex-1">
+        <ExerciseName name={side ? `${side.base} (links + rechts)` : ex.name} className="block font-semibold leading-snug" />
+        <span className="block text-xs text-slate-500">{sub}</span>
+      </span>
+      {done ? (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
+          <Check size={16} strokeWidth={3} />
+        </span>
+      ) : (
+        <ChevronDown size={18} className="shrink-0 text-slate-500" />
+      )}
+    </button>
   );
 }
 
@@ -490,7 +565,7 @@ function AddExerciseModal({
   const byEx = new Map<string, GymMachine[]>();
   for (const m of machines) if (!isCardioExercise(exercises.get(m.exerciseId) ?? {})) byEx.set(m.exerciseId, [...(byEx.get(m.exerciseId) ?? []), m]);
   for (const list of byEx.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'de'));
-  const available = [...exercises.values()].filter((e) => !isCardioExercise(e) && (byEx.has(e.id) || e.freeWeight));
+  const available = [...exercises.values()].filter((e) => !isCardioExercise(e));
   const matches = (e: Exercise) =>
     !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t) || (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
   const row = (e: Exercise) => {
@@ -547,7 +622,6 @@ function AddExerciseModal({
         />
       )}
       {t && !available.some(matches) && <p className="py-2 text-sm text-slate-500">Nichts gefunden.</p>}
-      <p className="pt-2 text-xs text-slate-500">Gerät fehlt? Im Tab „Plan“ beim Gym anlegen.</p>
     </Modal>
   );
 }

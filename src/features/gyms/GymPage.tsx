@@ -120,7 +120,6 @@ export function GymPage() {
           </>
         }
         back={() => nav('/plan')}
-        right={!!machines?.length && <Button onClick={() => setAdding({})}>+ Gerät</Button>}
       />
       <StatRow
         items={[

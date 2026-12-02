@@ -193,3 +193,16 @@ export async function linkMachines(machineId: string, otherId: string) {
 
 /** Verknüpfung lösen – das Gerät steht danach für sich (auch ohne Herstellermodell-Vergleich) */
 export const unlinkMachine = (machineId: string) => setLinkKey(machineId, `own:${machineId}`);
+
+/**
+ * „Neu hier“ entscheiden: gleiches Gerät → mit dem zuletzt genutzten Gerät der Übung in einem anderen Gym verknüpfen,
+ * anderes Gerät → für sich stehen lassen.
+ */
+export async function decideNewHere(exerciseId: string, gymId: string, machine: GymMachine, same: boolean) {
+  if (!same) return unlinkMachine(machine.id);
+  const machines = new Map((await all('gymMachines')).map((m) => [m.id, m]));
+  const last = (await db.sets.where('exerciseId').equals(exerciseId).toArray())
+    .filter((s) => alive(s) && s.machineId && s.machineId !== machine.id && machines.get(s.machineId)?.gymId !== gymId)
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (last?.machineId) await linkMachines(machine.id, last.machineId);
+}

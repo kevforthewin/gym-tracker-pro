@@ -12,9 +12,9 @@ import { hasDemo, loadDemo, removeDemo } from './demoData';
 
 function GymsVisual() {
   const rows = [
-    { gym: 'Studio Ehrenfeld', machine: 'Brustpresse · Hoist', last: '50 kg × 10', active: true },
+    { gym: 'Studio Ehrenfeld', machine: 'Brustpresse am Fenster', last: '50 kg × 10', active: true },
     { gym: 'Studio Südstadt', machine: 'Brustpresse', last: '45 kg × 12' },
-    { gym: 'Studio Nippes', machine: 'Brustpresse · Technogym', last: '52,5 kg × 8' },
+    { gym: 'Studio Nippes', machine: 'Brustpresse', last: '52,5 kg × 8' },
   ];
   return (
     <div className="w-full max-w-xs space-y-2.5">
@@ -105,7 +105,7 @@ function ModelVisual() {
 
 function PlanVisual() {
   const rows: { name: string; where: string; last?: string; swap?: string }[] = [
-    { name: 'Brustpresse', where: 'Hoist · hinten links', last: '50 × 10' },
+    { name: 'Brustpresse', where: 'Maschine hinten links', last: '50 × 10' },
     { name: 'Schrägbankdrücken', where: 'Kurzhanteln', last: '22,5 × 9' },
     { name: 'Schulterdrücken', where: 'Kurzhanteln', swap: 'statt Maschine', last: '16 × 10' },
     { name: 'Seitheben', where: 'Kabelzug', last: '7,5 × 14' },
