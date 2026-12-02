@@ -2,11 +2,15 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { CardioIcon } from '../../components/CardioIcon';
+import { TechnikButton } from '../../components/Technik';
 import { Button, Field, Modal, Stepper } from '../../components/ui';
 import { getMeta, patch, remove, save, setMeta } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { fmtNumber, parseNum } from '../../domain/units';
 import { CARDIO_KINDS, cardioKind, type CardioEntry } from '../../model/types';
+
+/** Cardio-Arten mit 3D-Ansicht (gleiche IDs wie im Übungskatalog) */
+const CATALOG_IDS = new Map([['treadmill', 'treadmill'], ['bike', 'bike'], ['cross-trainer', 'cross-trainer'], ['rower', 'rower'], ['stairs', 'stair-climber']]);
 
 export function CardioSheet({
   open,
@@ -80,6 +84,11 @@ export function CardioSheet({
             </button>
           ))}
         </div>
+        {CATALOG_IDS.has(kind) && (
+          <div className="flex justify-end">
+            <TechnikButton exercise={{ id: CATALOG_IDS.get(kind)!, name: CARDIO_KINDS.find((c) => c.id === kind)?.label ?? kind }} />
+          </div>
+        )}
         <Stepper label="Dauer (min)" value={minutes} onChange={setMinutes} step={5} />
         <div className="grid grid-cols-2 gap-2">
           {k.distance && (

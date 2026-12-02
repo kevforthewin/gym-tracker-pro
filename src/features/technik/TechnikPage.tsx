@@ -36,7 +36,7 @@ export function TechnikPage() {
     const seen = new Set<string>();
     const out = new Map<string, Exercise[]>();
     for (const e of exercises ?? []) {
-      if (e.muscleGroup === 'Cardio' || !technikFor(e)) continue;
+      if (!technikFor(e)) continue;
       const base = splitSide(e.name).base.toLowerCase();
       if (seen.has(base)) continue; // links/rechts nur einmal
       const mg = e.muscleGroup ?? 'Sonstiges';
@@ -45,7 +45,8 @@ export function TechnikPage() {
       const g = canonMuscle(mg);
       out.set(g, [...(out.get(g) ?? []), e]);
     }
-    const rank = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : 99);
+    // Cardio-Geräte ans Ende
+    const rank = (g: string) => (g === 'Cardio' ? 100 : ORDER.includes(g) ? ORDER.indexOf(g) : 99);
     return [...out].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([g, list]) => [g, list.sort((a, b) => a.name.localeCompare(b.name))] as const);
   }, [exercises, q]);
   return (

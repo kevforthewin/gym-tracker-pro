@@ -33,7 +33,10 @@ export type FrontGear =
   | { k: 'pecDeck' }
   | { k: 'kneePads' }
   | { k: 'cableFront' }
-  | { k: 'ropeFront' };
+  | { k: 'ropeFront' }
+  | { k: 'lateralPads' }
+  | { k: 'cableLow' }
+  | { k: 'shrugMachine' };
 
 export interface FrontMovement {
   id: string;

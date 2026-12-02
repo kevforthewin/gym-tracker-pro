@@ -8,7 +8,7 @@
  * bei Übungen mit Front-/Rückansicht aus deren Posen.
  */
 import { ALL_MOVEMENTS } from '../domain/exerciseLibrary';
-import { isFront, joints, lerpPose, type Highlight, type Movement, type Pose } from '../domain/movement';
+import { isFront, joints, leftPoseAt, poseAt, type Highlight, type Movement, type Pose } from '../domain/movement';
 import { frontJoints, lerpFront, type FrontMovement, type FrontPose } from '../domain/movementFront';
 import meta from '../assets/human.json';
 import { SAME_AS } from '../domain/technik';
@@ -133,6 +133,8 @@ export interface Cfg {
   /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
   armPole?: V3;
   reach?: number;
+  /** Dauer eines Zyklus bei Endlosbewegungen (ms) */
+  period?: number;
 }
 
 const GRIP_R: Record<string, V3> = { over: [1, 0, 0], under: [-1, 0, 0], neutral: [0, 0, 1] };
@@ -242,8 +244,18 @@ function frontArm(fp: FrontPose, seated: boolean) {
   return { lat, up, eLat, eUp, shrug: (fp.shrug ?? 0) * 5, spread: (fp.knee ?? 0) * K };
 }
 
-function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3 {
+function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0, pL?: Pose): P3 {
   const j = joints(p);
+  // linke Seite: Gelenke ihrer eigenen Stellung, an das gemeinsame Becken verschoben
+  const jL = pL
+    ? (() => {
+        const q = joints(pL);
+        const dx = j.pelvis[0] - q.pelvis[0];
+        const dy = j.pelvis[1] - q.pelvis[1];
+        const sh = (v: [number, number]): [number, number] => [v[0] + dx, v[1] + dy];
+        return Object.fromEntries(Object.entries(q).map(([key, v]) => [key, sh(v as [number, number])])) as unknown as typeof q;
+      })()
+    : undefined;
   const lean0 = norm180(180 - ang2(j.pelvis, j.neck));
   // Liegen (Bank, Beinbeuger): der ganze Körper kippt, nicht die Wirbelsäule
   const t = torsoFrom(j, cfg.share ?? (Math.abs(lean0) > 45 ? 1 : p.rootAt === 'ankle' ? 0.8 : 0.6));
@@ -264,18 +276,22 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
   const fa = fp ? frontArm(fp, fSeated) : null;
   const side = (s: 'R' | 'L'): { arm: Arm3; leg: Leg3 } => {
     const sx = s === 'R' ? -1 : 1;
+    // linke Seite mit eigener Stellung (gegengleiche Beine/Arme, Ausfallschritt)
+    const own = s === 'L' && !!jL;
+    const P = own ? pL! : p;
+    const J = own ? jL! : j;
     // Arm
-    const sh2 = yz(j.shoulder);
-    let h2 = yz(j.hand);
-    let e2 = yz(j.elbow);
+    const sh2 = yz(J.shoulder);
+    let h2 = yz(J.hand);
+    let e2 = yz(J.elbow);
     let rel: [number, number];
-    if (p.hand) {
+    if (P.hand) {
       // Griffbahn aus 2D: Handpunkt übernehmen (auf die 3D-Armlänge skaliert), Ellenbogen per IK
       rel = [(h2[0] - sh2[0]) * ARM_RATIO, (h2[1] - sh2[1]) * ARM_RATIO];
     } else {
       // Winkel aus 2D: Ober- und Unterarmrichtung übernehmen, mit echten 3D-Längen (Ellenbogen bleibt, wo 2D ihn hat)
-      const ua = dir2(j.shoulder, j.elbow);
-      const fo = dir2(j.elbow, j.hand);
+      const ua = dir2(J.shoulder, J.elbow);
+      const fo = dir2(J.elbow, J.hand);
       e2 = [sh2[0] + ua[0] * L.upperArm, sh2[1] + ua[1] * L.upperArm];
       h2 = [e2[0] + fo[0] * L.foreGrip, e2[1] + fo[1] * L.foreGrip];
       rel = [h2[0] - sh2[0], h2[1] - sh2[1]];
@@ -284,11 +300,11 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
     rel = keepReach(rel, L.arm * 0.985, handX - L.shoulderX);
     const mid = [(sh2[0] + h2[0]) / 2, (sh2[1] + h2[1]) / 2];
     let pole: V3 = [0, ...perp([e2[0] - mid[0], e2[1] - mid[1]], [h2[0] - sh2[0], h2[1] - sh2[1]])];
-    if (Math.hypot(pole[1], pole[2]) < 0.01) pole = POLE[p.elbow ?? 'down'];
+    if (Math.hypot(pole[1], pole[2]) < 0.01) pole = POLE[P.elbow ?? 'down'];
     pole = unit(pole[0], pole[1], pole[2]);
     const out = fa ? Math.max(0, fa.eLat) * 6 : cfg.elbowOut ?? 0.15;
     pole = unit(sx * out, pole[1], pole[2]);
-    const fore = ang2(j.elbow, j.hand);
+    const fore = ang2(J.elbow, J.hand);
     let g = gripFor(cfg.grip, fore);
     if (g && s === 'L') g = mirrorX(g);
     let arm: Arm3 = cfg.handsAt
@@ -304,7 +320,7 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
           pole,
           grip: g,
           // winkelbasiert: Ellenbogen fest an der 2D-Position (Oberarm bleibt z. B. beim Trizeps neben dem Kopf)
-          elbow: p.hand ? undefined : [sx * (L.shoulderX + (handX - L.shoulderX) * 0.4 + out * 0.08), e2[0] - sh2[0], e2[1] - sh2[1]],
+          elbow: P.hand ? undefined : [sx * (L.shoulderX + (handX - L.shoulderX) * 0.4 + out * 0.08), e2[0] - sh2[0], e2[1] - sh2[1]],
         };
     if (cfg.arms) {
       const mix2 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -334,41 +350,49 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
     // Bein
     const footX = (cfg.footX ?? 0.12) + (fa ? fa.spread * 0.5 : 0);
     let ankle: V3;
-    if (p.rootAt === 'ankle') {
-      const a = yz(j.ankle);
+    if (own && (P.rootAt === 'ankle' || !P.foot)) {
+      // eigene Beinstellung: vom Hüftgelenk aus mit 3D-Längen, Fuß nicht unter den Boden
+      const th = dir2(J.pelvis, J.knee);
+      const sh = dir2(J.knee, J.ankle);
+      let r: [number, number] = [th[0] * L.thigh + sh[0] * L.shin, th[1] * L.thigh + sh[1] * L.shin];
+      r = keepReach(r, (L.thigh + L.shin) * 0.995, footX - L.hipX);
+      ankle = [sx * footX, Math.max(ANKLE_Y, hip[0] + r[0]), hip[1] + r[1]];
+    } else if (P.rootAt === 'ankle') {
+      const a = yz(J.ankle);
       ankle = [sx * footX, a[0] + lift, a[1]];
     } else {
-      const a = yz(j.ankle);
+      const a = yz(J.ankle);
       let r: [number, number] = [(a[0] + lift - hip[0]) * LEG_RATIO, (a[1] - hip[1]) * LEG_RATIO];
-      if (!p.foot) {
+      if (!P.foot) {
         // Winkel aus 2D mit echten 3D-Längen (Knie bleibt, wo 2D es hat)
-        const th = dir2(j.pelvis, j.knee);
-        const sh = dir2(j.knee, j.ankle);
+        const th = dir2(J.pelvis, J.knee);
+        const sh = dir2(J.knee, J.ankle);
         r = [th[0] * L.thigh + sh[0] * L.shin, th[1] * L.thigh + sh[1] * L.shin];
       }
       r = keepReach(r, (L.thigh + L.shin) * 0.995, footX - L.hipX);
       ankle = [sx * footX, Math.max(ANKLE_Y, hip[0] + r[0]), hip[1] + r[1]];
     }
-    const k2 = yz(j.knee);
-    const a2 = yz(j.ankle);
-    const p2 = yz(j.pelvis);
+    const k2 = yz(J.knee);
+    const a2 = yz(J.ankle);
+    const p2 = yz(J.pelvis);
     let kpole: V3 = [0, ...perp([k2[0] - (a2[0] + p2[0]) / 2, k2[1] - (a2[1] + p2[1]) / 2], [a2[0] - p2[0], a2[1] - p2[1]])];
     if (Math.hypot(kpole[1], kpole[2]) < 0.01) {
       // gestrecktes Bein: Knie zeigt zur Vorderseite des Oberschenkels (senkrecht zum Oberschenkel; im Stehen nach vorne, in Bauchlage zum Boden)
-      const th = dir2(j.pelvis, j.knee);
-      kpole = p.knee ? POLE[p.knee] : [0, th[1], -th[0]];
+      const th = dir2(J.pelvis, J.knee);
+      kpole = P.knee ? POLE[P.knee] : [0, th[1], -th[0]];
     }
     kpole = unit(kpole[0], kpole[1], kpole[2]);
     const kOut = (cfg.kneeOut ?? 0.08) + (fa ? fa.spread * 5 : 0);
     kpole = unit(sx * kOut, kpole[1], kpole[2]);
-    const footMode = cfg.foot ?? (p.rootAt === 'ankle' || p.footAngle !== undefined ? 'world' : 'shin');
-    const foot = typeof footMode === 'number' ? footMode : footMode === 'world' ? 90 - (p.footAngle ?? 90) : null;
+    const footMode = cfg.foot ?? (P.rootAt === 'ankle' || P.footAngle !== undefined ? 'world' : 'shin');
+    const foot = typeof footMode === 'number' ? footMode : footMode === 'world' ? 90 - (P.footAngle ?? 90) : null;
     return { arm, leg: { ankle, pole: kpole, foot } };
   };
   return {
     pelvis: pelvisPos(hip, t.pitch),
     pitch: t.pitch,
     spine: t.spine,
+    twist: p.twist ?? 0,
     shrug: fa ? fa.shrug : 0,
     fist: cfg.fist ?? 80,
     R: side('R'),
@@ -377,7 +401,7 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0): P3
 }
 
 /** reine Front-/Rückansicht: Arme aus der Frontpose, Körper aus der Grundhaltung */
-function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
+function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
   const base = sideToP3(cfg.base ?? (fm.seated ? SIT_BASE : SIT_STAND), { ...cfg, grip: null }, undefined);
   const fa = frontArm(fp, fm.seated);
   const arm = (s: 'R' | 'L'): Arm3 => {
@@ -391,6 +415,19 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg): P3 {
     if (cfg.scap) fwd = Math.max(fwd, Math.max(0, fa.lat) * Math.tan(rad(cfg.scap)));
     let g = gripFor(cfg.grip, 0);
     if (g && s === 'L') g = mirrorX(g);
+    // Arme direkt vorgegeben (Schulter-relativ, x nach außen), fester Ellenbogen
+    if (cfg.arms) {
+      const A = cfg.arms;
+      const mixA = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      const h = mixA(A.start.hand, A.end.hand);
+      const e = mixA(A.start.elbow, A.end.elbow);
+      return { hand: [sx * (L.shoulderX + h[0]), h[1], h[2]], elbow: [sx * (L.shoulderX + e[0]), e[1], e[2]], pole: unit(sx, -0.3, 0), grip: g };
+    }
+    // einseitig (z. B. Kabel-Seitheben): die andere Hand ruht
+    if (cfg.only && s !== cfg.only.side) {
+      const r = cfg.only.rest;
+      return { hand: [sx * Math.abs(r.hand[0]), r.hand[1], r.hand[2]], pole: unit(sx * Math.abs(r.pole[0]), r.pole[1], r.pole[2]), grip: r.grip ?? g, elbow: r.elbow ? [sx * Math.abs(r.elbow[0]), r.elbow[1], r.elbow[2]] : undefined, space: r.space };
+    }
     if (cfg.armPole) return { hand: [sx * handX, fa.up, fwd], pole: unit(sx * Math.abs(cfg.armPole[0]), cfg.armPole[1], cfg.armPole[2]), grip: g };
     // Ellenbogen: in der Frontansicht seitlich/oben – nach hinten-außen, bei gestrecktem Arm nach unten
     const pole = unit(sx * Math.max(0.2, fa.eLat * 8), fa.eUp * 8 - 0.3, -0.6);
@@ -430,6 +467,36 @@ function extRotation(k: number): P3 {
 // ---------------- Ergebnis ----------------
 // Varianten übernehmen Haltung und Kamera der Grundbewegung
 CFG['db-bench'] = { ...CFG.bench };
+CFG['shoulder-press-machine'] = { ...CFG['shoulder-press-side'], az: 40 };
+CFG['smith-squat'] = { ...CFG.squat, az: 40 };
+CFG['shrug-machine'] = { ...CFG.shrug };
+// Cardio: Endlosbewegungen
+CFG.treadmill = { handX: 0.21, elbowOut: 0.05, grip: null, fist: 45, footX: 0.11, foot: 'world', raise: 0.2, az: 70, period: 1200 };
+CFG.bike = { handX: 0.23, grip: 'over', footX: 0.13, foot: 'world', az: 65, period: 1000 };
+CFG['cross-trainer'] = { handX: 0.26, grip: 'neutral', footX: 0.13, foot: 'world', az: 60, period: 1300 };
+CFG.rower = { handX: 0.24, grip: 'over', footX: 0.12, kneeOut: 0.05, foot: 'world', az: 70, period: 2600 };
+CFG['stair-climber'] = { handX: 0.27, grip: 'neutral', footX: 0.12, foot: 'world', raise: 0.12, az: 60, period: 1300 };
+CFG['assisted-pullup'] = { grip: 'over', fixedHandX: 0.34, raise: 0.15, az: 125 };
+// Arbeitsbein rechts: Kamera von rechts
+CFG['glute-kickback'] = { handX: 0.2, grip: 'neutral', footX: 0.11, foot: 'world', az: -65 };
+CFG.lunge = { handX: 0.21, elbowOut: 0, grip: 'neutral', footX: 0.12, az: 70 };
+// Hände umfassen das Brustpolster (Rumpfsystem: drehen mit)
+CFG['rotary-torso'] = { handsAt: { space: 'chest', at: [0.13, 0.24, 0.3], pole: [0.7, -1, -0.3] }, grip: 'neutral', fist: 50, az: 20 };
+CFG.plank = { grip: null, fist: 15, handX: 0.13, elbowOut: 0, footX: 0.1, foot: 'world', az: 70 };
+// Ellenbogen 90° gebeugt, Unterarme nach vorne; die Oberarme heben sich seitlich bis knapp unter die Waagerechte
+CFG['lateral-raise-machine'] = {
+  grip: 'neutral',
+  az: 20,
+  arms: { start: { elbow: [0.03, -0.29, 0.02], hand: [0.05, -0.28, 0.36] }, end: { elbow: [0.28, -0.05, 0.03], hand: [0.3, -0.03, 0.38] } },
+};
+CFG['cable-lateral-raise'] = {
+  base: SIT_STAND,
+  grip: 'neutral',
+  fwd: 0.14,
+  scap: 15,
+  az: 15,
+  only: { side: 'R', rest: { hand: [0.24, -0.48, 0.06], pole: [1, -0.4, -0.6], grip: null } },
+};
 CFG['db-incline-bench'] = { ...CFG['incline-bench'] };
 CFG['ez-curl'] = { ...CFG.curl };
 
@@ -443,6 +510,8 @@ export interface Spec3D {
   src: Movement | FrontMovement;
   /** passende 2D-Seitenpose zu jedem Frame (für Geräte), falls vorhanden */
   side2d?: Pose[];
+  /** Endlosbewegung: k läuft 0 → 1 und springt nahtlos zurück */
+  loop?: boolean;
   front2d?: FrontPose[];
   cfg: Cfg;
 }
@@ -478,35 +547,40 @@ export function spec3D(id: string): Spec3D | undefined {
   const m = BY_ID.get(id);
   if (!m) return undefined;
   const cfg = CFG[id] ?? {};
-  const ks = Array.from({ length: N }, (_, i) => i / (N - 1));
+  // Endlosbewegungen brauchen mehr Stützstellen (Kreisbahnen), k = 1 ist wieder die Startstellung
+  const loop = !isFront(m) && !!m.loop;
+  const n = loop ? 25 : N;
+  const ks = Array.from({ length: n }, (_, i) => i / (n - 1));
   let spec: Spec3D;
   if (!isFront(m)) {
     const fm = cfg.front ? (BY_ID.get(cfg.front) as FrontMovement | undefined) : undefined;
     const side2d = ks.map((k) => {
-      const p = lerpPose(m.start, m.end, k);
+      const p = poseAt(m, k);
       if (!cfg.legLead) return p;
       // Beine (Schienbein/Oberschenkel) eilen voraus, Rumpf und Hände folgen linear
-      const legs = lerpPose(m.start, m.end, Math.pow(k, cfg.legLead));
+      const legs = poseAt(m, Math.pow(k, cfg.legLead));
       return { ...p, thigh: legs.thigh, shin: legs.shin };
     });
+    const left2d = ks.map((k) => leftPoseAt(m, k));
     const front2d = fm ? ks.map((k) => lerpFront(fm.start, fm.end, k)) : undefined;
     spec = {
       id,
       title: m.title,
-      frames: ((fr: P3[]) => (cfg.ballPivot ? pivotOnBall(fr) : fr))(side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i]))),
+      frames: ((fr: P3[]) => (cfg.ballPivot ? pivotOnBall(fr) : fr))(side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]))),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,
       side2d,
       front2d,
       cfg,
+      loop,
     };
   } else {
     const front2d = ks.map((k) => lerpFront(m.start, m.end, k));
     spec = {
       id,
       title: m.title,
-      frames: id === 'ext-rotation' ? ks.map(extRotation) : front2d.map((fp) => frontToP3(m, fp, cfg)),
+      frames: id === 'ext-rotation' ? ks.map(extRotation) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i])),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,

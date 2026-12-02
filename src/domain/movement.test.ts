@@ -30,15 +30,14 @@ describe('Animationen', () => {
   it('ordnet Übungen zu – auch eigene über den Namen', () => {
     expect(movementViewsFor({ id: 'lat-pulldown', name: 'Latzug' }).map((m) => m.id)).toEqual(['pulldown-back', 'pulldown']);
     expect(movementViewsFor({ id: 'chest-press', name: 'Brustpresse' }).map((m) => m.id)).toEqual(['press']);
-    expect(movementViewsFor({ id: 'x', name: 'Kabel-Seitheben (links)' })[0]?.id).toBe('lateral-raise');
+    expect(movementViewsFor({ id: 'x', name: 'Kabel-Seitheben (links)' })[0]?.id).toBe('cable-lateral-raise');
     expect(movementViewsFor({ id: 'x', name: 'Beinbeuger kniend (rechts)' })[0]?.id).toBe('leg-curl-lying');
     expect(movementViewsFor({ id: 'x', name: 'SZ-Curls' })[0]?.id).toBe('ez-curl') // SZ-Stange statt Kurzhanteln;
-    expect(movementViewsFor({ id: 'rotary-torso', name: 'Rotationsmaschine' })).toEqual([]);
+    expect(movementViewsFor({ id: 'rotary-torso', name: 'Rotationsmaschine' }).map((m) => m.id)).toEqual(['rotary-torso']);
   });
-  it('fast alle Kraft-Übungen im Katalog haben eine Animation', () => {
-    const strength = CATALOG_EXERCISES.filter((e) => e.type !== 'time_distance');
-    const without = strength.filter((e) => movementViewsFor(e).length === 0).map((e) => e.id);
-    expect(without.sort()).toEqual(['glute-machine', 'lunges', 'rotary-torso'].sort());
+  it('alle Übungen im Katalog haben eine Animation (auch Cardio)', () => {
+    const without = CATALOG_EXERCISES.filter((e) => movementViewsFor(e).length === 0).map((e) => e.id);
+    expect(without).toEqual([]);
   });
   it('Hände bleiben an festen Griffen (Klimmzug, Dips, Beinheben) an derselben Stelle', () => {
     for (const id of ['pullup', 'dips', 'leg-raise']) {

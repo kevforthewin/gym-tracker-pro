@@ -36,6 +36,8 @@ export interface P3 {
   pitch: number;
   /** zusätzliche Beugung der Wirbelsäule (Grad, + = einrollen) */
   spine: number;
+  /** Drehung des Oberkörpers um die Längsachse (Grad) */
+  twist?: number;
   /** Schultern hochziehen (Grad) */
   shrug: number;
   /** Fingerbeugung (Grad) */
@@ -66,6 +68,7 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
     pelvis: mixV(a.pelvis, b.pelvis, k),
     pitch: mixN(a.pitch, b.pitch, k),
     spine: mixN(a.spine, b.spine, k),
+    twist: mixN(a.twist ?? 0, b.twist ?? 0, k),
     shrug: mixN(a.shrug, b.shrug, k),
     fist: mixN(a.fist, b.fist, k),
     R: side('R'),
@@ -86,6 +89,7 @@ const qA = new THREE.Quaternion();
 const qB = new THREE.Quaternion();
 const mBasis = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
 
 /** Weltrotation eines Knochens setzen (Eltern müssen aktuell sein) */
 function setWorldQuat(bone: THREE.Object3D, world: THREE.Quaternion) {
@@ -182,8 +186,10 @@ export function applyP3(b: Body3D, p: P3) {
   b.root.position.set(0, 0, 0);
   J.pelvis.position.set(...p.pelvis);
   J.pelvis.quaternion.setFromAxisAngle(X, R(p.pitch));
-  J.spine.quaternion.setFromAxisAngle(X, R(p.spine * 0.5));
-  J.chest.quaternion.setFromAxisAngle(X, R(p.spine * 0.5));
+  // Beugung um die Querachse, Drehung um die eigene Längsachse (je zur Hälfte auf Lenden- und Brustwirbelsäule)
+  const tw = new THREE.Quaternion().setFromAxisAngle(Y, R((p.twist ?? 0) * 0.5));
+  J.spine.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
+  J.chest.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
   // Kopf: beim Stehen/Beugen Blick halten, im Liegen in Verlängerung des Rumpfs
   const total = p.pitch + p.spine;
   const comp = Math.abs(total) <= 70 ? -0.35 * total : -0.35 * Math.sign(total) * 70 * Math.max(0, (90 - Math.abs(total)) / 20);

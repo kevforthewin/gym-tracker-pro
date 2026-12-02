@@ -28,6 +28,8 @@ export interface Pose {
   knee?: 'back' | 'down' | 'up' | 'front';
   /** Fußwinkel (90 = flach nach vorne, kleiner = Ferse hoch) */
   footAngle?: number;
+  /** Rumpfdrehung um die Längsachse (Grad, + = nach links); nur 3D */
+  twist?: number;
 }
 
 export interface Joints {
@@ -120,7 +122,27 @@ export function lerpPose(a: Pose, b: Pose, k: number): Pose {
     foot: a.foot && b.foot ? [mix(a.foot[0], b.foot[0], k), mix(a.foot[1], b.foot[1], k)] : undefined,
     knee: a.knee,
     footAngle: a.footAngle !== undefined || b.footAngle !== undefined ? mix(a.footAngle ?? 90, b.footAngle ?? 90, k) : undefined,
+    twist: a.twist !== undefined || b.twist !== undefined ? mix(a.twist ?? 0, b.twist ?? 0, k) : undefined,
   };
+}
+
+/** Stellung bei k: Start → Zwischenstellungen → Ende (bei Endlosbewegungen zurück zum Start) */
+export function poseAt(m: Movement, k: number): Pose {
+  const seq = [m.start, ...(m.keys ?? []), m.end, ...(m.loop ? [m.start] : [])];
+  const u = m.loop ? ((k % 1) + 1) % 1 : Math.min(1, Math.max(0, k));
+  const x = u * (seq.length - 1);
+  const i = Math.min(seq.length - 2, Math.floor(x));
+  return lerpPose(seq[i], seq[i + 1], x - i);
+}
+
+/** Stellung der linken Seite (Arm und Bein), wenn sie von der rechten abweicht */
+export function leftPoseAt(m: Movement, k: number): Pose | undefined {
+  if (m.phaseL) return poseAt(m, k + m.phaseL);
+  if (m.left) {
+    const p = poseAt(m, k);
+    return lerpPose({ ...p, ...m.left.start }, { ...p, ...m.left.end }, Math.min(1, Math.max(0, k)));
+  }
+  return undefined;
 }
 
 export type Highlight =
@@ -166,7 +188,17 @@ export type Gear =
   | { k: 'beltWeight' }
   | { k: 'lever' }
   | { k: 'barHip' }
-  | { k: 'shoulderBench' };
+  | { k: 'shoulderBench' }
+  | { k: 'smith' }
+  | { k: 'assistPad' }
+  | { k: 'kickback' }
+  | { k: 'rotary' }
+  | { k: 'mat' }
+  | { k: 'treadmill' }
+  | { k: 'bike' }
+  | { k: 'crossTrainer' }
+  | { k: 'rower' }
+  | { k: 'stepper' };
 
 export interface Movement {
   id: string;
@@ -174,6 +206,14 @@ export interface Movement {
   title: string;
   start: Pose;
   end: Pose;
+  /** Zwischenstellungen, gleichmäßig zwischen Start und Ende verteilt */
+  keys?: Pose[];
+  /** Endlosbewegung (Cardio): Start → Zwischenstellungen → Ende → Start statt hin und zurück */
+  loop?: boolean;
+  /** linke Seite (Arm und Bein) läuft um diesen Anteil versetzt (0,5 = gegengleich, z. B. Laufen) */
+  phaseL?: number;
+  /** linke Seite weicht ab (z. B. hinteres Bein beim Ausfallschritt): Felder überschreiben Start bzw. Ende */
+  left?: { start: Partial<Pose>; end: Partial<Pose> };
   highlight: Highlight[];
   /** mitarbeitende Muskeln (gedämpft) */
   secondary?: Highlight[];

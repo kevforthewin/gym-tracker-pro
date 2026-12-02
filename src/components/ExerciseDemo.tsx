@@ -1,6 +1,6 @@
 /** Animierte Übungsfigur (SVG): bewegt sich zwischen Start- und Endposition, Zielmuskel orange. */
 import { useEffect, useRef, useState } from 'react';
-import { cycle, isFront, joints, lerpPose, type AnyMovement, type Gear, type Joints, type Movement } from '../domain/movement';
+import { cycle, isFront, joints, poseAt, type AnyMovement, type Gear, type Joints, type Movement } from '../domain/movement';
 import { frontJoints, lerpFront, type FrontGear, type FrontJoints, type FrontMovement } from '../domain/movementFront';
 import { AnatomyFigure } from './AnatomyFigure';
 import { FrontFigure } from './FrontFigure';
@@ -218,7 +218,7 @@ const BACK_KINDS = new Set<Gear['k']>(['seat', 'backrest', 'bench', 'backPad', '
 function viewBoxFor(m: Movement): string {
   const pts: P[] = [];
   for (const k of [0, 0.25, 0.5, 0.75, 1]) {
-    const j = joints(lerpPose(m.start, m.end, k));
+    const j = joints(poseAt(m, k));
     pts.push(j.head, j.hand, j.toe, j.ankle, j.knee, j.pelvis, j.elbow);
   }
   for (const g of m.gear) if (g.k === 'cable') pts.push(g.from);
@@ -251,7 +251,7 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Any
 
   if (isFront(movement)) return <FrontScene m={movement} k={k} size={size} />;
   const j0 = joints(movement.start);
-  const j = joints(lerpPose(movement.start, movement.end, k));
+  const j = joints(poseAt(movement, k));
   const vb = viewBoxFor(movement);
   return (
     <svg viewBox={vb} width={size} height={size} role="img" aria-label={`Animation: ${movement.title}`} className="mx-auto block">

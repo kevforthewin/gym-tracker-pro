@@ -128,7 +128,8 @@ export default function Exercise3D({
 
         const t0 = performance.now();
         const frame = (t: number) => {
-          const k = progress ?? cycle((t - t0) / PERIOD);
+          // Endlosbewegung (Cardio) läuft im Kreis, sonst hin und zurück
+          const k = progress ?? (spec.loop ? (((t - t0) / (spec.cfg.period ?? 1500)) % 1) : cycle((t - t0) / PERIOD));
           pose(k);
           gear.update();
           controls.update();
