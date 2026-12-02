@@ -179,10 +179,10 @@ export function HomePage() {
               </Link>
             )}
           </label>
-          {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
           <Button className="w-full" disabled={!validGym} onClick={start}>
             Krafttraining starten
           </Button>
+          {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
           <Button variant="secondary" className="w-full" onClick={() => setCardioOpen(true)}>
             <HeartPulse size={18} strokeWidth={2} /> Cardio eintragen
           </Button>
