@@ -34,13 +34,20 @@ export function GymPage() {
     const machineIds = new Set((await db.gymMachines.where('gymId').equals(id).toArray()).map((m) => m.id));
     const perMachine = new Map<string, { best: { w: number; r: number; v: number }; last: number }>();
     for (const st of (await db.sets.toArray()).filter((x) => counted(x) && x.machineId && machineIds.has(x.machineId))) {
-      const cur = perMachine.get(st.machineId!) ?? { best: { w: 0, r: 0, v: -1 }, last: 0 };
+      const cur = perMachine.get(st.machineId!) ?? {
+        best: { w: 0, r: 0, v: -1 },
+        last: 0,
+      };
       const v = e1rm(st.weightKg ?? 0, st.reps ?? 0);
       if (v > cur.best.v) cur.best = { w: st.weightKg ?? 0, r: st.reps ?? 0, v };
       cur.last = Math.max(cur.last, st.createdAt);
       perMachine.set(st.machineId!, cur);
     }
-    return { visits: sessions.length, last: Math.max(0, ...sessions.map((x) => x.startedAt)), perMachine };
+    return {
+      visits: sessions.length,
+      last: Math.max(0, ...sessions.map((x) => x.startedAt)),
+      perMachine,
+    };
   }, [id]);
 
   if (gym === undefined) return null;
@@ -57,11 +64,19 @@ export function GymPage() {
   );
   const groups =
     sort === 'split'
-      ? SPLIT_ORDER.map((s) => ({ key: s, title: s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s], items: sorted.filter((m) => (m.exercise?.split ?? 'other') === s) }))
+      ? SPLIT_ORDER.map((s) => ({
+          key: s,
+          title: s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s],
+          items: sorted.filter((m) => (m.exercise?.split ?? 'other') === s),
+        }))
       : sort === 'exercise'
         ? [...new Set(sorted.map((m) => m.exercise?.name ?? '?'))]
             .sort((a, b) => a.localeCompare(b, 'de'))
-            .map((n) => ({ key: n, title: n, items: sorted.filter((m) => (m.exercise?.name ?? '?') === n) }))
+            .map((n) => ({
+              key: n,
+              title: n,
+              items: sorted.filter((m) => (m.exercise?.name ?? '?') === n),
+            }))
         : [{ key: 'az', title: '', items: sorted }];
   const lastVisit = stats?.last ? relDay(stats.last, true) : '—';
   const leave = async () => {
@@ -96,7 +111,10 @@ export function GymPage() {
         items={[
           { label: 'Besuche', value: stats?.visits ?? 0 },
           { label: 'Letzter Besuch', value: lastVisit },
-          { label: 'Geräte', value: machines?.filter((m) => !m.exercise?.freeWeight).length ?? 0 },
+          {
+            label: 'Geräte',
+            value: machines?.filter((m) => !m.exercise?.freeWeight).length ?? 0,
+          },
         ]}
       />
 
@@ -147,7 +165,9 @@ export function GymPage() {
                       <MuscleTile muscle={m.exercise?.muscleGroup} exerciseId={m.exerciseId} />
                       <span className="min-w-0 flex-1">
                         <ExerciseName name={m.label} className="block font-semibold leading-snug" />
-                        <span className="line-clamp-2 text-xs text-slate-500">{m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : `${m.exercise?.name ?? ''} · ohne Modell`)}</span>
+                        <span className="line-clamp-2 text-xs text-slate-500">
+                          {m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : `${m.exercise?.name ?? ''} · ohne Modell`)}
+                        </span>
                       </span>
                       {st && st.best.v > 0 && (
                         <span className="shrink-0 text-right text-sm">
@@ -218,83 +238,83 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
 
   return (
     <>
-    <Modal open={choosing} onClose={() => setChoosing(false)} title="Modell zuordnen">
-      <BrandModelChooser
-        gymId={machine.gymId}
-        exerciseId={machine.exerciseId}
-        value={current?.model}
-        onChange={async (model) => {
-          if (model) {
-            await patch('gymMachines', machine.id, { modelId: model.id });
-            setChoosing(false);
-          }
-        }}
-      />
-      {current?.model && (
-        <button
-          type="button"
-          className="mt-3 w-full py-2 text-sm text-slate-400"
-          onClick={async () => {
-            await patch('gymMachines', machine.id, { modelId: undefined });
-            setChoosing(false);
+      <Modal open={choosing} onClose={() => setChoosing(false)} title="Modell zuordnen">
+        <BrandModelChooser
+          gymId={machine.gymId}
+          exerciseId={machine.exerciseId}
+          value={current?.model}
+          onChange={async (model) => {
+            if (model) {
+              await patch('gymMachines', machine.id, { modelId: model.id });
+              setChoosing(false);
+            }
           }}
-        >
-          Modell entfernen
-        </button>
-      )}
-    </Modal>
-    <Modal open={!choosing} onClose={onClose} title={machine.label}>
-      <div className="space-y-3 text-sm">
-        <p className="text-slate-400">{machine.exercise?.name}</p>
-        <div className="flex items-center gap-3 rounded-2xl bg-slate-800/60 px-3 py-2.5">
-          <span className="min-w-0 flex-1">
-            <span className="label mb-0">Modell</span>
-            {current?.model ? (
-              <>
-                <span className="block font-medium text-slate-100">{current.model.name}</span>
-                <span className="block text-xs text-slate-500">{[current.mf?.name, current.model.line].filter(Boolean).join(' ')}</span>
-              </>
-            ) : (
-              <span className="block text-slate-400">Kein Modell hinterlegt</span>
-            )}
-          </span>
-          {mine && (
-            <Button variant="secondary" className="min-h-9 px-3 py-1 text-sm" onClick={() => setChoosing(true)}>
-              {current?.model ? 'Ändern' : 'Zuordnen'}
-            </Button>
-          )}
-        </div>
-        {mine && (
-          <Field label="Name im Gym">
-            <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
-          </Field>
+        />
+        {current?.model && (
+          <button
+            type="button"
+            className="mt-3 w-full py-2 text-sm text-slate-400"
+            onClick={async () => {
+              await patch('gymMachines', machine.id, { modelId: undefined });
+              setChoosing(false);
+            }}
+          >
+            Modell entfernen
+          </button>
         )}
-        <Field label="Meine Einstellungen (privat)">
-          <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
-        </Field>
-        <Field label="Gewichtssprung (kg)">
-          <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
-        </Field>
-        {!mine && <p className="text-xs text-slate-500">Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.</p>}
-        <div className="flex gap-2">
+      </Modal>
+      <Modal open={!choosing} onClose={onClose} title={machine.label}>
+        <div className="space-y-3 text-sm">
+          <p className="text-slate-400">{machine.exercise?.name}</p>
+          <div className="flex items-center gap-3 rounded-2xl bg-slate-800/60 px-3 py-2.5">
+            <span className="min-w-0 flex-1">
+              <span className="label mb-0">Modell</span>
+              {current?.model ? (
+                <>
+                  <span className="block font-medium text-slate-100">{current.model.name}</span>
+                  <span className="block text-xs text-slate-500">{[current.mf?.name, current.model.line].filter(Boolean).join(' ')}</span>
+                </>
+              ) : (
+                <span className="block text-slate-400">Kein Modell hinterlegt</span>
+              )}
+            </span>
+            {mine && (
+              <Button variant="secondary" className="min-h-9 px-3 py-1 text-sm" onClick={() => setChoosing(true)}>
+                {current?.model ? 'Ändern' : 'Zuordnen'}
+              </Button>
+            )}
+          </div>
           {mine && (
-            <Button
-              variant="danger"
-              onClick={async () => {
-                if (!(await askConfirm('Gerät für alle entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
-                await remove('gymMachines', machine.id);
-                onClose();
-              }}
-            >
-              Löschen
-            </Button>
+            <Field label="Name im Gym">
+              <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
+            </Field>
           )}
-          <Button className="flex-1" onClick={saveAll}>
-            Speichern
-          </Button>
+          <Field label="Meine Einstellungen (privat)">
+            <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
+          </Field>
+          <Field label="Gewichtssprung (kg)">
+            <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
+          </Field>
+          {!mine && <p className="text-xs text-slate-500">Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.</p>}
+          <div className="flex gap-2">
+            {mine && (
+              <Button
+                variant="danger"
+                onClick={async () => {
+                  if (!(await askConfirm('Gerät für alle entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
+                  await remove('gymMachines', machine.id);
+                  onClose();
+                }}
+              >
+                Löschen
+              </Button>
+            )}
+            <Button className="flex-1" onClick={saveAll}>
+              Speichern
+            </Button>
+          </div>
         </div>
-      </div>
-    </Modal>
+      </Modal>
     </>
   );
 }
@@ -304,12 +324,21 @@ function relDay(ts: number, short = false): string {
   if (d <= 0) return 'Heute';
   if (d === 1) return 'Gestern';
   if (d < 7) return short ? `vor ${d} T.` : `vor ${d} Tagen`;
-  return new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  return new Date(ts).toLocaleDateString('de-DE', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
 /** Hersteller in diesem Gym: hinterlegt (antippen entfernt) oder aus erfassten Geräten erkannt (antippen bestätigt) */
 function GymBrands({ gymId, brands }: { gymId: string; brands: string[] }) {
-  const data = useLiveQuery(async () => ({ list: await gymBrands(gymId), mfs: await all('manufacturers') }), [gymId, brands.join()]);
+  const data = useLiveQuery(
+    async () => ({
+      list: await gymBrands(gymId),
+      mfs: await all('manufacturers'),
+    }),
+    [gymId, brands.join()],
+  );
   const [adding, setAdding] = useState(false);
   if (!data) return null;
   const name = (id: string) => data.mfs.find((m) => m.id === id)?.name ?? id;

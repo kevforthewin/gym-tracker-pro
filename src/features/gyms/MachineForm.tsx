@@ -1,5 +1,6 @@
+import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Field, Modal } from '../../components/ui';
@@ -10,7 +11,6 @@ import { gymBrands } from '../../local/queries';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { isCardioExercise, type EquipmentModel, type Exercise, type GymMachine, type Split } from '../../model/types';
 
-const SPLITS: Split[] = ['push', 'pull', 'legs', 'other'];
 const splitTitle = (s: Split) => (s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s]);
 
 /**
@@ -73,7 +73,16 @@ export function AddMachineModal({
     const existing = (await all('gymMachines')).find(
       (m) => m.gymId === gymId && m.exerciseId === exerciseId && (modelId ? m.modelId === modelId : !m.modelId && n(m.label) === n(name)),
     );
-    return existing ?? save('gymMachines', { gymId, exerciseId, modelId, label: name.trim(), weightStepKg: stepKg });
+    return (
+      existing ??
+      save('gymMachines', {
+        gymId,
+        exerciseId,
+        modelId,
+        label: name.trim(),
+        weightStepKg: stepKg,
+      })
+    );
   };
 
   const stepKg = Number(step.replace(',', '.'));
@@ -142,14 +151,6 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
     for (const m of machines) if (m.gymId === gymId) inGym.set(m.exerciseId, (inGym.get(m.exerciseId) ?? 0) + 1);
     return { exercises: exercises.filter((e) => !isCardioExercise(e)), inGym };
   }, [gymId]);
-  const [q, setQ] = useState('');
-  const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return (data?.exercises ?? [])
-      .filter((e) => !split || e.split === split)
-      .filter((e) => !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  }, [data, q, split]);
   if (!data) return null;
   const row = (e: Exercise) => (
     <li key={e.id}>
@@ -166,21 +167,22 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
       </button>
     </li>
   );
-  const prefer = preferId ? list.filter((e) => e.id === preferId) : [];
+  const prefer = preferId ? data.exercises.filter((e) => e.id === preferId) : [];
   return (
     <div className="space-y-3">
       <CleanupHint />
-      <input className="input" placeholder="Übung suchen, z. B. „Latzug“ oder „Brust“" value={q} onChange={(e) => setQ(e.target.value)} />
       {prefer.length > 0 && <Group title="Passend">{prefer.map(row)}</Group>}
-      {SPLITS.map((s) => {
-        const items = list.filter((e) => e.split === s);
-        return items.length ? (
-          <Group key={s} title={splitTitle(s)}>
-            {items.map(row)}
-          </Group>
-        ) : null;
-      })}
-      {list.length === 0 && <p className="text-sm text-slate-500">Keine Übung gefunden.</p>}
+      <ExerciseBrowser
+        exercises={data.exercises.filter((e) => !split || e.split === split)}
+        prefer={split}
+        multi={false}
+        isOn={() => false}
+        onToggle={(id) => {
+          const e = data.exercises.find((x) => x.id === id);
+          if (e) onPick(e);
+        }}
+        note={(id) => (data.inGym.get(id) ? `schon ${data.inGym.get(id)}× hier` : undefined)}
+      />
     </div>
   );
 }
@@ -189,17 +191,7 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
  * „Welche Marke?“ für eine Übung: Hersteller des Gyms als Knöpfe, weitere über „Andere Marke“,
  * danach nur die Modelle dieser Übung. Alles optional – „Ohne Marke“ ist jederzeit möglich.
  */
-export function BrandModelChooser({
-  gymId,
-  exerciseId,
-  value,
-  onChange,
-}: {
-  gymId: string;
-  exerciseId: string;
-  value?: EquipmentModel;
-  onChange: (m?: EquipmentModel) => void;
-}) {
+export function BrandModelChooser({ gymId, exerciseId, value, onChange }: { gymId: string; exerciseId: string; value?: EquipmentModel; onChange: (m?: EquipmentModel) => void }) {
   const data = useLiveQuery(async () => {
     const [models, mfs, brands] = await Promise.all([all('equipmentModels'), all('manufacturers'), gymBrands(gymId)]);
     const forEx = models.filter((m) => m.exerciseId === exerciseId);

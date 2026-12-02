@@ -1,3 +1,5 @@
+import { ExerciseBrowser } from '../../components/ExerciseBrowser';
+import { splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
@@ -14,11 +16,10 @@ import { Button, Card, IconButton, Modal, PageHeader } from '../../components/ui
 import { encodePlan } from '../../domain/planShare';
 import { activePlan, exportPlan, setActivePlan } from '../../local/plans';
 import { alive, all, db, patch, remove, save } from '../../local/db';
-import { SPLIT_LABEL } from '../../domain/dashboard';
 import { repsFor, slotById, SLOTS } from '../../domain/slots';
 import { PlanVolumeCard } from './PlanVolumeCard';
 import { DeloadCard } from './DeloadCard';
-import { isCardioExercise, type PlanDay, type PlanDayExercise, type Split } from '../../model/types';
+import { isCardioExercise, type PlanDay, type PlanDayExercise } from '../../model/types';
 
 export function PlanPage() {
   const { id = '' } = useParams();
@@ -161,13 +162,7 @@ export function PlanPage() {
             }
           }
           const missing = gymId
-            ? list.filter(
-                (p) =>
-                  !p.skipGyms?.includes(gymId) &&
-                  !p.slotId &&
-                  !exercises?.get(p.exerciseId)?.freeWeight &&
-                  !gymMachines?.some((m) => m.exerciseId === p.exerciseId),
-              )
+            ? list.filter((p) => !p.skipGyms?.includes(gymId) && !p.slotId && !exercises?.get(p.exerciseId)?.freeWeight && !gymMachines?.some((m) => m.exerciseId === p.exerciseId))
             : [];
           return (
             <Card key={d.id} id={`day-${d.id}`} className="scroll-mt-4">
@@ -189,7 +184,10 @@ export function PlanPage() {
                   type="button"
                   className="mb-2 w-full rounded-xl bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200"
                   onClick={async () => {
-                    for (const p of missing) await patch('planDayExercises', p.id, { skipGyms: [...(p.skipGyms ?? []), gymId] });
+                    for (const p of missing)
+                      await patch('planDayExercises', p.id, {
+                        skipGyms: [...(p.skipGyms ?? []), gymId],
+                      });
                   }}
                 >
                   {missing.length} Übung{missing.length === 1 ? '' : 'en'} ohne Gerät in {gymName.get(gymId)} –{' '}
@@ -202,29 +200,34 @@ export function PlanPage() {
                   const partner = partnerOf.get(p.id)?.other;
                   const nm = slotById(p.slotId)?.label ?? exercises?.get(p.exerciseId)?.name ?? '?';
                   return (
-                  <PdeRow
-                    key={p.id}
-                    pde={p}
-                    partner={partner}
-                    name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
-                    hint={
-                      p.slotId && planned?.get(p.id)
-                        ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}${planned.get(p.id)!.reason === 'missing' ? ' (kein Gerät erfasst)' : ''}`
-                        : p.slotId
-                        ? (slotById(p.slotId)?.alternatives ?? [])
-                            .map((a) => exercises?.get(a)?.name)
-                            .filter(Boolean)
-                            .join(' / ')
-                        : undefined
-                    }
-                    prev={list[i - 1]}
-                    muscle={exercises?.get(p.exerciseId)?.muscleGroup}
-                    gym={gymId ? { id: gymId, name: gymName.get(gymId) ?? 'diesem Gym' } : undefined}
-                    noMachine={
-                      !!gymId && !p.slotId && !exercises?.get(p.exerciseId)?.freeWeight && !gymMachines?.some((m) => m.exerciseId === p.exerciseId)
-                    }
-                    skippedIn={(p.skipGyms ?? []).map((g) => gymName.get(g)).filter((n): n is string => !!n)}
-                  />
+                    <PdeRow
+                      key={p.id}
+                      pde={p}
+                      partner={partner}
+                      name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
+                      hint={
+                        p.slotId && planned?.get(p.id)
+                          ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}${planned.get(p.id)!.reason === 'missing' ? ' (kein Gerät erfasst)' : ''}`
+                          : p.slotId
+                            ? (slotById(p.slotId)?.alternatives ?? [])
+                                .map((a) => exercises?.get(a)?.name)
+                                .filter(Boolean)
+                                .join(' / ')
+                            : undefined
+                      }
+                      prev={list[i - 1]}
+                      muscle={exercises?.get(p.exerciseId)?.muscleGroup}
+                      gym={
+                        gymId
+                          ? {
+                              id: gymId,
+                              name: gymName.get(gymId) ?? 'diesem Gym',
+                            }
+                          : undefined
+                      }
+                      noMachine={!!gymId && !p.slotId && !exercises?.get(p.exerciseId)?.freeWeight && !gymMachines?.some((m) => m.exerciseId === p.exerciseId)}
+                      skippedIn={(p.skipGyms ?? []).map((g) => gymName.get(g)).filter((n): n is string => !!n)}
+                    />
                   );
                 })}
               </ul>
@@ -255,7 +258,11 @@ export function PlanPage() {
           onSave={async (name) => {
             if (dayDialog.day) await patch('planDays', dayDialog.day.id, { name });
             else {
-              const d = await save('planDays', { planId: id, name, order: days?.length ?? 0 });
+              const d = await save('planDays', {
+                planId: id,
+                name,
+                order: days?.length ?? 0,
+              });
               setAdding(d);
             }
             setDayDialog(null);
@@ -308,7 +315,11 @@ function PdeRow({
   skippedIn: string[];
 }) {
   const [edit, setEdit] = useState(false);
-  const [v, setV] = useState({ sets: pde.sets, repMin: pde.repMin, repMax: pde.repMax });
+  const [v, setV] = useState({
+    sets: pde.sets,
+    repMin: pde.repMin,
+    repMax: pde.repMax,
+  });
   const off = !!gym && !!pde.skipGyms?.includes(gym.id);
   const both = partner ? [pde, partner] : [pde];
   const toggleGym = () =>
@@ -355,7 +366,9 @@ function PdeRow({
             className="px-2 text-slate-500"
             onClick={async () => {
               await patch('planDayExercises', pde.id, { order: prev.order });
-              await patch('planDayExercises', prev.id, { order: pde.order === prev.order ? pde.order + 1 : pde.order });
+              await patch('planDayExercises', prev.id, {
+                order: pde.order === prev.order ? pde.order + 1 : pde.order,
+              });
             }}
           >
             <ArrowUp size={16} />
@@ -393,20 +406,11 @@ function PdeRow({
  * „Bewegungen“ (passen sich dem Gym an) gibt es weiter, aber eingeklappt für Fortgeschrittene.
  */
 function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onClose: () => void }) {
-  const [q, setQ] = useState('');
-  const [muscle, setMuscle] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [slotsOpen, setSlotsOpen] = useState(false);
   const exercises = useLiveQuery(() => all('exercises'), []);
   const inDay = useLiveQuery(async () => new Set((await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).map((p) => p.exerciseId)), [day.id]);
-  const t = q.trim().toLowerCase();
   const base = (exercises ?? []).filter((e) => !isCardioExercise(e));
-  const muscles = [...new Set(base.map((e) => e.muscleGroup).filter((m): m is string => !!m))].sort((x, y) => x.localeCompare(y, 'de'));
-  const list = base.filter((e) => (!muscle || e.muscleGroup === muscle) && (!t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t)));
-  // Bereich des Tages zuerst (z. B. „Push A“ → Push-Übungen oben)
-  const dayName = day.name.toLowerCase();
-  const first: Split | undefined = /push|brust|schulter/.test(dayName) ? 'push' : /pull|rücken|ruecken/.test(dayName) ? 'pull' : /leg|bein|lower/.test(dayName) ? 'legs' : undefined;
-  const order: Split[] = first ? [first, ...(['push', 'pull', 'legs', 'other'] as Split[]).filter((x) => x !== first)] : ['push', 'pull', 'legs', 'other'];
   const compound = new Set(SLOTS.filter((sl) => sl.compound).flatMap((sl) => sl.alternatives));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -414,65 +418,37 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
     for (const [i, id] of picked.entries()) {
       const e = exercises?.find((x) => x.id === id);
       const reps = e?.type === 'time_distance' ? { sets: 1, repMin: 8, repMax: 12 } : compound.has(id) ? { sets: 3, repMin: 6, repMax: 10 } : { sets: 3, repMin: 10, repMax: 15 };
-      await save('planDayExercises', { planDayId: day.id, exerciseId: id, order: count + i, ...reps });
+      await save('planDayExercises', {
+        planDayId: day.id,
+        exerciseId: id,
+        order: count + i,
+        ...reps,
+      });
     }
     onClose();
   };
   const addSlot = async (slotId: string) => {
     const sl = slotById(slotId)!;
-    await save('planDayExercises', { planDayId: day.id, exerciseId: sl.alternatives[0], slotId, order: count + picked.length, ...repsFor(sl) });
+    await save('planDayExercises', {
+      planDayId: day.id,
+      exerciseId: sl.alternatives[0],
+      slotId,
+      order: count + picked.length,
+      ...repsFor(sl),
+    });
     onClose();
   };
 
   return (
     <Modal open onClose={onClose} title={`Übungen für ${day.name}`}>
       <CleanupHint />
-      <input className="input mb-2" placeholder="Suchen, z. B. „Latzug“" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="-mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 pb-1">
-        {['', ...muscles].map((m) => (
-          <button
-            key={m || 'alle'}
-            type="button"
-            onClick={() => setMuscle(m)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold ${muscle === m ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
-          >
-            {m || 'Alle'}
-          </button>
-        ))}
-      </div>
-      {order.map((sp) => {
-        const items = list.filter((e) => e.split === sp).sort(compareExercises);
-        if (!items.length) return null;
-        return (
-          <section key={sp} className="mb-3">
-            {!muscle && <h3 className="label">{sp === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[sp]}</h3>}
-            <ul className="divide-y divide-slate-800">
-              {items.map((e) => {
-                const on = picked.includes(e.id);
-                const already = inDay?.has(e.id);
-                return (
-                  <li key={e.id} className="flex items-center gap-3">
-                    <TechnikTile exercise={e} />
-                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => toggle(e.id)}>
-                      <span className="min-w-0 flex-1">
-                        <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
-                        <span className="block text-xs text-slate-500">
-                          {e.muscleGroup}
-                          {already ? ' · schon im Tag' : ''}
-                        </span>
-                      </span>
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-white bg-white text-black' : 'border-slate-600'}`}>
-                        {on && <Check size={16} strokeWidth={3} />}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      {list.length === 0 && <p className="mb-3 text-sm text-slate-500">Keine Übung gefunden.</p>}
+      <ExerciseBrowser
+        exercises={base}
+        prefer={splitOfDayName(day.name)}
+        isOn={(id) => picked.includes(id)}
+        onToggle={toggle}
+        note={(id) => (inDay?.has(id) ? 'schon im Tag' : undefined)}
+      />
       <button type="button" className="mb-2 w-full py-2 text-left text-xs font-semibold text-slate-500" onClick={() => setSlotsOpen(!slotsOpen)}>
         {slotsOpen ? '▾' : '▸'} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)
       </button>
