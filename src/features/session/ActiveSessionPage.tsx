@@ -1,9 +1,11 @@
+import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
+import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
 import { useEffect, useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
-import { ExerciseName } from '../../components/ExerciseName';
-import { ChevronDown, EyeOff, ListChecks } from 'lucide-react';
+import { ExerciseName, splitName } from '../../components/ExerciseName';
+import { ChevronDown, EyeOff, ListChecks, Plus } from 'lucide-react';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { matchCatalog } from '../../import/legacyBackup';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -18,7 +20,7 @@ import { lastMachineFor, prescriptionOf } from '../../local/queries';
 import { resolveSlotInGym } from '../../local/plans';
 import { planDayForGym } from '../../local/dayPlan';
 import { slotById } from '../../domain/slots';
-import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry } from '../../model/types';
+import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 import { AddMachineModal } from '../gyms/MachineForm';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
@@ -382,7 +384,7 @@ export function ActiveSessionPage() {
           onCreated={(m) => pickMachine(addingMachine.unit, m.id)}
         />
       )}
-      <AddExerciseModal open={addingExercise} onClose={() => setAddingExercise(false)} machines={machines} exercises={data.exercises} onAdd={addExercise} />
+      <AddExerciseModal open={addingExercise} onClose={() => setAddingExercise(false)} machines={machines} exercises={data.exercises} prefer={splitOfDayName(day?.name ?? '')} onAdd={addExercise} />
     </>
   );
 }
@@ -457,55 +459,86 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
   );
 }
 
+/**
+ * Übung im Training ergänzen: nach Muskelgruppe gegliedert (passend zum Tag oben), je Übung die Geräte dieses Gyms als Chips –
+ * eine Zeile statt einer Zeile pro Gerät. Freihantel/Körpergewicht direkt antippen.
+ */
+/** Gerätename ohne den Übungsnamen davor: „Latzug Matrix“ unter „Latzug“ → „Matrix“ */
+function chipLabel(label: string, exerciseName: string) {
+  const title = splitName(exerciseName).title;
+  const rest = label.toLowerCase().startsWith(title.toLowerCase()) ? label.slice(title.length).trim() : '';
+  return rest || label;
+}
+
 function AddExerciseModal({
   open,
   onClose,
   machines,
   exercises,
+  prefer,
   onAdd,
 }: {
   open: boolean;
   onClose: () => void;
   machines: GymMachine[];
   exercises: Map<string, Exercise>;
+  prefer?: Split;
   onAdd: (exerciseId: string, machineId?: string) => void;
 }) {
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
-  const ms = machines
-    .filter((m) => !isCardioExercise(exercises.get(m.exerciseId) ?? {}))
-    .filter((m) => !t || m.label.toLowerCase().includes(t) || exercises.get(m.exerciseId)?.name.toLowerCase().includes(t))
-    .sort((a, b) => {
-      const ea = exercises.get(a.exerciseId);
-      const eb = exercises.get(b.exerciseId);
-      return (ea && eb ? compareExercises(ea, eb) : 0) || a.label.localeCompare(b.label, 'de');
-    });
-  const free = [...exercises.values()].filter((e) => e.freeWeight && (!t || e.name.toLowerCase().includes(t))).sort(compareExercises);
+  const byEx = new Map<string, GymMachine[]>();
+  for (const m of machines) if (!isCardioExercise(exercises.get(m.exerciseId) ?? {})) byEx.set(m.exerciseId, [...(byEx.get(m.exerciseId) ?? []), m]);
+  for (const list of byEx.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'de'));
+  const available = [...exercises.values()].filter((e) => !isCardioExercise(e) && (byEx.has(e.id) || e.freeWeight));
+  const matches = (e: Exercise) => !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t) || (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
+  const row = (e: Exercise) => {
+    const ms = byEx.get(e.id) ?? [];
+    const one = ms.length === 1 ? ms[0] : undefined;
+    const sub = one ? (one.label.trim().toLowerCase() === e.name.trim().toLowerCase() ? undefined : one.label) : !ms.length ? (e.type === 'bodyweight' ? 'Körpergewicht' : 'Freihantel') : undefined;
+    return (
+      <li key={e.id} className="flex items-center gap-3 py-2">
+        <TechnikTile exercise={e} />
+        {ms.length > 1 ? (
+          <div className="min-w-0 flex-1">
+            <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {ms.map((m) => (
+                <Chip key={m.id} onClick={() => onAdd(e.id, m.id)}>
+                  {chipLabel(m.label, e.name)}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onAdd(e.id, one?.id)}>
+            <span className="min-w-0 flex-1">
+              <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
+              {sub && <span className="block text-xs text-slate-500">{sub}</span>}
+            </span>
+            <Plus size={18} className="shrink-0 text-slate-500" />
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
     <Modal open={open} onClose={onClose} title="Übung hinzufügen">
       <CleanupHint />
-      <input className="input mb-3" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} />
-      <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Geräte in diesem Gym</h3>
-      <ul className="mb-3 divide-y divide-slate-800">
-        {ms.map((m) => (
-          <li key={m.id}>
-            <button type="button" className="w-full py-2 text-left text-sm" onClick={() => onAdd(m.exerciseId, m.id)}>
-              {m.label} <span className="text-xs text-slate-500">· {exercises.get(m.exerciseId)?.name}</span>
-            </button>
-          </li>
-        ))}
-        {!ms.length && <li className="py-2 text-sm text-slate-500">Keine passenden Geräte – im Gym-Tab anlegen.</li>}
-      </ul>
-      <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Freihantel & Körpergewicht</h3>
-      <ul className="divide-y divide-slate-800">
-        {free.map((e) => (
-          <li key={e.id}>
-            <button type="button" className="w-full py-2 text-left text-sm" onClick={() => onAdd(e.id)}>
-              {e.name}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SearchField value={q} onChange={setQ} placeholder="Übung oder Gerät suchen" />
+      {t ? (
+        <ul className="divide-y divide-slate-800">{available.filter(matches).sort(compareExercises).map(row)}</ul>
+      ) : (
+        <MuscleAccordion
+          prefer={prefer}
+          sections={muscleSections(available).map((s) => {
+            const list = s.groups.flatMap((g) => g.variants.map((v) => v.exercise));
+            return { muscle: s.muscle, split: s.split, count: list.length, body: <ul className="divide-y divide-slate-800">{list.map(row)}</ul> };
+          })}
+        />
+      )}
+      {t && !available.some(matches) && <p className="py-2 text-sm text-slate-500">Nichts gefunden.</p>}
+      <p className="pt-2 text-xs text-slate-500">Gerät fehlt? Im Tab „Plan“ beim Gym anlegen.</p>
     </Modal>
   );
 }

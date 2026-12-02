@@ -7,18 +7,19 @@ import { UscPlans } from './UscPlans';
 import { MergeGym } from './MergeGym';
 import { Duplicates } from './Duplicates';
 import { MuscleTile } from '../../components/MuscleIcon';
+import { TechnikTile } from '../../components/Technik';
+import { MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
+import { muscleSections } from '../../domain/exerciseGroups';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, StatRow } from '../../components/ui';
+import { Button, EmptyState, Field, Modal, PageHeader, StatRow } from '../../components/ui';
 import { all, currentUserId, db, patch, remove, save } from '../../local/db';
 import { counted, gymBrands, gymMachines, type MachineView } from '../../local/queries';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
-import { SPLIT_LABEL } from '../../domain/dashboard';
 import type { Split } from '../../model/types';
 import { AddMachineModal, BrandModelChooser } from './MachineForm';
 
-const SPLIT_ORDER: Split[] = ['push', 'pull', 'legs', 'other'];
 
 export function GymPage() {
   const { id = '' } = useParams();
@@ -28,7 +29,7 @@ export function GymPage() {
   const me = useLiveQuery(currentUserId, []);
   const [adding, setAdding] = useState<false | { split?: Split }>(false);
   const [open, setOpen] = useState<MachineView | null>(null);
-  const [sort, setSort] = useState<'split' | 'exercise' | 'az'>('split');
+  const [q, setQ] = useState('');
   const stats = useLiveQuery(async () => {
     const sessions = (await db.sessions.where('gymId').equals(id).toArray()).filter((s) => !s.deletedAt);
     const machineIds = new Set((await db.gymMachines.where('gymId').equals(id).toArray()).map((m) => m.id));
@@ -50,6 +51,32 @@ export function GymPage() {
     };
   }, [id]);
 
+  const machineRow = (m: MachineView) => {
+    const st = stats?.perMachine.get(m.id);
+    return (
+      <li key={m.id}>
+        <button type="button" className="flex w-full items-center gap-3 py-2 text-left" onClick={() => setOpen(m)}>
+          {m.exercise ? <TechnikTile exercise={m.exercise} /> : <MuscleTile exerciseId={m.exerciseId} />}
+          <span className="min-w-0 flex-1">
+            <ExerciseName name={m.label} className="block text-[15px] font-semibold leading-snug" />
+            <span className="line-clamp-1 text-xs text-slate-500">
+              {m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : 'ohne Modell')}
+            </span>
+          </span>
+          {st && st.best.v > 0 && (
+            <span className="shrink-0 text-right text-sm">
+              <span className="font-semibold tabular-nums">
+                <span className="text-best">✦</span> {fmtNumber(st.best.w)} × {st.best.r}
+              </span>
+              <span className="block text-xs text-slate-500">{relDay(st.last)}</span>
+            </span>
+          )}
+          <ChevronRight size={18} className="shrink-0 text-slate-600" />
+        </button>
+      </li>
+    );
+  };
+
   if (gym === undefined) return null;
   if (!gym)
     return (
@@ -59,25 +86,14 @@ export function GymPage() {
       </>
     );
 
-  const sorted = [...(machines ?? [])].sort((a, b) =>
-    sort === 'az' ? a.label.localeCompare(b.label, 'de') : (a.exercise && b.exercise ? compareExercises(a.exercise, b.exercise) : 0) || a.label.localeCompare(b.label, 'de'),
-  );
-  const groups =
-    sort === 'split'
-      ? SPLIT_ORDER.map((s) => ({
-          key: s,
-          title: s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s],
-          items: sorted.filter((m) => (m.exercise?.split ?? 'other') === s),
-        }))
-      : sort === 'exercise'
-        ? [...new Set(sorted.map((m) => m.exercise?.name ?? '?'))]
-            .sort((a, b) => a.localeCompare(b, 'de'))
-            .map((n) => ({
-              key: n,
-              title: n,
-              items: sorted.filter((m) => (m.exercise?.name ?? '?') === n),
-            }))
-        : [{ key: 'az', title: '', items: sorted }];
+  const t = q.trim().toLowerCase();
+  const sorted = [...(machines ?? [])].sort((a, b) => (a.exercise && b.exercise ? compareExercises(a.exercise, b.exercise) : 0) || a.label.localeCompare(b.label, 'de'));
+  const hits = t ? sorted.filter((m) => [m.label, m.exercise?.name, m.exercise?.muscleGroup, m.modelTitle].some((x) => x?.toLowerCase().includes(t))) : [];
+  // nach Muskelgruppe gliedern (Reihenfolge wie im Training)
+  const sections = muscleSections(sorted.filter((m) => m.exercise).map((m) => ({ ...m.exercise!, machine: m }))).map((sec) => {
+    const list = sec.groups.flatMap((g) => g.variants.map((v) => v.exercise.machine));
+    return { muscle: sec.muscle, split: sec.split, count: list.length, body: <ul className="divide-y divide-slate-800">{list.map(machineRow)}</ul> };
+  });
   const lastVisit = stats?.last ? relDay(stats.last, true) : '—';
   const leave = async () => {
     if (!(await askConfirm(`„${gym.name}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.`, { ok: 'Entfernen' }))) return;
@@ -135,68 +151,26 @@ export function GymPage() {
               <Duplicates gymId={id} />
             </div>
           )}
-          <Segmented
-            value={sort}
-            onChange={setSort}
-            options={[
-              { value: 'split', label: 'Bereich' },
-              { value: 'exercise', label: 'Übung' },
-              { value: 'az', label: 'A–Z' },
-            ]}
-          />
+          <SearchField value={q} onChange={setQ} placeholder="Gerät oder Übung suchen" />
         </>
       )}
 
-      <div className="mt-4 space-y-5">
-        {groups
-          .filter((g) => g.items.length || (sort === 'split' && machines?.length))
-          .map((g) => (
-            <section key={g.key}>
-              {g.title && (
-                <h3 className="mb-2 text-base font-semibold">
-                  {g.title} <span className="font-normal text-slate-500">{g.items.length}</span>
-                </h3>
-              )}
-              <Card className="divide-y divide-slate-800 p-0">
-                {g.items.map((m) => {
-                  const st = stats?.perMachine.get(m.id);
-                  return (
-                    <button key={m.id} type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setOpen(m)}>
-                      <MuscleTile muscle={m.exercise?.muscleGroup} exerciseId={m.exerciseId} />
-                      <span className="min-w-0 flex-1">
-                        <ExerciseName name={m.label} className="block font-semibold leading-snug" />
-                        <span className="line-clamp-2 text-xs text-slate-500">
-                          {m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : `${m.exercise?.name ?? ''} · ohne Modell`)}
-                        </span>
-                      </span>
-                      {st && st.best.v > 0 && (
-                        <span className="shrink-0 text-right text-sm">
-                          <span className="font-semibold tabular-nums">
-                            <span className="text-best">✦</span> {fmtNumber(st.best.w)} × {st.best.r}
-                          </span>
-                          <span className="block text-xs text-slate-500">{relDay(st.last)}</span>
-                        </span>
-                      )}
-                      <ChevronRight size={18} className="text-slate-600" />
-                    </button>
-                  );
-                })}
-                {sort === 'split' && (
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-300 active:bg-slate-800"
-                    onClick={() => setAdding({ split: g.key as Split })}
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-600">
-                      <Plus size={18} />
-                    </span>
-                    Gerät zu {g.title} hinzufügen
-                  </button>
-                )}
-              </Card>
-            </section>
-          ))}
-      </div>
+      {!!machines?.length && (
+        <div className="mt-1">
+          {t ? (
+            hits.length ? (
+              <ul className="divide-y divide-slate-800">{hits.map(machineRow)}</ul>
+            ) : (
+              <p className="text-sm text-slate-500">Kein Gerät gefunden.</p>
+            )
+          ) : (
+            <MuscleAccordion sections={sections} unit={['Gerät', 'Geräte']} defaultOpen={sorted.length <= 8} />
+          )}
+          <Button variant="secondary" className="mt-2 w-full" onClick={() => setAdding({})}>
+            <Plus size={18} /> Gerät hinzufügen
+          </Button>
+        </div>
+      )}
 
       {gym.createdBy && gym.createdBy === me && !gym.uscPlans && <MergeGym gym={gym} />}
 
