@@ -2,8 +2,9 @@
  * Vorschau „So läuft dein Training heute in diesem Gym“: Übungen des Plantags, aufgelöst auf die Geräte des Gyms,
  * mit dem letzten Arbeitssatz. Genau diese Zuordnung wird beim Start übernommen.
  */
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, Repeat2 } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Repeat2 } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
 import { REASON_LABEL } from '../../domain/dayPlan';
@@ -18,10 +19,14 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
     const views = new Map((await machineViews(machines.filter((m) => m.gymId === gymId))).map((m) => [m.id, m]));
     return { items, ex: new Map(exercises.map((e) => [e.id, e])), views };
   }, [dayId, gymId]);
+  const [open, setOpen] = useState(false);
   if (!data) return null;
-  const shown = data.items.filter((i) => !i.skipped);
-  const skipped = data.items.length - shown.length;
-  const missing = shown.filter((i) => i.reason === 'missing').length;
+  const visible = data.items.filter((i) => !i.skipped);
+  // eingeklappt: die ersten drei Übungen, Rest per Tipp
+  const shown = open ? visible : visible.slice(0, 3);
+  const more = visible.length - shown.length;
+  const skipped = data.items.length - visible.length;
+  const missing = visible.filter((i) => i.reason === 'missing').length;
   if (!data.items.length) return null;
   return (
     <div className="rounded-2xl bg-black/40 p-3">
@@ -63,7 +68,13 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
           );
         })}
       </ul>
-      {(skipped > 0 || missing > 0) && (
+      {visible.length > 3 && (
+        <button type="button" onClick={() => setOpen(!open)} className="mt-1 flex w-full items-center justify-center gap-1 py-1.5 text-xs font-semibold text-slate-400">
+          {open ? 'Weniger anzeigen' : `${more} weitere ${more === 1 ? 'Übung' : 'Übungen'} anzeigen`}
+          <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+      {open && (skipped > 0 || missing > 0) && (
         <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
           <Repeat2 size={12} className="mt-0.5 shrink-0" />
           <span>
