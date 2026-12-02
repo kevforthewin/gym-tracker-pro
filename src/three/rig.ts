@@ -235,6 +235,12 @@ export function applyP3(b: Body3D, p: P3) {
       if (g.distanceToSquared(target) < 1e-6) break;
       wristTarget.copy(target).sub(g.sub(w));
     }
+    // Deltamuskel-Hilfsgelenk: halbe Drehung des Oberarms
+    const h = b.delt?.[side];
+    if (h) {
+      h.quaternion.identity().slerp(J[`shoulder${side}`].quaternion, 0.5);
+      h.updateMatrixWorld(true);
+    }
     const leg = p[side].leg;
     solveChain(b, { root: `hip${side}`, mid: `knee${side}`, end: `ankle${side}`, bend: -1 }, v(leg.ankle), v(leg.pole));
     const ankle = J[`ankle${side}`];

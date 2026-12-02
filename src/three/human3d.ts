@@ -46,6 +46,8 @@ export interface Body3D {
   bindPos: Record<JointName, THREE.Vector3>;
   /** Höhe der Hüftgelenke und Knöchel in der Bindpose */
   bind: { ankleY: number; hipY: number };
+  /** Hilfsgelenke Deltamuskel (halbe Schulterdrehung), werden in applyP3 nachgeführt */
+  delt?: Record<Side, THREE.Bone>;
   setRoles: (primary: Highlight[], secondary: Highlight[]) => void;
 }
 
@@ -276,6 +278,8 @@ function fixShoulderWeights<T extends { skinIndex: Uint8Array; skinWeight: Uint8
   // Deltamuskel nach Lage binden: Ursprung (Schlüsselbein, Schulterhöhe, Schulterblattgräte) bleibt am Schultergürtel,
   // nur der Teil entlang des Oberarms folgt dem Arm – sonst schwingt der Ursprung beim Armheben als „Klappe“ hoch
   const delt = new Set(MM.parts.map((p, i) => (p.name.startsWith('deltoid') ? i : -1)).filter((i) => i >= 0));
+  // Hilfsgelenke hängen hinter den Gelenken aus human.json im Skelett (R, dann L)
+  const iHalf = { R: M.joints.length, L: M.joints.length + 1 };
   const jp = (name: string) => M.joints.find((j) => j.name === name)!.pos;
   for (const S of ['R', 'L'] as const) {
     const sh = jp(`shoulder${S}`);
@@ -289,9 +293,15 @@ function fixShoulderWeights<T extends { skinIndex: Uint8Array; skinWeight: Uint8
       const x = ms.pos[v * 3];
       if ((S === 'R') !== x < 0) continue;
       const t = ((x - sh[0]) * ax[0] + (ms.pos[v * 3 + 1] - sh[1]) * ax[1] + (ms.pos[v * 3 + 2] - sh[2]) * ax[2]) / len;
-      const w = Math.round(255 * smooth(-0.015, 0.05, t));
-      si.set([iArm, iCl, 0, 0], v * 4);
-      sw.set([w, 255 - w, 0, 0], v * 4);
+      // drei Zonen: Ansatz am Oberarm → Arm; Kappe über dem Oberarmkopf → Hilfsgelenk (halbe Drehung);
+      // Ursprung zur Körpermitte hin (Schlüsselbein, Schulterblattgräte) → Schultergürtel
+      const medial = (sh[0] - x) * (S === 'R' ? -1 : 1);
+      const wArm = smooth(0.02, 0.09, t);
+      const wCl = (1 - wArm) * smooth(0.035, 0.08, medial);
+      const a = Math.round(255 * wArm);
+      const c = Math.round(255 * wCl);
+      si.set([iArm, iCl, iHalf[S], 0], v * 4);
+      sw.set([a, c, 255 - a - c, 0], v * 4);
     }
   }
   for (let v = 0; v < ms.part.length; v++) {
@@ -370,6 +380,17 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   }
   // Hand folgt dem Unterarm ohne eigene Verdrehung
   for (const S of ['R', 'L'] as const) rest[`wrist${S}`] = rest[`elbow${S}`]!.clone();
+  // Hilfsgelenk für den Deltamuskel: sitzt im Schultergelenk und macht die halbe Armdrehung mit
+  // (Kappe über dem Oberarmkopf bleibt zwischen Schultergürtel und Arm – kein Einknicken, kein Eintauchen)
+  const delt = {} as Record<Side, THREE.Bone>;
+  for (const S of ['R', 'L'] as const) {
+    const h = new THREE.Bone();
+    h.name = `delt${S}`;
+    h.position.copy(joints[`shoulder${S}`].position);
+    joints[`clavicle${S}`].add(h);
+    delt[S] = h;
+    bones.push(h);
+  }
 
   g.setAttribute('cover', new THREE.BufferAttribute(ms ? new Float32Array(Array.from(ms.cover, (v) => v / 255)) : new Float32Array(M.vertices), 1));
   // Mit echten Muskeln: Haut nur noch als Unterlage (Kopf, Hände, Füße, Gelenke), unter den Muskeln nach innen versetzt
@@ -507,5 +528,5 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     length[`hip${S}`] = bindPos[`hip${S}`].distanceTo(bindPos[`knee${S}`]);
     length[`knee${S}`] = bindPos[`knee${S}`].distanceTo(bindPos[`ankle${S}`]);
   }
-  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles };
+  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles, delt };
 }
