@@ -9,6 +9,9 @@ export default function Dev3D() {
   const [p] = useSearchParams();
   setLook(p.get('look') ?? 'mitte1');
   (globalThis as { HT_NOSKIN?: boolean }).HT_NOSKIN = p.get('noskin') === '1';
+  (globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV = p.get('noclav') === '1';
+  (globalThis as { HT_ONLY?: string }).HT_ONLY = p.get('only') ?? undefined;
+  (globalThis as { HT_NOFIX?: boolean }).HT_NOFIX = p.get('nofix') === '1';
   const az = p.get('az');
   return (
     <div style={{ width: Number(p.get('w') ?? 360), height: Number(p.get('h') ?? 320), background: p.get('bg') ?? '#0b0b0c' }}>

@@ -475,7 +475,7 @@ function raiseArm(sx: number, theta: number, o: { phi: number; mode: 'straight' 
   return {
     hand: [sx * (L.shoulderX + (uh[0] / nh) * reach), (uh[1] / nh) * reach, (uh[2] / nh) * reach],
     elbow: [sx * (L.shoulderX + (ue[0] / ne) * ua), (ue[1] / ne) * ua, (ue[2] / ne) * ua],
-    pole: unit(sx, 0.3, -0.2),
+    pole: unit(sx * 0.25, -0.15, -1),
     grip: o.grip,
   };
 }

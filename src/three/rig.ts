@@ -201,7 +201,8 @@ export function applyP3(b: Body3D, p: P3) {
     // Schulterblatt: hebt sich ab ~30° Armhebung mit (Richtung Hand als Schätzung)
     const rel = !arm.space || arm.space === 'shoulder' ? v(arm.hand) : new THREE.Vector3(0, -1, 0);
     const elev = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(0).normalize().y, -1, 1)));
-    const clav = 0.2 * Math.max(0, elev - 30) + p.shrug;
+    // Schulterblatt dreht beim Armheben mit (Verhältnis Oberarm : Schulterblatt etwa 2 : 1 ab ~30°)
+    const clav = ((globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV ? 0 : Math.min(45, 0.35 * Math.max(0, elev - 30))) + p.shrug;
     J[`clavicle${side}`].quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), R(s * clav));
     J[`wrist${side}`].quaternion.identity();
     J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));

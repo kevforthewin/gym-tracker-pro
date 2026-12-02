@@ -254,11 +254,82 @@ function muscleSections(buf: ArrayBuffer) {
   };
 }
 
+/**
+ * Rumpfmuskeln, die nicht am Oberarm ansetzen (Trapezius, Rautenmuskel, Serratus, Kopfwender, Rückenstrecker),
+ * haben beim Übertragen von der Haut teils Oberarm-Gewichte geerbt – beim Armheben klappen sie dann hoch.
+ * Diese Anteile gehen an das Schlüsselbein derselben Seite (Schultergürtel), Pec/Lat/Teres/Infraspinatus bleiben.
+ */
+const NO_ARM = new Set(['trapezius (descending)', 'trapezius (transverse)', 'trapezius (ascending)', 'rhomboid major', 'serratus anterior', 'sternocleidomastoid', 'longissimus thoracis', 'iliocostalis lumborum', 'external oblique', 'rectus abdominis']);
+function fixShoulderWeights<T extends { skinIndex: Uint8Array; skinWeight: Uint8Array; part: Uint8Array; pos: Float32Array }>(ms: T): T {
+  const jn: string[] = M.joints.map((j) => j.name);
+  const chest = jn.indexOf('chest');
+  const clavs = new Set([jn.indexOf('clavicleR'), jn.indexOf('clavicleL')]);
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const armOf = new Map<number, number>();
+  for (const S of ['R', 'L'] as const) for (const b of ['shoulder', 'elbow', 'wrist', 'fingers']) armOf.set(jn.indexOf(`${b}${S}`), jn.indexOf(`clavicle${S}`));
+  const noArm = new Set(MM.parts.map((p, i) => (NO_ARM.has(p.name) ? i : -1)).filter((i) => i >= 0));
+  const si = new Uint8Array(ms.skinIndex);
+  const sw = new Uint8Array(ms.skinWeight);
+  // Deltamuskel nach Lage binden: Ursprung (Schlüsselbein, Schulterhöhe, Schulterblattgräte) bleibt am Schultergürtel,
+  // nur der Teil entlang des Oberarms folgt dem Arm – sonst schwingt der Ursprung beim Armheben als „Klappe“ hoch
+  const delt = new Set(MM.parts.map((p, i) => (p.name.startsWith('deltoid') ? i : -1)).filter((i) => i >= 0));
+  const jp = (name: string) => M.joints.find((j) => j.name === name)!.pos;
+  for (const S of ['R', 'L'] as const) {
+    const sh = jp(`shoulder${S}`);
+    const el = jp(`elbow${S}`);
+    const ax = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]];
+    const len = Math.hypot(ax[0], ax[1], ax[2]);
+    const iArm = jn.indexOf(`shoulder${S}`);
+    const iCl = jn.indexOf(`clavicle${S}`);
+    for (let v = 0; v < ms.part.length; v++) {
+      if (!delt.has(ms.part[v])) continue;
+      const x = ms.pos[v * 3];
+      if ((S === 'R') !== x < 0) continue;
+      const t = ((x - sh[0]) * ax[0] + (ms.pos[v * 3 + 1] - sh[1]) * ax[1] + (ms.pos[v * 3 + 2] - sh[2]) * ax[2]) / len;
+      const w = Math.round(255 * smooth(-0.015, 0.05, t));
+      si.set([iArm, iCl, 0, 0], v * 4);
+      sw.set([w, 255 - w, 0, 0], v * 4);
+    }
+  }
+  for (let v = 0; v < ms.part.length; v++) {
+    if (!noArm.has(ms.part[v])) continue;
+    for (let c = 0; c < 4; c++) {
+      const cl = armOf.get(si[v * 4 + c]);
+      if (cl === undefined || sw[v * 4 + c] === 0) continue;
+      // gleiche Gelenk-ID schon vorhanden? dann dort aufaddieren
+      const same = [0, 1, 2, 3].find((d) => d !== c && si[v * 4 + d] === cl && sw[v * 4 + d] > 0);
+      if (same !== undefined) {
+        sw[v * 4 + same] += sw[v * 4 + c];
+        sw[v * 4 + c] = 0;
+      } else si[v * 4 + c] = cl;
+    }
+    // Schlüsselbein-Anteil nur seitlich (Richtung Schulterhöhe); zur Halsmitte hin bleibt der Muskel am Brustkorb
+    const keep = smooth(0.07, 0.17, Math.abs(ms.pos[v * 3]));
+    for (let c = 0; c < 4; c++) {
+      if (!clavs.has(si[v * 4 + c]) || sw[v * 4 + c] === 0) continue;
+      const moved = Math.round(sw[v * 4 + c] * (1 - keep));
+      if (!moved) continue;
+      sw[v * 4 + c] -= moved;
+      const tgt = [0, 1, 2, 3].find((d) => si[v * 4 + d] === chest && sw[v * 4 + d] > 0) ?? [0, 1, 2, 3].find((d) => sw[v * 4 + d] === 0);
+      if (tgt === undefined) sw[v * 4 + c] += moved;
+      else {
+        si[v * 4 + tgt] = chest;
+        sw[v * 4 + tgt] += moved;
+      }
+    }
+  }
+  return { ...ms, skinIndex: si, skinWeight: sw };
+}
+
 /** `buffer` nur für Tests/Skripte (sonst wird human.bin geladen) */
 export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer): Promise<Body3D> {
   const look = LOOK;
   const s = sections(buffer ?? (await loadBuffer()));
-  const ms = look.muscles ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
+  const ms0 = look.muscles ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
+  const ms = ms0 && !(globalThis as { HT_NOFIX?: boolean }).HT_NOFIX ? fixShoulderWeights(ms0) : ms0;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
   g.setIndex(new THREE.BufferAttribute(s.index, 1));
@@ -320,7 +391,14 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     const mg = new THREE.BufferGeometry();
     const n = MM.vertices;
     mg.setAttribute('position', new THREE.BufferAttribute(ms.pos, 3));
-    mg.setIndex(new THREE.BufferAttribute(ms.index, 1));
+    // nur in der Entwicklung: nur Muskeln zeigen, deren Name passt (Fehlersuche)
+    const only = (globalThis as { HT_ONLY?: string }).HT_ONLY;
+    if (only) {
+      const re = new RegExp(only);
+      const keep = MM.parts.map((p) => re.test(p.name));
+      const idx = Array.from(ms.index).filter((_, i, a) => keep[ms.part[a[i - (i % 3)]]]);
+      mg.setIndex(idx);
+    } else mg.setIndex(new THREE.BufferAttribute(ms.index, 1));
     mg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(ms.skinIndex), 4));
     mg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from(ms.skinWeight, (w) => w / 255), 4));
     mg.computeVertexNormals();
