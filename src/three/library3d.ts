@@ -209,7 +209,19 @@ const CFG: Record<string, Cfg> = {
   },
   pullup: { front: 'pullup-back', grip: 'over', fixedHandX: 0.36, raise: 0.28, az: 150 },
   pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60 },
-  'face-pull': { front: 'face-pull-back', grip: null, fist: 70, az: 140 },
+  // Face Pull: Seil auf Stirnhöhe; Ellenbogen gehen auf Schulterhöhe weit nach außen-hinten,
+  // am Ende drehen die Unterarme nach oben (Hände neben den Ohren, „Doppelbizeps“). Schulter-relativ, x nach außen
+  'face-pull': {
+    grip: [0, 1, 0],
+    fist: 75,
+    az: 150,
+    arms: {
+      start: { elbow: [-0.04, 0.05, 0.29], hand: [-0.11, 0.08, 0.6] },
+      mid: { elbow: [0.17, 0.06, 0.22], hand: [-0.05, 0.12, 0.46] },
+      end: { elbow: [0.27, 0.03, -0.07], hand: [-0.03, 0.17, 0.15] },
+      fixed: true,
+    },
+  },
   // Arme vor der Brust verschränkt (Hand an der Gegenschulter), Unterarme leicht versetzt übereinander
   'back-extension': { handsAt: { space: 'chest', at: [0, 0, 0], pole: [0.5, -1, 0.3], cross: { R: [0.12, 0.27, 0.19], L: [-0.12, 0.18, 0.33] } }, grip: null, fist: 25, share: 0.85, foot: 'world', raise: 0.42, az: 70 },
   // Bizeps
