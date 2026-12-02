@@ -15,8 +15,7 @@ import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import type { Split } from '../../model/types';
-import { AddMachineModal } from './MachineForm';
-import { ModelPicker } from './ModelPicker';
+import { AddMachineModal, BrandModelChooser } from './MachineForm';
 
 const SPLIT_ORDER: Split[] = ['push', 'pull', 'legs', 'other'];
 
@@ -217,13 +216,15 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   return (
     <>
     <Modal open={choosing} onClose={() => setChoosing(false)} title="Modell zuordnen">
-      <ModelPicker
+      <BrandModelChooser
         gymId={machine.gymId}
-        preferExerciseId={machine.exerciseId}
-        allowNoModel={false}
-        onPick={async ({ model }) => {
-          if (model) await patch('gymMachines', machine.id, { modelId: model.id });
-          setChoosing(false);
+        exerciseId={machine.exerciseId}
+        value={current?.model}
+        onChange={async (model) => {
+          if (model) {
+            await patch('gymMachines', machine.id, { modelId: model.id });
+            setChoosing(false);
+          }
         }}
       />
       {current?.model && (
