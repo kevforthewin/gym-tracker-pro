@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
-import { alive, db } from '../../local/db';
+import { alive, all, db, save } from '../../local/db';
+import { activePlan, setActivePlan } from '../../local/plans';
+import { dayFromSession } from '../../domain/sessionToDay';
 import { allHistMachines, counted, exerciseHistSets } from '../../local/queries';
 import { bestLevel, historyLevels } from '../../domain/history';
 import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
@@ -89,6 +92,7 @@ export function SummaryPage() {
         <Group icon={<Equal size={16} className="text-slate-500" />} title="Wie letztes Mal" items={s.same} accent="text-slate-500" />
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title="Weniger als letztes Mal" items={s.down} accent="text-red-400" />
         <Group icon={<Sparkles size={16} className="text-sky-300" />} title="Zum ersten Mal" items={s.first} accent="text-sky-300" />
+        {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         <p className="text-[11px] text-slate-500">Verglichen mit demselben Gerät – oder dem gleichen Gerätemodell in einem anderen Gym. Freihantel: über alle Gyms.</p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
@@ -132,5 +136,93 @@ function Group({ icon, title, items, accent }: { icon: React.ReactNode; title: s
         ))}
       </Card>
     </section>
+  );
+}
+
+/**
+ * Freies Training als Trainingstag speichern: Übungen, Reihenfolge, Sätze und Wiederholungen werden übernommen.
+ * Ziel: aktiver Plan, ein anderer Plan oder ein neuer Plan.
+ */
+function SaveAsDay({ sessionId }: { sessionId: string }) {
+  const data = useLiveQuery(async () => {
+    const [sets, exercises, plans, days, active] = await Promise.all([
+      db.sets.where('sessionId').equals(sessionId).toArray(),
+      all('exercises'),
+      all('plans'),
+      all('planDays'),
+      activePlan(),
+    ]);
+    return { sets, exercises: new Map(exercises.map((e) => [e.id, e])), plans: [...plans].sort((a, b) => a.order - b.order), days, active };
+  }, [sessionId]);
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ planId: string; plan: string; day: string } | null>(null);
+  if (!data) return null;
+  const target = planId ?? data.active?.id ?? '';
+  const taken = data.days.filter((d) => d.planId === target).map((d) => d.name);
+  const draft = dayFromSession(data.sets, data.exercises, taken);
+  const dayName = name ?? draft.name;
+
+  if (saved)
+    return (
+      <Card className="flex items-center gap-3 bg-emerald-500/10">
+        <Check size={20} className="shrink-0 text-emerald-400" />
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="block font-semibold">„{saved.day}“ gespeichert</span>
+          <span className="text-slate-400">im Plan „{saved.plan}“ – nächstes Mal mit einem Tipp starten.</span>
+        </span>
+        <Link to={`/plan/${saved.planId}`} className="shrink-0 text-sm font-semibold text-white underline underline-offset-2">
+          Ansehen
+        </Link>
+      </Card>
+    );
+
+  const store = async () => {
+    let pid = target;
+    let pname = data.plans.find((p) => p.id === pid)?.name;
+    if (!pid) {
+      const plan = await save('plans', { name: 'Mein Plan', order: data.plans.length });
+      pid = plan.id;
+      pname = plan.name;
+      await setActivePlan(plan.id);
+    }
+    const order = data.days.filter((d) => d.planId === pid).length;
+    const day = await save('planDays', { planId: pid, name: dayName.trim() || draft.name, order });
+    for (const [k, it] of draft.items.entries()) await save('planDayExercises', { planDayId: day.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
+    setSaved({ planId: pid, plan: pname ?? 'Mein Plan', day: day.name });
+  };
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex items-start gap-3">
+        <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-emerald-400" />
+        <div>
+          <h2 className="font-semibold">Als Trainingstag speichern?</h2>
+          <p className="text-sm text-slate-400">
+            {draft.items.length} {draft.items.length === 1 ? 'Übung' : 'Übungen'} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem Tipp.
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="label">Name</span>
+          <input className="input" value={dayName} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="label">Plan</span>
+          <select className="input" value={target} onChange={(e) => setPlanId(e.target.value)}>
+            {data.plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+            <option value="">Neuer Plan</option>
+          </select>
+        </label>
+      </div>
+      <Button className="w-full" onClick={store}>
+        Speichern
+      </Button>
+    </Card>
   );
 }
