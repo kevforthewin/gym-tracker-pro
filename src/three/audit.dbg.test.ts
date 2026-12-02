@@ -20,6 +20,17 @@ const buf = (f: string) => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 };
 
+import mm from '../assets/muscles.json';
+const MM = mm as unknown as { vertices: number; triangles: number; parts: { name: string }[] };
+const MPARTS = MM.parts.map((p) => p.name);
+const MPART = (() => {
+  const raw = buf('src/assets/muscles.bin');
+  const n = MM.vertices;
+  const pad = (x: number) => x + ((4 - (x % 4)) % 4);
+  const off = n * 12 + pad(MM.triangles * 6) + pad(n * 4) + pad(n * 4) + pad(n);
+  return new Uint8Array(raw, off, n);
+})();
+
 it.skipIf(!process.env.AUDIT)('Audit', async () => {
   void ALL_MOVEMENTS;
   const b = await loadHuman(buf('src/assets/human.bin'), buf('src/assets/muscles.bin'));
@@ -46,9 +57,11 @@ it.skipIf(!process.env.AUDIT)('Audit', async () => {
     const N = 24;
     let floor = 0;
     let floorK = 0;
+    let floorAt = '';
     const inGear = new Map<string, { d: number; k: number }>();
     let jump = 0;
     let jumpK = 0;
+    let jumpPart = '';
     let prev: THREE.Vector3[][] | null = null;
     let prev2: THREE.Vector3[][] | null = null;
     for (let s = 0; s <= N; s++) {
@@ -58,7 +71,17 @@ it.skipIf(!process.env.AUDIT)('Audit', async () => {
       group.updateMatrixWorld(true);
       const P = posAll();
       // Boden (Haut = Mesh 0, Muskeln = Mesh 1)
-      for (const arr of P) for (const p of arr) if (-p.y > floor) ((floor = -p.y), (floorK = k));
+      for (const arr of P)
+        for (const p of arr)
+          if (-p.y > floor) {
+            floor = -p.y;
+            floorK = k;
+            let best = 9;
+            for (const [n, j] of Object.entries(b.joints)) {
+              const d = j.getWorldPosition(new THREE.Vector3()).distanceTo(p);
+              if (d < best) ((best = d), (floorAt = n));
+            }
+          }
       // Geräte: Punkt in orientiertem Quader eines Geräteteils (ohne Griffe/Hanteln an der Hand)
       const grips = [b.grip.R.getWorldPosition(new THREE.Vector3()), b.grip.L.getWorldPosition(new THREE.Vector3())];
       group.traverse((o) => {
@@ -92,7 +115,12 @@ it.skipIf(!process.env.AUDIT)('Audit', async () => {
         P[P.length - 1].forEach((p, i) => acc.push(p.clone().sub(prev![P.length - 1][i].clone().multiplyScalar(2)).add(prev2![P.length - 1][i]).length()));
         const sorted = [...acc].sort((a, c) => a - c);
         const max = sorted[sorted.length - 1];
-        if (max > jump) ((jump = max), (jumpK = k));
+        if (max > jump) {
+          jump = max;
+          jumpK = k;
+          const vi = sample[P.length - 1][acc.indexOf(max)];
+          jumpPart = MPARTS[MPART[vi]] ?? '?';
+        }
       }
       prev2 = prev;
       prev = P;
@@ -100,9 +128,11 @@ it.skipIf(!process.env.AUDIT)('Audit', async () => {
     out[id] = {
       floorCm: +(floor * 100).toFixed(1),
       floorK,
+      floorAt,
       gear: Object.fromEntries([...inGear].map(([kd, v]) => [kd, { cm: +(v.d * 100).toFixed(1), k: v.k }])),
       jumpCm: +(jump * 100).toFixed(1),
       jumpK: +jumpK.toFixed(2),
+      jumpPart,
     };
     console.log(id, JSON.stringify(out[id]));
   }

@@ -148,11 +148,12 @@ function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vect
   const u = midTarget.clone().sub(s).normalize();
   const mid = s.clone().addScaledVector(u, b.length[c.root]!);
   const f = aim.clone().sub(mid).normalize();
-  let k = new THREE.Vector3().crossVectors(u, f);
-  if (k.lengthSq() < 1e-5) {
-    const p = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u)));
-    k = new THREE.Vector3().crossVectors(p, u);
-  }
+  // Beugeachse aus Ober- und Unterarm; die Pol-Richtung fließt immer leicht mit ein, damit die Achse bei fast
+  // gestrecktem Gelenk nicht hin- und herspringt (sonst dreht sich der Oberarm schlagartig um bis zu 180°)
+  const p = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u)));
+  const kp = p.lengthSq() > 1e-8 ? new THREE.Vector3().crossVectors(p.normalize(), u) : new THREE.Vector3();
+  let k = new THREE.Vector3().crossVectors(u, f).addScaledVector(kp, 0.15);
+  if (k.lengthSq() < 1e-8) k = kp.lengthSq() > 1e-8 ? kp : new THREE.Vector3(1, 0, 0);
   const axis = k.normalize().multiplyScalar(-c.bend);
   setWorldQuat(J[c.root], straightFrame(u, axis, qB).multiply(b.rest[c.root] ?? qA.identity()));
   setWorldQuat(J[c.mid], straightFrame(f, axis, qB).multiply(b.rest[c.mid] ?? qA.identity()));

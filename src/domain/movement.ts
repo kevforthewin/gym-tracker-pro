@@ -132,7 +132,41 @@ export function poseAt(m: Movement, k: number): Pose {
   const u = m.loop ? ((k % 1) + 1) % 1 : Math.min(1, Math.max(0, k));
   const x = u * (seq.length - 1);
   const i = Math.min(seq.length - 2, Math.floor(x));
-  return lerpPose(seq[i], seq[i + 1], x - i);
+  if (seq.length <= 2) return lerpPose(seq[i], seq[i + 1], x - i);
+  // mit Zwischenstellungen: weiche Kurve (Catmull-Rom) durch alle Stellungen statt Knicke an jeder Stellung
+  const n = seq.length - 1;
+  const at = (j: number) => (m.loop ? seq[((j % n) + n) % n] : seq[Math.min(n, Math.max(0, j))]);
+  return splinePose(at(i - 1), at(i), at(i + 1), at(i + 2), x - i);
+}
+
+const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+  0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+/** Winkel relativ zu a auf den kürzesten Weg bringen */
+const near = (a: number, b: number) => a + ((((b - a) % 360) + 540) % 360 - 180);
+function splinePose(p0: Pose, p1: Pose, p2: Pose, p3: Pose, t: number): Pose {
+  const base = lerpPose(p1, p2, t);
+  const ang = (f: 'torso' | 'upperArm' | 'forearm' | 'thigh' | 'shin') => {
+    const b1 = p1[f];
+    const b2 = near(b1, p2[f]);
+    return cr(near(b1, p0[f]), b1, b2, near(b2, p3[f]), t);
+  };
+  const vec = (a?: [number, number], b?: [number, number], c?: [number, number], d?: [number, number]): [number, number] | undefined =>
+    b && c ? [cr((a ?? b)[0], b[0], c[0], (d ?? c)[0], t), cr((a ?? b)[1], b[1], c[1], (d ?? c)[1], t)] : undefined;
+  const num = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, dflt: number) =>
+    b === undefined && c === undefined ? undefined : cr(a ?? b ?? dflt, b ?? dflt, c ?? dflt, d ?? c ?? dflt, t);
+  return {
+    ...base,
+    root: vec(p0.root, p1.root, p2.root, p3.root)!,
+    torso: ang('torso'),
+    upperArm: ang('upperArm'),
+    forearm: ang('forearm'),
+    thigh: ang('thigh'),
+    shin: ang('shin'),
+    hand: vec(p0.hand, p1.hand, p2.hand, p3.hand) ?? base.hand,
+    foot: vec(p0.foot, p1.foot, p2.foot, p3.foot) ?? base.foot,
+    footAngle: num(p0.footAngle, p1.footAngle, p2.footAngle, p3.footAngle, 90),
+    twist: num(p0.twist, p1.twist, p2.twist, p3.twist, 0),
+  };
 }
 
 /** Stellung der linken Seite (Arm und Bein), wenn sie von der rechten abweicht */

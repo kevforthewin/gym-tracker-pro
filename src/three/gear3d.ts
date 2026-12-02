@@ -240,9 +240,12 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Lehne hinter bzw. Bank unter dem Rumpf. Der Rumpf reicht vorne ~13 cm, hinten ~7 cm über die Gelenklinie:
         // in Bauchlage liegt das Polster daher tiefer als in Rückenlage
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(b.joints.chest.getWorldQuaternion(new THREE.Quaternion()));
-        const n = g.k === 'bench' && lying ? V(0, -1, 0) : s0.back;
+        // Schrägbank (Rumpf deutlich geneigt): Polster senkrecht hinter dem Rücken statt senkrecht darunter
+        const inclined = g.k === 'bench' && lying && Math.abs(s0.up.y) > 0.3;
+        const n = g.k === 'bench' && lying && !inclined ? V(0, -1, 0) : s0.back;
         const prone = lying && fwd.y < -0.5;
-        const off = (prone ? 0.135 : 0.08) + 0.04;
+        // Schrägbank: Oberkörper liegt angelehnt, Polster etwas weiter hinten
+        const off = (prone ? 0.135 : 0.08) + 0.04 + (inclined || (g.k === 'bench' && !lying) ? 0.025 : 0);
         // Rückenlage: Bank endet am Gesäß (Beine gehen zum Boden), Bauchlage: Polster bis zu den Knien
         const a = s0.hipC.clone().addScaledVector(n, off).addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
         const c = s0.neck.clone().addScaledVector(n, off).addScaledVector(s0.up, 0.12);
@@ -374,9 +377,12 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         }
         // Stufe unter dem Vorfuß (Gummi oben), Fersen hängen nach hinten frei
         const h = (spec.cfg.raise ?? 0.12) + 0.012;
-        const z = s0.ankleC.z + 0.1 + 0.14;
-        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, h - 0.012, 0.28), mats.base))).position.set(0, (h - 0.012) / 2, z);
-        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.012, 0.28), mats.pad))).position.set(0, h - 0.006, z);
+        // Vorderkante kurz hinter den Zehen: oben auf dem Ballen kippen die Zehen sonst in die Stufe
+        const z0 = s0.ankleC.z + 0.1;
+        const z1 = s0.ankleC.z + 0.2;
+        const z = (z0 + z1) / 2;
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, h - 0.012, z1 - z0), mats.base))).position.set(0, (h - 0.012) / 2, z);
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.012, z1 - z0), mats.pad))).position.set(0, h - 0.006, z);
         break;
       }
       case 'armPad': {
@@ -1021,10 +1027,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           // Schulterpolster oben auf den Schultern
           parts.push(cushion(loc(sx * 0.15, shY + 0.115, -0.08), loc(sx * 0.15, shY + 0.115, 0.1), 0.1, 0.06, mats));
           parts.push(tube(loc(sx * 0.15, shY + 0.13, 0), loc(sx * 0.28, shY + 0.13, 0), mats, 0.035));
-          parts.push(tube(loc(sx * 0.28, shY + 0.13, 0.27), loc(sx * 0.1, shY - 0.05, 0.3), mats, 0.04));
+          parts.push(tube(loc(sx * 0.28, shY + 0.13, 0.27), loc(sx * 0.1, shY - 0.05, 0.36), mats, 0.04));
         }
         // Brustpolster vor dem Brustbein, die Arme umfassen es
-        parts.push(padBox(0.24, 0.24, 0.07, loc(0, shY - 0.14, 0.3), mats));
+        parts.push(padBox(0.2, 0.24, 0.06, loc(0, shY - 0.14, 0.36), mats));
         for (const o of parts) yoke.add(o);
         yoke.position.set(0, top, axisZ);
         ups.push(() => {
@@ -1127,8 +1133,13 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       }
       case 'treadmill': {
         // Laufband: Deck mit laufendem Band, Seitentrittflächen, Konsole mit Handläufen
-        const soles = sampleK(ctx, () => Math.min(W(b, 'ankleR').y, W(b, 'ankleL').y), [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]);
-        const belt = Math.min(...soles) - 0.075;
+        // Bandoberfläche unter dem tiefsten Punkt von Ferse oder Zehen
+        const lowFoot = () =>
+          Math.min(
+            ...(['R', 'L'] as const).flatMap((S) => [V(0, -0.073, -0.06), V(0, -0.09, 0.27)].map((p) => b.joints[`ankle${S}`].localToWorld(p).y)),
+          );
+        const soles = sampleK(ctx, lowFoot, Array.from({ length: 16 }, (_, i) => i / 16));
+        const belt = Math.min(...soles) - 0.004;
         const zc = s0.hipC.z - 0.05;
         const len = 1.7;
         add(padBox(0.8, belt - 0.02, len + 0.1, V(0, (belt - 0.02) / 2, zc), mats)).material = mats.base;
