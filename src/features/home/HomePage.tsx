@@ -11,6 +11,8 @@ import { CardioSheet } from '../cardio/CardioSheet';
 import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plans';
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
+import { DayPreview } from './DayPreview';
+import { sessionMappingFor } from '../../local/dayPlan';
 
 export function HomePage() {
   const nav = useNavigate();
@@ -52,7 +54,9 @@ export function HomePage() {
 
   const start = async () => {
     const deload = (await deloadState()).active;
-    const s = await save('sessions', { gymId: validGym, planDayId: dayId || undefined, startedAt: Date.now(), deload: deload || undefined });
+    // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
+    const mapping = dayId ? await sessionMappingFor(dayId, validGym) : {};
+    const s = await save('sessions', { gymId: validGym, planDayId: dayId || undefined, startedAt: Date.now(), deload: deload || undefined, ...mapping });
     await setMeta('lastStart', { gymId: validGym, dayId });
     nav(`/session/${s.id}`);
   };
@@ -175,6 +179,7 @@ export function HomePage() {
               </Link>
             )}
           </label>
+          {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
           <Button className="w-full" disabled={!validGym} onClick={start}>
             Krafttraining starten
           </Button>

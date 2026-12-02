@@ -14,6 +14,7 @@ import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, remove, save } from '../../local/db';
 import { lastMachineFor, prescriptionOf } from '../../local/queries';
 import { resolveSlotInGym } from '../../local/plans';
+import { planDayForGym } from '../../local/dayPlan';
 import { slotById } from '../../domain/slots';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
@@ -93,13 +94,16 @@ export function ActiveSessionPage() {
     if (!slotMissing.length && !machineMissing.length) return;
     (async () => {
       const nextEf = { ...ef };
+      // gleiche Auflösung wie die Vorschau (ohne doppelte Übungen am Tag); einzelne Plätze notfalls direkt
+      const planned = data.session.planDayId ? await planDayForGym(data.session.planDayId, data.session.gymId) : [];
       for (const u of slotMissing) {
-        const ex = await resolveSlotInGym(u.pde!.slotId!, data.session.gymId);
+        const ex = planned.find((p) => p.id === u.key)?.exerciseId ?? (await resolveSlotInGym(u.pde!.slotId!, data.session.gymId));
         if (ex) nextEf[u.key] = ex;
       }
       const nextMf = { ...mf };
       for (const u of machineMissing) {
-        const m = await lastMachineFor(data.session.gymId, u.exercise.id);
+        const p = planned.find((x) => x.id === u.key && x.exerciseId === u.exercise.id && x.machineId);
+        const m = p?.machineId ?? (await lastMachineFor(data.session.gymId, u.exercise.id));
         if (m) nextMf[u.key] = m;
         else if (u.exercise.freeWeight) nextMf[u.key] = '';
       }

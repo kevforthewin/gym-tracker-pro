@@ -1,0 +1,77 @@
+/**
+ * Vorschau „So läuft dein Training heute in diesem Gym“: Übungen des Plantags, aufgelöst auf die Geräte des Gyms,
+ * mit dem letzten Arbeitssatz. Genau diese Zuordnung wird beim Start übernommen.
+ */
+import { useLiveQuery } from 'dexie-react-hooks';
+import { AlertTriangle, Repeat2 } from 'lucide-react';
+import { TechnikTile } from '../../components/Technik';
+import { ExerciseName } from '../../components/ExerciseName';
+import { REASON_LABEL } from '../../domain/dayPlan';
+import { fmtNumber } from '../../domain/units';
+import { all } from '../../local/db';
+import { planDayForGym } from '../../local/dayPlan';
+import { machineViews } from '../../local/queries';
+
+export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: string; gymName: string }) {
+  const data = useLiveQuery(async () => {
+    const [items, exercises, machines] = await Promise.all([planDayForGym(dayId, gymId), all('exercises'), all('gymMachines')]);
+    const views = new Map((await machineViews(machines.filter((m) => m.gymId === gymId))).map((m) => [m.id, m]));
+    return { items, ex: new Map(exercises.map((e) => [e.id, e])), views };
+  }, [dayId, gymId]);
+  if (!data) return null;
+  const shown = data.items.filter((i) => !i.skipped);
+  const skipped = data.items.length - shown.length;
+  const missing = shown.filter((i) => i.reason === 'missing').length;
+  if (!data.items.length) return null;
+  return (
+    <div className="rounded-2xl bg-black/40 p-3">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Heute in {gymName}</p>
+      <ul className="divide-y divide-slate-800/70">
+        {shown.map((it) => {
+          const ex = data.ex.get(it.exerciseId);
+          if (!ex) return null;
+          const m = it.machineId ? data.views.get(it.machineId) : undefined;
+          // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname; sonst Modell bzw. warum diese Übung
+          const base = ex.name.toLowerCase().replace(/\s*\(.*\)/, '');
+          const label = m && !m.label.toLowerCase().includes(base) && !base.includes(m.label.toLowerCase()) ? m.label : undefined;
+          const where = it.machineId === '' ? 'Freihantel' : [label, m?.modelTitle].filter(Boolean).join(' · ') || REASON_LABEL[it.reason];
+          return (
+            <li key={it.id} className="flex items-center gap-3 py-2">
+              <TechnikTile exercise={ex} size="sm" />
+              <span className="min-w-0 flex-1">
+                <ExerciseName name={ex.name} className="block text-sm font-semibold leading-snug" />
+                {it.reason === 'missing' ? (
+                  <span className="flex items-center gap-1 text-xs text-amber-300">
+                    <AlertTriangle size={12} /> {REASON_LABEL.missing} – im Training wählen
+                  </span>
+                ) : (
+                  <span className="block truncate text-xs text-slate-500">
+                    {where}
+                    {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> · Modell kennst du aus {it.knownFrom}</span>}
+                  </span>
+                )}
+              </span>
+              {it.last && (
+                <span className="shrink-0 text-right text-xs tabular-nums">
+                  <span className="font-semibold text-slate-200">
+                    {it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : `${it.last.r} Wdh.`}
+                  </span>
+                  <span className="block text-[10px] text-slate-500">{it.last.sameMachine ? 'zuletzt' : 'zuletzt, anderes Gerät'}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {(skipped > 0 || missing > 0) && (
+        <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
+          <Repeat2 size={12} className="mt-0.5 shrink-0" />
+          <span>
+            {skipped > 0 && `${skipped} Übung${skipped === 1 ? '' : 'en'} hier ausgeblendet. `}
+            Übungen tauschst du im Training mit einem Tipp.
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}

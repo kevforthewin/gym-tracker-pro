@@ -4,6 +4,7 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, Eye, EyeOff, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { planDayForGym } from '../../local/dayPlan';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { myGyms } from '../../local/queries';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -35,6 +36,11 @@ export function PlanPage() {
   const gyms = useLiveQuery(myGyms, []);
   const gymMachines = useLiveQuery(async () => (gymId ? (await db.gymMachines.where('gymId').equals(gymId).toArray()).filter(alive) : []), [gymId]);
   const gymName = new Map(gyms?.map((g) => [g.id, g.name]));
+  // mit Gym-Filter: welche Übung jeder Bewegungsplatz dort wird (gleiche Auflösung wie beim Start)
+  const planned = useLiveQuery(
+    async () => (gymId && days ? new Map((await Promise.all(days.map((d) => planDayForGym(d.id, gymId)))).flat().map((i) => [i.id, i])) : undefined),
+    [gymId, days, pdes],
+  );
   const setGym = (g: string) => {
     const next = new URLSearchParams(params);
     if (g) next.set('gym', g);
@@ -200,7 +206,9 @@ export function PlanPage() {
                     partner={partner}
                     name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
                     hint={
-                      p.slotId
+                      p.slotId && planned?.get(p.id)
+                        ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}${planned.get(p.id)!.reason === 'missing' ? ' (kein Gerät erfasst)' : ''}`
+                        : p.slotId
                         ? (slotById(p.slotId)?.alternatives ?? [])
                             .map((a) => exercises?.get(a)?.name)
                             .filter(Boolean)
