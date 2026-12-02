@@ -195,6 +195,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   const note = useLiveQuery(async () => (await all('machineNotes')).find((n) => n.machineId === machine.id), [machine.id]);
   const [text, setText] = useState<string | null>(null);
   const [step, setStep] = useState(String(machine.weightStepKg));
+  const [label, setLabel] = useState(machine.label);
   const [choosing, setChoosing] = useState(false);
   const current = useLiveQuery(async () => {
     const m = await db.gymMachines.get(machine.id);
@@ -211,6 +212,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
     }
     const s = Number(step.replace(',', '.'));
     if (mine && s > 0 && s !== machine.weightStepKg) await patch('gymMachines', machine.id, { weightStepKg: s });
+    if (mine && label.trim() && label.trim() !== machine.label) await patch('gymMachines', machine.id, { label: label.trim() });
     onClose();
   };
 
@@ -262,6 +264,11 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             </Button>
           )}
         </div>
+        {mine && (
+          <Field label="Name im Gym">
+            <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
+          </Field>
+        )}
         <Field label="Meine Einstellungen (privat)">
           <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
         </Field>
