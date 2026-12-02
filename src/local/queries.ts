@@ -4,7 +4,7 @@ import { loadStep } from '../domain/loadStep';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
 import { computeTarget, type Prescription, type Target } from '../domain/progression';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
-import { alive, all, db, save } from './db';
+import { alive, all, db, patch, save } from './db';
 
 export const counted = (s: SetEntry) => !s.isWarmup && !s.excluded && !s.deletedAt;
 
@@ -77,13 +77,15 @@ export async function searchModels(q: string, exerciseId?: string): Promise<(Equ
   const mfM = new Map(mfs.map((m) => [m.id, m]));
   const exName = new Map(exercises.map((e) => [e.id, e.name]));
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return models
-    .filter((m) => !exerciseId || m.exerciseId === exerciseId)
-    .map((m) => ({ ...m, title: modelTitle(m, mfM.get(m.manufacturerId)) }))
-    .filter((m) => words.every((w) => `${m.title} ${exName.get(m.exerciseId ?? '') ?? ''}`.toLowerCase().includes(w)))
-    // geprüfte Herstellermodelle zuerst
-    .sort((a, b) => Number(!!b.verified) - Number(!!a.verified) || a.title.localeCompare(b.title, 'de'))
-    .slice(0, 60);
+  return (
+    models
+      .filter((m) => !exerciseId || m.exerciseId === exerciseId)
+      .map((m) => ({ ...m, title: modelTitle(m, mfM.get(m.manufacturerId)) }))
+      .filter((m) => words.every((w) => `${m.title} ${exName.get(m.exerciseId ?? '') ?? ''}`.toLowerCase().includes(w)))
+      // geprüfte Herstellermodelle zuerst
+      .sort((a, b) => Number(!!b.verified) - Number(!!a.verified) || a.title.localeCompare(b.title, 'de'))
+      .slice(0, 60)
+  );
 }
 
 /** Alle gewerteten Sätze einer Übung als Historien-Sätze */
@@ -112,7 +114,25 @@ export async function exerciseHistSets(exerciseId: string, skipDeload = false): 
 }
 
 export async function allHistMachines(): Promise<HistMachine[]> {
-  return (await db.gymMachines.toArray()).map(({ id, gymId, exerciseId, modelId }) => ({ id, gymId, exerciseId, modelId }));
+  const keys = await deviceKeys();
+  return (await db.gymMachines.toArray()).map(({ id, gymId, exerciseId, modelId }) => ({ id, gymId, exerciseId, modelId, deviceKey: keys.get(id) }));
+}
+
+/** Gerät → Schlüssel „gleiches Gerät“: eigene Verknüpfung (privat), sonst Herstellermodell */
+export async function deviceKeys(): Promise<Map<string, string>> {
+  const [machines, notes] = await Promise.all([db.gymMachines.toArray(), db.machineNotes.toArray()]);
+  const link = new Map(
+    notes
+      .filter(alive)
+      .filter((n) => n.linkKey)
+      .map((n) => [n.machineId, n.linkKey!]),
+  );
+  const out = new Map<string, string>();
+  for (const m of machines) {
+    const k = link.get(m.id) ?? (m.modelId ? `model:${m.modelId}` : undefined);
+    if (k) out.set(m.id, k);
+  }
+  return out;
 }
 
 export interface TargetInfo {
@@ -130,13 +150,8 @@ export async function targetFor(args: {
   startWeightKg?: number;
 }): Promise<TargetInfo> {
   const [sets, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
-  const levels = historyLevels(
-    { machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight || !args.machine },
-    sets,
-    machines,
-    args.excludeSessionId,
-  );
-  const used = bestLevel(levels, args.exercise.freeWeight || !args.machine);
+  const levels = historyLevels({ machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight }, sets, machines, args.excludeSessionId);
+  const used = bestLevel(levels, args.exercise.freeWeight);
   const target = computeTarget({
     type: args.exercise.type,
     prescription: args.prescription,
@@ -150,9 +165,7 @@ export async function targetFor(args: {
 }
 
 export const prescriptionOf = (p?: PlanDayExercise): Prescription =>
-  p
-    ? { sets: p.sets, repMin: p.repMin, repMax: p.repMax, targetDurationSec: p.targetDurationSec, targetDistanceM: p.targetDistanceM }
-    : { sets: 3, repMin: 8, repMax: 12 };
+  p ? { sets: p.sets, repMin: p.repMin, repMax: p.repMax, targetDurationSec: p.targetDurationSec, targetDistanceM: p.targetDistanceM } : { sets: 3, repMin: 8, repMax: 12 };
 
 /** Zuletzt in diesem Gym für die Übung genutztes Gerät */
 export async function lastMachineFor(gymId: string, exerciseId: string): Promise<string | undefined> {
@@ -163,3 +176,20 @@ export async function lastMachineFor(gymId: string, exerciseId: string): Promise
   sets.sort((a, b) => b.createdAt - a.createdAt);
   return sets[0]?.machineId ?? machines[0].id;
 }
+
+async function setLinkKey(machineId: string, linkKey: string) {
+  const note = (await db.machineNotes.toArray()).find((n) => alive(n) && n.machineId === machineId);
+  if (note) await patch('machineNotes', note.id, { linkKey });
+  else await save('machineNotes', { machineId, note: '', linkKey });
+}
+
+/** „Gleiches Gerät wie dort“ (nur für dich): Gerät `machineId` mit Gerät `otherId` aus einem anderen Gym verknüpfen */
+export async function linkMachines(machineId: string, otherId: string) {
+  const keys = await deviceKeys();
+  const key = keys.get(otherId) ?? `link:${otherId}`;
+  if (!keys.get(otherId)) await setLinkKey(otherId, key);
+  await setLinkKey(machineId, key);
+}
+
+/** Verknüpfung lösen – das Gerät steht danach für sich (auch ohne Herstellermodell-Vergleich) */
+export const unlinkMachine = (machineId: string) => setLinkKey(machineId, `own:${machineId}`);

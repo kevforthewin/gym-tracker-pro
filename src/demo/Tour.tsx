@@ -13,7 +13,7 @@ import { hasDemo, loadDemo, removeDemo } from './demoData';
 function GymsVisual() {
   const rows = [
     { gym: 'Studio Ehrenfeld', machine: 'Brustpresse · Hoist', last: '50 kg × 10', active: true },
-    { gym: 'Studio Südstadt', machine: 'Brustpresse · Matrix', last: '45 kg × 12' },
+    { gym: 'Studio Südstadt', machine: 'Brustpresse', last: '45 kg × 12' },
     { gym: 'Studio Nippes', machine: 'Brustpresse · Technogym', last: '52,5 kg × 8' },
   ];
   return (
@@ -54,7 +54,11 @@ function SetVisual() {
       <div className="space-y-1.5">
         {rows.map((r) => (
           <div key={r.n} className={`grid grid-cols-[1.6rem_1fr_3rem_2.6rem_2.4rem] items-center gap-2 rounded-xl px-1.5 py-1.5 ${r.done ? 'bg-emerald-500/10' : ''}`}>
-            <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${r.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}>{r.n}</span>
+            <span
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${r.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
+            >
+              {r.n}
+            </span>
             <span className="text-xs tabular-nums text-slate-500">{r.prev}</span>
             <span className={`text-center text-sm font-semibold tabular-nums ${r.done ? '' : 'text-slate-500'}`}>{r.kg}</span>
             <span className={`text-center text-sm font-semibold tabular-nums ${r.done ? '' : 'text-slate-500'}`}>{r.reps}</span>
@@ -77,19 +81,19 @@ function ModelVisual() {
       <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-80">
         <span className="block text-xs text-slate-500">Studio Südstadt</span>
         <span className="flex items-baseline justify-between">
-          <span className="font-semibold">Brustpresse · Matrix</span>
+          <span className="font-semibold">Brustpresse</span>
           <span className="text-sm font-semibold tabular-nums">45 kg × 12</span>
         </span>
       </div>
       <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
-        <Link2 size={15} /> gleiches Herstellermodell <ArrowDown size={14} />
+        <Link2 size={15} /> „Gleiches Gerät“ – ein Tipp <ArrowDown size={14} />
       </div>
       <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
         <span className="flex items-center justify-between text-xs">
           <span className="text-slate-400">Studio Nippes · erster Besuch</span>
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">kennst du</span>
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">gleiches Gerät</span>
         </span>
-        <span className="mt-0.5 block font-semibold">Brustpresse · Matrix</span>
+        <span className="mt-0.5 block font-semibold">Brustpresse</span>
         <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm">
           <span className="text-slate-400">Ziel heute</span>
           <span className="ml-auto font-semibold tabular-nums">45 kg × 13</span>
@@ -137,7 +141,7 @@ function StartVisual() {
   const steps = [
     { t: 'Gym wählen', d: 'Kölner Urban-Sports-Club-Studios sind schon drin.' },
     { t: 'Vorlage nehmen', d: 'Upper/Lower, Push/Pull/Legs, Ganzkörper.' },
-    { t: 'Geräte erfassen', d: 'Beim ersten Training: Modell antippen.' },
+    { t: 'Einfach trainieren', d: 'Geräte musst du nicht erfassen – sie entstehen beim Training.' },
   ];
   return (
     <ol className="w-full max-w-xs space-y-2 text-left">
@@ -180,9 +184,9 @@ const SLIDES = [
   },
   {
     visual: ModelVisual,
-    kicker: 'Gleiches Modell erkannt',
-    title: 'Neues Studio, bekanntes Gerät.',
-    text: 'Jedes Gerät hängt an seinem Herstellermodell. Steht dieselbe Matrix-Brustpresse in einem anderen Gym, startest du dort mit deinen Werten statt mit Herumprobieren.',
+    kicker: 'Bekanntes Gerät, neues Studio',
+    title: 'Ein Tipp, und deine Werte ziehen mit.',
+    text: 'Machst du eine Übung zum ersten Mal in einem anderen Gym, fragt HopTrack kurz: gleiches Gerät wie dort? Dann startest du mit deinen Werten statt mit Herumprobieren. Ohne Herstellerlisten, ohne Formular.',
   },
   {
     visual: PlanVisual,

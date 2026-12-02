@@ -2,7 +2,7 @@ import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
-import { ExerciseName, shortLine } from '../../components/ExerciseName';
+import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
 import { ArrowDown, ArrowRight, ArrowUp, Check, Rotate3d, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
@@ -10,7 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, IconButton, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
-import { targetFor } from '../../local/queries';
+import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { e1rm } from '../../domain/metrics';
 import type { Prescription, WorkSet } from '../../domain/progression';
@@ -41,6 +41,8 @@ interface Props {
   deload?: boolean;
   sets: SetEntry[];
   onPickMachine: () => void;
+  /** Gerät in diesem Gym anlegen, falls noch keins da ist (Gerät entsteht beim Trainieren) */
+  ensureMachine?: () => Promise<GymMachine>;
   onMove?: (dir: 'up' | 'down') => void;
   onRemove?: () => void;
   /** „Heute nicht“: Übung für dieses Training ausblenden */
@@ -56,7 +58,24 @@ interface Props {
 const scoreOf = (type: Exercise['type'], s: WorkSet) =>
   type === 'time_distance' ? (s.distanceM ?? 0) || (s.durationSec ?? 0) : type === 'bodyweight' && !s.weightKg ? (s.reps ?? 0) : e1rm(s.weightKg ?? 0, s.reps ?? 0);
 
-export function ExerciseCard({ sessionId, exercise, machine, alternatives, prescription, sets, onPickMachine, onMove, onRemove, slot, deload, onSkip, plan, pair }: Props) {
+export function ExerciseCard({
+  sessionId,
+  gymId,
+  exercise,
+  machine,
+  alternatives,
+  prescription,
+  sets,
+  onPickMachine,
+  ensureMachine,
+  onMove,
+  onRemove,
+  slot,
+  deload,
+  onSkip,
+  plan,
+  pair,
+}: Props) {
   const nav = useNavigate();
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
   const info = useLiveQuery(
@@ -64,12 +83,8 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId],
   );
-  const note = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id)?.note : undefined), [machine?.id]);
-  const modelLine = useLiveQuery(async () => {
-    const m = machine?.modelId ? await db.equipmentModels.get(machine.modelId) : undefined;
-    const mf = m ? await db.manufacturers.get(m.manufacturerId) : undefined;
-    return m ? `${[mf?.name, shortLine(m.line)].filter(Boolean).join(' ')} · ${m.name}` : undefined;
-  }, [machine?.modelId]);
+  const noteRow = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id) : undefined), [machine?.id]);
+  const note = noteRow?.note || undefined;
   const [menu, setMenu] = useState(false);
   const [explain, setExplain] = useState(false);
   const views = SHOW_EXERCISE_DEMOS ? movementViewsFor(exercise) : [];
@@ -91,6 +106,19 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
       ? 'Neues Gerät – Startgewicht wählen'
       : 'Erstes Mal';
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
+  // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
+  const elsewhere =
+    !exercise.freeWeight && !used && !noteRow?.linkKey ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1) : undefined;
+  const elsewhereGym = useLiveQuery(async () => (elsewhere?.gymId ? (await db.gyms.get(elsewhere.gymId))?.name : undefined), [elsewhere?.gymId]);
+  // verknüpftes Gerät: Gym, aus dem die Werte stammen
+  const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
+  const linkedGym = useLiveQuery(async () => (linkedGymId ? (await db.gyms.get(linkedGymId))?.name : undefined), [linkedGymId]);
+  const decide = async (same: boolean) => {
+    const m = machine ?? (ensureMachine ? await ensureMachine() : undefined);
+    if (!m || !elsewhere?.machineId) return;
+    if (same) await linkMachines(m.id, elsewhere.machineId);
+    else await unlinkMachine(m.id);
+  };
 
   const [details, setDetails] = useState(false);
   const firstTarget = target?.sets[0];
@@ -108,18 +136,20 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
             ? 'Neues Gerät – Startgewicht wählen'
             : 'Erstes Mal – Startgewicht wählen';
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
-  // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht das Modell
+  // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht „Gerät hier“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
   const machineText = machine
     ? sameName
-      ? (modelLine ?? 'Gerät im Gym')
+      ? linkedGym
+        ? `wie in ${linkedGym}`
+        : 'Gerät hier'
       : machine.label
     : exercise.freeWeight
       ? 'Freihantel'
       : needsMachine
         ? 'Gerät wählen'
-        : 'Ohne Gerät';
-  const subText = machine ? (sameName ? undefined : modelLine) : exercise.freeWeight ? 'alle Gyms' : undefined;
+        : 'Gerät hier';
+  const subText = machine && !sameName && linkedGym ? `wie in ${linkedGym}` : !machine && exercise.freeWeight ? 'alle Gyms' : undefined;
 
   const sideSplit = pair ? splitSide(exercise.name) : undefined;
   const machineButton = (
@@ -146,32 +176,32 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
       {pair === 'second' ? (
         sideRow
       ) : (
-      <>
-      {/* Kopf: Muskel-Icon, Übung, Gerät (antippen = wechseln), Aktionen */}
-      <div className="flex items-start gap-3">
-        <TechnikTile exercise={exercise} />
-        <div className="min-w-0 flex-1">
-          {slot && <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{slot.label}</p>}
-          <h3 className="text-lg font-bold leading-snug">
-            {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
-            <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
-          </h3>
-          {!pair && machineButton}
-        </div>
-        <div className="-mr-1 flex shrink-0">
-          <IconButton label="Optionen" className="h-9 w-9 bg-transparent" onClick={() => setMenu(true)}>
-            <MoreHorizontal size={18} strokeWidth={2} />
-          </IconButton>
-          {onSkip && sets.length === 0 && (
-            <IconButton label="Heute nicht" className="h-9 w-9 bg-transparent" onClick={onSkip}>
-              <X size={18} strokeWidth={2} />
-            </IconButton>
-          )}
-        </div>
-      </div>
+        <>
+          {/* Kopf: Muskel-Icon, Übung, Gerät (antippen = wechseln), Aktionen */}
+          <div className="flex items-start gap-3">
+            <TechnikTile exercise={exercise} />
+            <div className="min-w-0 flex-1">
+              {slot && <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{slot.label}</p>}
+              <h3 className="text-lg font-bold leading-snug">
+                {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
+                <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
+              </h3>
+              {!pair && machineButton}
+            </div>
+            <div className="-mr-1 flex shrink-0">
+              <IconButton label="Optionen" className="h-9 w-9 bg-transparent" onClick={() => setMenu(true)}>
+                <MoreHorizontal size={18} strokeWidth={2} />
+              </IconButton>
+              {onSkip && sets.length === 0 && (
+                <IconButton label="Heute nicht" className="h-9 w-9 bg-transparent" onClick={onSkip}>
+                  <X size={18} strokeWidth={2} />
+                </IconButton>
+              )}
+            </div>
+          </div>
 
-      {sideRow}
-      </>
+          {sideRow}
+        </>
       )}
 
       {/* Eine kurze Hinweiszeile – Details beim Antippen */}
@@ -204,9 +234,32 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
         </div>
       )}
 
+      {elsewhere && sets.length === 0 && (
+        <div className="mt-3 rounded-2xl bg-sky-500/10 p-3 text-sm">
+          <p className="text-sky-100">
+            <span className="font-semibold text-white">Neu hier.</span> In {elsewhereGym ?? 'einem anderen Gym'} zuletzt{' '}
+            {elsewhere.sets
+              .slice(0, 1)
+              .map((x) => fmtSet(exercise.type, x))
+              .join('')}
+            .
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Button className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
+              Gleiches Gerät
+            </Button>
+            <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>
+              Anderes Gerät
+            </Button>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">Gleiches Gerät: deine Gewichte von dort gelten hier weiter.</p>
+        </div>
+      )}
+
       {target && (
         <div className="mt-3">
           <SetTable
+            ensureMachine={ensureMachine}
             sessionId={sessionId}
             exercise={exercise}
             machine={machine}
@@ -344,7 +397,7 @@ export function ExerciseCard({ sessionId, exercise, machine, alternatives, presc
   );
 }
 
-/** Gerät für eine Übung im Gym auswählen (oder neu anlegen) */
+/** Gerät für eine Übung im Gym auswählen – oder ein weiteres per Stichwort anlegen („Matrix“, „hinten links“) */
 export function PickMachineModal({
   open,
   onClose,
@@ -358,12 +411,16 @@ export function PickMachineModal({
   exercise?: Exercise;
   machines: GymMachine[];
   onPick: (id: string | undefined) => void;
-  onAddNew: () => void;
+  onAddNew: (label: string) => void;
 }) {
+  const [label, setLabel] = useState('');
   const ids = machines.map((m) => m.id).join();
   const lastUse = useLiveQuery(async () => {
     const m = new Map<string, number>();
-    for (const s of await db.sets.where('exerciseId').equals(exercise?.id ?? '').toArray())
+    for (const s of await db.sets
+      .where('exerciseId')
+      .equals(exercise?.id ?? '')
+      .toArray())
       if (s.machineId) m.set(s.machineId, Math.max(m.get(s.machineId) ?? 0, s.createdAt));
     return m;
   }, [exercise?.id, ids]);
@@ -387,9 +444,22 @@ export function PickMachineModal({
           </li>
         )}
       </ul>
-      <Button variant="secondary" className="mt-3 w-full" onClick={onAddNew}>
-        + Neues Gerät in diesem Gym
-      </Button>
+      <div className="mt-3 rounded-2xl bg-slate-800/60 p-3">
+        <span className="label">{machines.length ? 'Anderes Gerät hier' : 'Gerät hier benennen (optional)'}</span>
+        <div className="flex gap-2">
+          <input className="input" placeholder="z. B. Matrix, hinten links" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <Button
+            className="shrink-0"
+            disabled={!label.trim()}
+            onClick={() => {
+              onAddNew(label.trim());
+              setLabel('');
+            }}
+          >
+            Hinzufügen
+          </Button>
+        </div>
+      </div>
     </Modal>
   );
 }

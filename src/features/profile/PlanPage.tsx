@@ -344,7 +344,7 @@ function PdeRow({
           {off ? (
             <span className="block text-xs text-slate-400">in {gym!.name} ausgeblendet</span>
           ) : noMachine ? (
-            <span className="block text-xs text-amber-300">kein Gerät in {gym!.name} erfasst</span>
+            <span className="block text-xs text-slate-500">neu in {gym!.name}</span>
           ) : (
             !gym && skippedIn.length > 0 && <span className="block text-xs text-slate-500">nicht in: {skippedIn.join(', ')}</span>
           )}

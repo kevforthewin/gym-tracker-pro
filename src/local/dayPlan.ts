@@ -5,6 +5,7 @@
  */
 import { resolveDay, type DayContext, type DayItem } from '../domain/dayPlan';
 import { all, db } from './db';
+import { deviceKeys } from './queries';
 
 export interface DayPreviewItem extends DayItem {
   /** letzter Arbeitssatz (schwerster) mit diesem Gerät bzw. dieser Übung */
@@ -12,7 +13,9 @@ export interface DayPreviewItem extends DayItem {
 }
 
 async function dayContext(gymId: string) {
-  const [sessions, sets, machines, exercises, gyms] = await Promise.all([all('sessions'), all('sets'), all('gymMachines'), all('exercises'), all('gyms')]);
+  const [sessions, sets, raw, exercises, gyms, keys] = await Promise.all([all('sessions'), all('sets'), all('gymMachines'), all('exercises'), all('gyms'), deviceKeys()]);
+  // „Modell“ = Gerät-Schlüssel: eigene Verknüpfung „gleiches Gerät“, sonst Herstellermodell
+  const machines = raw.map((m) => ({ ...m, modelId: keys.get(m.id) }));
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const machineById = new Map(machines.map((m) => [m.id, m]));
   const gymName = new Map(gyms.map((g) => [g.id, g.name]));

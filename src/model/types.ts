@@ -102,6 +102,8 @@ export interface MachineNote extends Owned {
   machineId: string;
   note: string;
   startWeightKg?: number;
+  /** „Gleiches Gerät wie …“ (nur für dich): Geräte mit demselben Schlüssel gelten als dasselbe Gerät in verschiedenen Gyms */
+  linkKey?: string;
 }
 
 export interface Plan extends Owned {
@@ -212,17 +214,7 @@ export const isCardioExercise = (e: { muscleGroup?: string }) => e.muscleGroup =
 
 /** Tabellen-Namen (lokal = remote, remote in snake_case) */
 export const SHARED_TABLES = ['manufacturers', 'equipmentModels', 'exercises', 'gyms', 'gymMachines'] as const;
-export const PRIVATE_TABLES = [
-  'userGyms',
-  'machineNotes',
-  'plans',
-  'planDays',
-  'planDayExercises',
-  'sessions',
-  'sets',
-  'bodyweights',
-  'cardio',
-] as const;
+export const PRIVATE_TABLES = ['userGyms', 'machineNotes', 'plans', 'planDays', 'planDayExercises', 'sessions', 'sets', 'bodyweights', 'cardio'] as const;
 export type SharedTable = (typeof SHARED_TABLES)[number];
 export type PrivateTable = (typeof PRIVATE_TABLES)[number];
 export type SyncTable = SharedTable | PrivateTable;

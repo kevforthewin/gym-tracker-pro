@@ -113,8 +113,8 @@ export function resolveDay(items: DayInputItem[], ctx: DayContext): DayItem[] {
 
 export const REASON_LABEL: Record<DayReason, string> = {
   'last-here': 'zuletzt hier gemacht',
-  'model-known': 'Modell kennst du',
+  'model-known': 'gleiches Gerät wie woanders',
   machine: 'Gerät hier vorhanden',
   free: 'Freihantel',
-  missing: 'kein Gerät erfasst',
+  missing: 'neu in diesem Gym',
 };

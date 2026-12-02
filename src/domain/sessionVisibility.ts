@@ -2,7 +2,7 @@
  * Welche Übungen eines Trainings werden ausgeblendet (unten eingeklappt)?
  * - manuell „heute nicht“
  * - Alternative zu einer Übung, die heute schon gemacht wird (gleiche Bewegung, z. B. Brustpresse ↔ Bankdrücken)
- * - kein Gerät in diesem Gym (und keine Freihantel)
+ * (Fehlt ein Gerät im Gym, bleibt die Übung sichtbar – das Gerät entsteht beim ersten Satz.)
  * Übungen mit gespeicherten Sätzen werden nie ausgeblendet; „zurückgeholte“ bleiben sichtbar.
  */
 import { SLOTS } from './slots';
@@ -24,12 +24,7 @@ export interface VisUnit {
   gymExcluded?: boolean;
 }
 
-export type HiddenReason =
-  | { type: 'skipped' }
-  | { type: 'sibling'; of: string }
-  | { type: 'duplicate'; of: string }
-  | { type: 'noMachine' }
-  | { type: 'gymExcluded' };
+export type HiddenReason = { type: 'skipped' } | { type: 'sibling'; of: string } | { type: 'duplicate'; of: string } | { type: 'noMachine' } | { type: 'gymExcluded' };
 
 /** Bewegungsgruppen einer Übung (über die Alternativen der Plätze) */
 function groupsOf(u: VisUnit): Set<string> {
@@ -64,7 +59,6 @@ export function hiddenUnits(units: VisUnit[], skipped: string[] = [], shown: str
       out.set(u.key, { type: 'duplicate', of: first.name });
       continue;
     }
-    if (!u.slotId && !u.freeWeight && !u.hasMachineInGym) out.set(u.key, { type: 'noMachine' });
   }
   return out;
 }

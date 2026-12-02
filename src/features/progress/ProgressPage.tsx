@@ -9,7 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, PageHeader, Segmented } from '../../components/ui';
 import { all, db } from '../../local/db';
-import { exerciseHistSets, machineViews } from '../../local/queries';
+import { deviceKeys, exerciseHistSets, machineViews } from '../../local/queries';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
@@ -90,6 +90,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
     const machineIds = [...new Set(sets.map((s) => s.machineId).filter(Boolean))] as string[];
     const machines = await machineViews((await db.gymMachines.bulkGet(machineIds)).filter((m) => !!m));
     const gyms = new Map((await all('gyms')).map((g) => [g.id, g.name]));
+    const keys = await deviceKeys();
     const score = (list: typeof sets) =>
       exercise.type === 'time_distance'
         ? Math.max(...list.map((s) => (s.distanceM ? s.distanceM / 1000 : (s.durationSec ?? 0) / 60)))
@@ -108,8 +109,8 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
       return {
         key: k,
         label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : 'Freihantel · alle Gyms',
-        sub: m?.modelTitle ?? (m ? 'ohne Modell' : ''),
-        modelId: m?.modelId,
+        sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : '',
+        modelId: m ? keys.get(m.id) : undefined,
         points: [...bySession.values()].map((l) => ({ date: Math.min(...l.map((s) => s.date)), value: score(l) })).sort((a, b) => a.date - b.date),
       };
     });
@@ -118,8 +119,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
 
   const [focus, setFocus] = useState<string>('all');
   const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? 'Wdh.' : 'kg';
-  const metric =
-    exercise.type === 'time_distance' ? 'Bestwert (km bzw. min)' : exercise.type === 'bodyweight' ? 'Max. Wiederholungen' : 'Geschätztes 1RM (kg)';
+  const metric = exercise.type === 'time_distance' ? 'Bestwert (km bzw. min)' : exercise.type === 'bodyweight' ? 'Max. Wiederholungen' : 'Geschätztes 1RM (kg)';
 
   const visible = useMemo(() => {
     if (!data) return [];

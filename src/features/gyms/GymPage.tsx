@@ -2,7 +2,7 @@ import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
-import { ChevronRight, ExternalLink, Plus, X } from 'lucide-react';
+import { ChevronRight, ExternalLink, Plus } from 'lucide-react';
 import { UscPlans } from './UscPlans';
 import { MergeGym } from './MergeGym';
 import { Duplicates } from './Duplicates';
@@ -14,12 +14,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Field, Modal, PageHeader, StatRow } from '../../components/ui';
 import { all, currentUserId, db, patch, remove, save } from '../../local/db';
-import { counted, gymBrands, gymMachines, type MachineView } from '../../local/queries';
+import { counted, deviceKeys, gymMachines, linkMachines, unlinkMachine, type MachineView } from '../../local/queries';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
 import type { Split } from '../../model/types';
-import { AddMachineModal, BrandModelChooser } from './MachineForm';
-
+import { AddMachineModal } from './MachineForm';
 
 export function GymPage() {
   const { id = '' } = useParams();
@@ -60,7 +59,7 @@ export function GymPage() {
           <span className="min-w-0 flex-1">
             <ExerciseName name={m.label} className="block text-[15px] font-semibold leading-snug" />
             <span className="line-clamp-1 text-xs text-slate-500">
-              {m.modelTitle ?? (m.exercise?.freeWeight ? 'Freihantel' : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : 'ohne Modell')}
+              {m.exercise?.freeWeight ? 'Freihantel' : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : (m.exercise?.muscleGroup ?? '')}
             </span>
           </span>
           {st && st.best.v > 0 && (
@@ -134,13 +133,13 @@ export function GymPage() {
         ]}
       />
 
-      {id && <GymBrands gymId={id} brands={gym.brands ?? []} />}
-
       {machines?.length === 0 ? (
         <div className="mt-4">
-          <EmptyState title="Noch keine Geräte erfasst.">
-            <p className="mb-3 text-sm">Was du hier anlegst, sehen auch andere Mitglieder dieses Gyms.</p>
-            <Button onClick={() => setAdding({})}>Erstes Gerät hinzufügen</Button>
+          <EmptyState title="Hier hast du noch nicht trainiert.">
+            <p className="mb-3 text-sm">Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.</p>
+            <Button variant="secondary" onClick={() => setAdding({})}>
+              Gerät vorab anlegen
+            </Button>
           </EmptyState>
         </div>
       ) : (
@@ -190,12 +189,16 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   const [text, setText] = useState<string | null>(null);
   const [step, setStep] = useState(String(machine.weightStepKg));
   const [label, setLabel] = useState(machine.label);
-  const [choosing, setChoosing] = useState(false);
-  const current = useLiveQuery(async () => {
-    const m = await db.gymMachines.get(machine.id);
-    const model = m?.modelId ? await db.equipmentModels.get(m.modelId) : undefined;
-    const mf = model ? await db.manufacturers.get(model.manufacturerId) : undefined;
-    return { model, mf };
+  // „Gleiches Gerät wie in …“ (nur für dich): Geräte derselben Übung in anderen Gyms
+  const link = useLiveQuery(async () => {
+    const [machines, gyms, keys] = await Promise.all([all('gymMachines'), all('gyms'), deviceKeys()]);
+    const gymName = new Map(gyms.map((g) => [g.id, g.name]));
+    const others = machines
+      .filter((m) => m.exerciseId === machine.exerciseId && m.gymId !== machine.gymId)
+      .map((m) => ({ id: m.id, title: `${gymName.get(m.gymId) ?? 'Gym'} · ${m.label}`, key: keys.get(m.id) }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'de'));
+    const myKey = keys.get(machine.id);
+    return { others, linked: myKey ? others.filter((o) => o.key === myKey) : [] };
   }, [machine.id]);
   const value = text ?? note?.note ?? '';
 
@@ -211,85 +214,57 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   };
 
   return (
-    <>
-      <Modal open={choosing} onClose={() => setChoosing(false)} title="Modell zuordnen">
-        <BrandModelChooser
-          gymId={machine.gymId}
-          exerciseId={machine.exerciseId}
-          value={current?.model}
-          onChange={async (model) => {
-            if (model) {
-              await patch('gymMachines', machine.id, { modelId: model.id });
-              setChoosing(false);
-            }
-          }}
-        />
-        {current?.model && (
-          <button
-            type="button"
-            className="mt-3 w-full py-2 text-sm text-slate-400"
-            onClick={async () => {
-              await patch('gymMachines', machine.id, { modelId: undefined });
-              setChoosing(false);
-            }}
-          >
-            Modell entfernen
-          </button>
+    <Modal open onClose={onClose} title={machine.label}>
+      <div className="space-y-3 text-sm">
+        <p className="text-slate-400">{machine.exercise?.name}</p>
+        {mine && (
+          <Field label="Name im Gym">
+            <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
+          </Field>
         )}
-      </Modal>
-      <Modal open={!choosing} onClose={onClose} title={machine.label}>
-        <div className="space-y-3 text-sm">
-          <p className="text-slate-400">{machine.exercise?.name}</p>
-          <div className="flex items-center gap-3 rounded-2xl bg-slate-800/60 px-3 py-2.5">
-            <span className="min-w-0 flex-1">
-              <span className="label mb-0">Modell</span>
-              {current?.model ? (
-                <>
-                  <span className="block font-medium text-slate-100">{current.model.name}</span>
-                  <span className="block text-xs text-slate-500">{[current.mf?.name, current.model.line].filter(Boolean).join(' ')}</span>
-                </>
-              ) : (
-                <span className="block text-slate-400">Kein Modell hinterlegt</span>
-              )}
-            </span>
-            {mine && (
-              <Button variant="secondary" className="min-h-9 px-3 py-1 text-sm" onClick={() => setChoosing(true)}>
-                {current?.model ? 'Ändern' : 'Zuordnen'}
-              </Button>
-            )}
-          </div>
+        {!machine.exercise?.freeWeight && !!link?.others.length && (
+          <Field label="Gleiches Gerät wie in … (nur für dich)">
+            <select
+              className="input"
+              value={link.linked[0]?.id ?? ''}
+              onChange={async (e) => (e.target.value ? linkMachines(machine.id, e.target.value) : unlinkMachine(machine.id))}
+            >
+              <option value="">Eigenes Gerät – nicht vergleichen</option>
+              {link.others.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">Gleiches Gerät: deine Gewichte gelten in beiden Gyms und der Verlauf ist vergleichbar.</span>
+          </Field>
+        )}
+        <Field label="Meine Einstellungen (privat)">
+          <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <Field label="Gewichtssprung (kg)">
+          <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
+        </Field>
+        {!mine && <p className="text-xs text-slate-500">Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.</p>}
+        <div className="flex gap-2">
           {mine && (
-            <Field label="Name im Gym">
-              <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
-            </Field>
-          )}
-          <Field label="Meine Einstellungen (privat)">
-            <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
-          </Field>
-          <Field label="Gewichtssprung (kg)">
-            <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
-          </Field>
-          {!mine && <p className="text-xs text-slate-500">Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.</p>}
-          <div className="flex gap-2">
-            {mine && (
-              <Button
-                variant="danger"
-                onClick={async () => {
-                  if (!(await askConfirm('Gerät für alle entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
-                  await remove('gymMachines', machine.id);
-                  onClose();
-                }}
-              >
-                Löschen
-              </Button>
-            )}
-            <Button className="flex-1" onClick={saveAll}>
-              Speichern
+            <Button
+              variant="danger"
+              onClick={async () => {
+                if (!(await askConfirm('Gerät entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
+                await remove('gymMachines', machine.id);
+                onClose();
+              }}
+            >
+              Löschen
             </Button>
-          </div>
+          )}
+          <Button className="flex-1" onClick={saveAll}>
+            Speichern
+          </Button>
         </div>
-      </Modal>
-    </>
+      </div>
+    </Modal>
   );
 }
 
@@ -302,66 +277,4 @@ function relDay(ts: number, short = false): string {
     day: 'numeric',
     month: 'short',
   });
-}
-
-/** Hersteller in diesem Gym: hinterlegt (antippen entfernt) oder aus erfassten Geräten erkannt (antippen bestätigt) */
-function GymBrands({ gymId, brands }: { gymId: string; brands: string[] }) {
-  const data = useLiveQuery(
-    async () => ({
-      list: await gymBrands(gymId),
-      mfs: await all('manufacturers'),
-    }),
-    [gymId, brands.join()],
-  );
-  const [adding, setAdding] = useState(false);
-  if (!data) return null;
-  const name = (id: string) => data.mfs.find((m) => m.id === id)?.name ?? id;
-  const setBrands = (next: string[]) => patch('gyms', gymId, { brands: next });
-  const others = data.mfs.filter((m) => !data.list.some((b) => b.id === m.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  return (
-    <section className="mt-4">
-      <h2 className="label mb-1.5">Gerätehersteller hier</h2>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {data.list.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => setBrands(b.manual ? brands.filter((x) => x !== b.id) : [...brands, b.id])}
-            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold ${b.manual ? 'bg-white text-black' : 'border border-dashed border-slate-600 text-slate-300'}`}
-            title={b.manual ? 'Antippen entfernt den Hersteller' : 'Aus erfassten Geräten erkannt – antippen bestätigt'}
-          >
-            {name(b.id)}
-            {b.machines > 0 && <span className={b.manual ? 'text-slate-500' : 'text-slate-500'}>{b.machines}</span>}
-            {b.manual ? <X size={13} /> : <Plus size={13} />}
-          </button>
-        ))}
-        {adding ? (
-          <select
-            className="input w-auto py-1.5 text-sm"
-            autoFocus
-            value=""
-            onBlur={() => setAdding(false)}
-            onChange={(e) => {
-              if (e.target.value) setBrands([...brands, e.target.value]);
-              setAdding(false);
-            }}
-          >
-            <option value="">Hersteller wählen …</option>
-            {others.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-slate-300">
-            + Hersteller
-          </button>
-        )}
-      </div>
-      <p className="mt-1.5 text-xs text-slate-500">
-        {data.list.length ? 'Beim Erfassen von Geräten stehen diese Hersteller oben.' : 'Welche Marken stehen hier? Dann findest du Geräte schneller.'}
-      </p>
-    </section>
-  );
 }

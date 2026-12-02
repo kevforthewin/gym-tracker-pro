@@ -2,7 +2,7 @@
  * Historie in drei Ebenen – der Kern des Produkts.
  *
  * ① machine   – genau dieses Gerät in diesem Gym
- * ② model     – gleiches Herstellermodell in anderen Gyms (vergleichbare Gewichte)
+ * ② model     – gleiches Gerät in anderen Gyms (von dir verknüpft, früher: gleiches Herstellermodell) – vergleichbare Gewichte
  * ③ exercise  – gleiche Übung, egal welches Gerät (nur Orientierung)
  *
  * Freihantel/Körpergewicht: Gewichte sind überall gleich → Ebene „free“ (über alle Gyms, gilt wie ①).
@@ -16,6 +16,8 @@ export interface HistMachine {
   gymId: string;
   exerciseId: string;
   modelId?: string;
+  /** Gerät-Schlüssel: gleiche Schlüssel = gleiches Gerät (eigene Verknüpfung, sonst Herstellermodell) */
+  deviceKey?: string;
 }
 
 export interface HistSet extends WorkSet {
@@ -35,13 +37,16 @@ export interface LeveledHistory {
 
 export const LEVEL_LABEL: Record<HistoryLevel, string> = {
   machine: 'dieses Gerät',
-  model: 'gleiches Modell',
+  model: 'gleiches Gerät',
   exercise: 'Übung allgemein',
   free: 'Freihantel · alle Gyms',
 };
 
 /** Ob Werte der Ebene als Ziel/Vorbefüllung taugen (Gewichte vergleichbar). */
 export const LEVEL_COMPARABLE: Record<HistoryLevel, boolean> = { machine: true, model: true, exercise: false, free: true };
+
+/** Schlüssel ohne eigene Verknüpfung: Herstellermodell (bestehende Zuordnungen bleiben vergleichbar) */
+export const deviceKeyOf = (m?: { modelId?: string; deviceKey?: string }) => m?.deviceKey ?? (m?.modelId ? `model:${m.modelId}` : undefined);
 
 function group(sets: HistSet[], machines: Map<string, HistMachine>): LeveledHistory['sessions'] {
   const by = new Map<string, HistSet[]>();
@@ -77,9 +82,11 @@ export function historyLevels(
   const mMap = new Map(machines.map((m) => [m.id, m]));
   const relevant = sets.filter((s) => s.exerciseId === target.exerciseId && s.sessionId !== excludeSessionId);
   const machine = target.machine;
-  const sameMachine = machine ? relevant.filter((s) => s.machineId === machine.id) : [];
-  const sameModel = machine?.modelId
-    ? relevant.filter((s) => s.machineId && s.machineId !== machine.id && mMap.get(s.machineId)?.modelId === machine.modelId)
+  // ohne Gerät (Geräteübung, hier noch nichts angelegt): nur Sätze, die ebenfalls ohne Gerät erfasst wurden
+  const sameMachine = machine ? relevant.filter((s) => s.machineId === machine.id) : target.freeWeight ? [] : relevant.filter((s) => !s.machineId);
+  const key = machine ? (mMap.get(machine.id)?.deviceKey ?? deviceKeyOf(machine)) : undefined;
+  const sameModel = key
+    ? relevant.filter((s) => s.machineId && s.machineId !== machine!.id && (mMap.get(s.machineId)?.deviceKey ?? deviceKeyOf(mMap.get(s.machineId))) === key)
     : [];
   return {
     machine: { level: 'machine', sessions: group(sameMachine, mMap) },

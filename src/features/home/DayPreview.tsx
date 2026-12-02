@@ -36,10 +36,10 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
           const ex = data.ex.get(it.exerciseId);
           if (!ex) return null;
           const m = it.machineId ? data.views.get(it.machineId) : undefined;
-          // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname; sonst Modell bzw. warum diese Übung
+          // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname; sonst warum diese Übung
           const base = ex.name.toLowerCase().replace(/\s*\(.*\)/, '');
           const label = m && !m.label.toLowerCase().includes(base) && !base.includes(m.label.toLowerCase()) ? m.label : undefined;
-          const where = it.machineId === '' ? 'Freihantel' : [label, m?.modelTitle].filter(Boolean).join(' · ') || REASON_LABEL[it.reason];
+          const where = it.machineId === '' ? 'Freihantel' : label || REASON_LABEL[it.reason];
           return (
             <li key={it.id} className="flex items-center gap-3 py-2">
               <TechnikTile exercise={ex} size="sm" />
@@ -47,20 +47,18 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
                 <ExerciseName name={ex.name} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
                   <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <AlertTriangle size={12} className="text-amber-300" /> Gerät wählst du beim ersten Satz
+                    <AlertTriangle size={12} className="text-amber-300" /> neu in diesem Gym
                   </span>
                 ) : (
                   <span className="block truncate text-xs text-slate-500">
                     {where}
-                    {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> · Modell kennst du aus {it.knownFrom}</span>}
+                    {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> · gleiches Gerät wie in {it.knownFrom}</span>}
                   </span>
                 )}
               </span>
               {it.last && (
                 <span className="shrink-0 text-right text-xs tabular-nums">
-                  <span className="font-semibold text-slate-200">
-                    {it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : `${it.last.r} Wdh.`}
-                  </span>
+                  <span className="font-semibold text-slate-200">{it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : `${it.last.r} Wdh.`}</span>
                   <span className="block text-[10px] text-slate-500">{it.last.sameMachine ? 'zuletzt' : 'zuletzt, anderes Gerät'}</span>
                 </span>
               )}

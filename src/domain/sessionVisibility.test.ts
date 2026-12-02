@@ -22,11 +22,11 @@ describe('Übungen ausblenden', () => {
     expect(hiddenUnits(units, [], ['Bankdrücken']).has('Bankdrücken')).toBe(false);
   });
 
-  it('manuell „heute nicht“, kein Gerät im Gym, nie mit Sätzen', () => {
+  it('manuell „heute nicht“; fehlendes Gerät blendet nicht aus; nie mit Sätzen', () => {
     const units = [u('A', 'chest-press'), u('B', 'x-custom', { hasMachineInGym: false }), u('C', 'leg-press', { workSets: 2 })];
     const h = hiddenUnits(units, ['A', 'C']);
     expect(h.get('A')).toEqual({ type: 'skipped' });
-    expect(h.get('B')).toEqual({ type: 'noMachine' });
+    expect(h.has('B')).toBe(false);
     expect(h.has('C')).toBe(false);
   });
 

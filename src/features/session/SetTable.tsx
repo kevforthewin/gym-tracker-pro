@@ -23,6 +23,8 @@ interface Props {
   sessionId: string;
   exercise: Exercise;
   machine?: GymMachine;
+  /** Gerät beim ersten Satz automatisch anlegen (Gerät entsteht beim Trainieren) */
+  ensureMachine?: () => Promise<GymMachine>;
   sets: SetEntry[];
   target: WorkSet[];
   /** Sätze des letzten vergleichbaren Trainings (Spalte „Vorher“) */
@@ -37,14 +39,15 @@ const score = (type: Exercise['type'], s: WorkSet) =>
 
 const short = (type: Exercise['type'], s?: WorkSet) => {
   if (!s) return '–';
-  if (type === 'time_distance') return [s.durationSec ? fmtDuration(s.durationSec) : '', s.distanceM ? `${fmtNumber(s.distanceM / 1000, 2)} km` : ''].filter(Boolean).join(' · ') || '–';
+  if (type === 'time_distance')
+    return [s.durationSec ? fmtDuration(s.durationSec) : '', s.distanceM ? `${fmtNumber(s.distanceM / 1000, 2)} km` : ''].filter(Boolean).join(' · ') || '–';
   if (type === 'bodyweight' && !s.weightKg) return `${s.reps ?? '–'} Wdh.`;
   return `${fmtNumber(s.weightKg ?? 0)} × ${s.reps ?? '–'}`;
 };
 
 const GRID = 'grid grid-cols-[2.25rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-2';
 
-export function SetTable({ sessionId, exercise, machine, sets, target, previous, bestBefore, disabled }: Props) {
+export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled }: Props) {
   const type = exercise.type;
   const endurance = type === 'time_distance';
   const [extraRows, setExtraRows] = useState(0);
@@ -53,7 +56,7 @@ export function SetTable({ sessionId, exercise, machine, sets, target, previous,
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
   const rows = Math.max(target.length, sets.length) + extraRows;
   const useEditor = !endurance && !disabled;
-  const focused = !useEditor ? -1 : focusIdx ?? (sets.length < rows ? sets.length : -1);
+  const focused = !useEditor ? -1 : (focusIdx ?? (sets.length < rows ? sets.length : -1));
   const step = (w: number) => loadStep(exercise, w, machine?.weightStepKg || 2.5);
   const steps = machine?.weightSteps;
   useEffect(() => {
@@ -97,7 +100,7 @@ export function SetTable({ sessionId, exercise, machine, sets, target, previous,
             else
               await save('sets', {
                 sessionId,
-                machineId: machine?.id,
+                machineId: (machine ?? (ensureMachine ? await ensureMachine() : undefined))?.id,
                 exerciseId: exercise.id,
                 setIndex: sets.length + 1,
                 isWarmup: false,
@@ -108,7 +111,8 @@ export function SetTable({ sessionId, exercise, machine, sets, target, previous,
           if (i === focused)
             return (
               <SetEditor
-                key={`e${logged?.id ?? i}`}
+                // neues Ziel (z. B. nach „Gleiches Gerät“) → Editor mit den neuen Startwerten
+                key={`e${logged?.id ?? `${i}:${hint.weightKg ?? ''}:${hint.reps ?? ''}`}`}
                 n={n}
                 prev={short(type, previous[i])}
                 hint={hint}
@@ -293,56 +297,68 @@ function Row({
       </span>
       {onOpen || !endurance ? (
         <>
-          <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`Gewicht Satz ${n}: ${a || ph[0] || '–'}`} className={`${inputCls} ${a ? 'text-white' : 'font-normal text-slate-600'}`}>
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={!onOpen}
+            aria-label={`Gewicht Satz ${n}: ${a || ph[0] || '–'}`}
+            className={`${inputCls} ${a ? 'text-white' : 'font-normal text-slate-600'}`}
+          >
             {a || ph[0] || '–'}
           </button>
-          <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`Wdh. Satz ${n}: ${b || ph[1] || '–'}`} className={`${inputCls} ${b ? 'text-white' : 'font-normal text-slate-600'}`}>
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={!onOpen}
+            aria-label={`Wdh. Satz ${n}: ${b || ph[1] || '–'}`}
+            className={`${inputCls} ${b ? 'text-white' : 'font-normal text-slate-600'}`}
+          >
             {b || ph[1] || '–'}
           </button>
         </>
       ) : (
-      <>
-      <input
-        aria-label={endurance ? `Dauer Satz ${n}` : `Gewicht Satz ${n}`}
-        inputMode={endurance ? 'numeric' : 'decimal'}
-        enterKeyHint="next"
-        className={inputCls}
-        placeholder={ph[0] || (endurance ? 'mm:ss' : '–')}
-        value={a}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setA(e.target.value)}
-        onBlur={commitEdit}
-      />
-      <input
-        aria-label={endurance ? `Distanz Satz ${n}` : `Wdh. Satz ${n}`}
-        inputMode="decimal"
-        enterKeyHint="done"
-        className={inputCls}
-        placeholder={ph[1] || '–'}
-        value={b}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setB(e.target.value)}
-        onBlur={commitEdit}
-      />
-      </>
+        <>
+          <input
+            aria-label={endurance ? `Dauer Satz ${n}` : `Gewicht Satz ${n}`}
+            inputMode={endurance ? 'numeric' : 'decimal'}
+            enterKeyHint="next"
+            className={inputCls}
+            placeholder={ph[0] || (endurance ? 'mm:ss' : '–')}
+            value={a}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setA(e.target.value)}
+            onBlur={commitEdit}
+          />
+          <input
+            aria-label={endurance ? `Distanz Satz ${n}` : `Wdh. Satz ${n}`}
+            inputMode="decimal"
+            enterKeyHint="done"
+            className={inputCls}
+            placeholder={ph[1] || '–'}
+            value={b}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setB(e.target.value)}
+            onBlur={commitEdit}
+          />
+        </>
       )}
       <span className="relative mx-auto">
-      {best && (
-        <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label="Neuer Bestwert">
-          PR
-        </span>
-      )}
-      <button
-        type="button"
-        aria-label={doneRow ? `Satz ${n} erledigt` : `Satz ${n} speichern`}
-        disabled={!doneRow && !v}
-        onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
-        className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-          doneRow ? 'bg-emerald-500 text-black' : 'bg-slate-800 text-slate-400 active:bg-emerald-500 active:text-black disabled:opacity-40'
-        }`}
-      >
-        <Check size={18} strokeWidth={3} />
-      </button>
+        {best && (
+          <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label="Neuer Bestwert">
+            PR
+          </span>
+        )}
+        <button
+          type="button"
+          aria-label={doneRow ? `Satz ${n} erledigt` : `Satz ${n} speichern`}
+          disabled={!doneRow && !v}
+          onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
+            doneRow ? 'bg-emerald-500 text-black' : 'bg-slate-800 text-slate-400 active:bg-emerald-500 active:text-black disabled:opacity-40'
+          }`}
+        >
+          <Check size={18} strokeWidth={3} />
+        </button>
       </span>
     </div>
   );
@@ -380,13 +396,7 @@ function SetEditor({
   return (
     <div className={`rounded-2xl p-3 ring-1 ${logged ? 'bg-emerald-500/10 ring-emerald-500/30' : 'bg-slate-800/60 ring-white/10'}`}>
       <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-        <button
-          type="button"
-          onClick={onNumber}
-          disabled={!onNumber}
-          aria-label={onNumber ? `Satz ${n} Optionen` : `Satz ${n}`}
-          className="font-semibold text-slate-200"
-        >
+        <button type="button" onClick={onNumber} disabled={!onNumber} aria-label={onNumber ? `Satz ${n} Optionen` : `Satz ${n}`} className="font-semibold text-slate-200">
           Satz {n}
         </button>
         <span className="tabular-nums">Vorher {prev}</span>

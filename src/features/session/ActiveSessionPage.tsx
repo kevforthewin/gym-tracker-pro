@@ -22,7 +22,6 @@ import { planDayForGym } from '../../local/dayPlan';
 import { slotById } from '../../domain/slots';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
-import { AddMachineModal } from '../gyms/MachineForm';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
 
 interface Unit {
@@ -61,16 +60,13 @@ export function ActiveSessionPage() {
   }, [id]);
 
   const [picking, setPicking] = useState<Unit | null>(null);
-  const [addingMachine, setAddingMachine] = useState<{ unit: Unit } | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
   const [cardioSheet, setCardioSheet] = useState<{ entry?: CardioEntry } | null>(null);
 
   const units: Unit[] = useMemo(() => {
     if (!data) return [];
     const { session, pdes, sets, exercises } = data;
-    const planUnits = pdes
-      .map((p) => ({ key: p.id, exercise: exercises.get((p.slotId && session.exerciseFor?.[p.id]) || p.exerciseId)!, pde: p }))
-      .filter((u) => u.exercise);
+    const planUnits = pdes.map((p) => ({ key: p.id, exercise: exercises.get((p.slotId && session.exerciseFor?.[p.id]) || p.exerciseId)!, pde: p })).filter((u) => u.exercise);
     const extraKeys = (session.order ?? []).filter((k) => k.startsWith('ex:'));
     const extras = extraKeys.map((k) => ({ key: k, exercise: exercises.get(exOfKey(k))! })).filter((u) => u.exercise);
     // Sätze ohne passende Einheit (z. B. importiert) als eigene Einheiten zeigen
@@ -84,7 +80,10 @@ export function ActiveSessionPage() {
       const i = order.indexOf(k);
       return i === -1 ? 1000 : i;
     };
-    return list.map((u, i) => ({ u, i })).sort((a, b) => rank(a.u.key) - rank(b.u.key) || a.i - b.i).map((x) => x.u);
+    return list
+      .map((u, i) => ({ u, i }))
+      .sort((a, b) => rank(a.u.key) - rank(b.u.key) || a.i - b.i)
+      .map((x) => x.u);
   }, [data]);
 
   // Plätze aus Vorlagen auflösen (welche Übung in diesem Gym) und Geräte zuordnen
@@ -148,6 +147,14 @@ export function ActiveSessionPage() {
     const nextMf = { ...mf };
     delete nextMf[u.key];
     await patch('sessions', session.id, { exerciseFor: { ...(session.exerciseFor ?? {}), [u.key]: exerciseId }, machineFor: nextMf });
+  };
+  /** Gerät entsteht beim Trainieren: beim ersten Satz bzw. per Stichwort („Matrix“) in diesem Gym anlegen */
+  const createMachine = async (u: Unit, label?: string) => {
+    const name = label ? `${splitName(u.exercise.name).title} ${label}` : u.exercise.name;
+    const m = await save('gymMachines', { gymId: session.gymId, exerciseId: u.exercise.id, label: name, weightStepKg: 2.5 });
+    const cur = (await db.sessions.get(session.id))?.machineFor ?? {};
+    await patch('sessions', session.id, { machineFor: { ...cur, [u.key]: m.id } });
+    return m;
   };
   const pickMachine = async (u: Unit, machineId: string | undefined) => {
     await patch('sessions', session.id, { machineFor: { ...mf, [u.key]: machineId ?? '' } });
@@ -250,45 +257,46 @@ export function ActiveSessionPage() {
     } else groups.push([u]);
   }
   const renderCard = (u: Unit, pair?: 'first' | 'second', group: Unit[] = [u]) => (
-          <ExerciseCard
-            key={u.key}
-            pair={pair}
-            onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
-            deload={session.deload}
-            sessionId={session.id}
-            gymId={session.gymId}
-            exercise={u.exercise}
-            machine={machineOf(u)}
-            alternatives={machinesFor(u)}
-            prescription={prescriptionOf(u.pde)}
-            sets={setsOf(u)}
-            onPickMachine={() => setPicking(u)}
-            onMove={(d) => move(u, d)}
-            onRemove={u.pde ? undefined : () => setOrder(units.filter((x) => x.key !== u.key).map((x) => x.key))}
-            plan={
-              day
-                ? {
-                    gymName: gym?.name ?? 'diesem Gym',
-                    dayName: day.name,
-                    onExcludeGym: u.pde ? () => group.forEach((x) => excludeInGym(x)) : undefined,
-                    onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
-                    onAdd: u.pde ? undefined : () => group.forEach((x) => addToPlan(x)),
-                  }
-                : undefined
+    <ExerciseCard
+      key={u.key}
+      pair={pair}
+      onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
+      deload={session.deload}
+      sessionId={session.id}
+      gymId={session.gymId}
+      exercise={u.exercise}
+      machine={machineOf(u)}
+      alternatives={machinesFor(u)}
+      prescription={prescriptionOf(u.pde)}
+      sets={setsOf(u)}
+      onPickMachine={() => setPicking(u)}
+      ensureMachine={u.exercise.freeWeight ? undefined : () => createMachine(u)}
+      onMove={(d) => move(u, d)}
+      onRemove={u.pde ? undefined : () => setOrder(units.filter((x) => x.key !== u.key).map((x) => x.key))}
+      plan={
+        day
+          ? {
+              gymName: gym?.name ?? 'diesem Gym',
+              dayName: day.name,
+              onExcludeGym: u.pde ? () => group.forEach((x) => excludeInGym(x)) : undefined,
+              onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
+              onAdd: u.pde ? undefined : () => group.forEach((x) => addToPlan(x)),
             }
-            slot={
-              u.pde?.slotId && setsOf(u).length === 0
-                ? {
-                    label: slotById(u.pde.slotId)?.label ?? '',
-                    options: (slotById(u.pde.slotId)?.alternatives ?? [])
-                      .map((id) => data.exercises.get(id))
-                      .filter((e): e is Exercise => !!e)
-                      .map((e) => ({ exercise: e, inGym: machines.some((m) => m.exerciseId === e.id) || !!e.freeWeight })),
-                    onSwap: (id: string) => swapExercise(u, id),
-                  }
-                : undefined
+          : undefined
+      }
+      slot={
+        u.pde?.slotId && setsOf(u).length === 0
+          ? {
+              label: slotById(u.pde.slotId)?.label ?? '',
+              options: (slotById(u.pde.slotId)?.alternatives ?? [])
+                .map((id) => data.exercises.get(id))
+                .filter((e): e is Exercise => !!e)
+                .map((e) => ({ exercise: e, inGym: machines.some((m) => m.exerciseId === e.id) || !!e.freeWeight })),
+              onSwap: (id: string) => swapExercise(u, id),
             }
-          />
+          : undefined
+      }
+    />
   );
 
   return (
@@ -353,13 +361,7 @@ export function ActiveSessionPage() {
           + Cardio
         </Button>
       </div>
-      <CardioSheet
-        open={!!cardioSheet}
-        onClose={() => setCardioSheet(null)}
-        entry={cardioSheet?.entry}
-        sessionId={session.id}
-        gymId={session.gymId}
-      />
+      <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <button type="button" className="mt-6 w-full py-2 text-sm text-slate-500" onClick={discard}>
         Training verwerfen
       </button>
@@ -370,21 +372,19 @@ export function ActiveSessionPage() {
         exercise={picking?.exercise}
         machines={machinesFor(picking ?? undefined)}
         onPick={(mid) => picking && pickMachine(picking, mid)}
-        onAddNew={() => {
-          setAddingMachine({ unit: picking! });
+        onAddNew={async (label) => {
+          if (picking) await createMachine(picking, label);
           setPicking(null);
         }}
       />
-      {addingMachine && (
-        <AddMachineModal
-          gymId={session.gymId}
-          open
-          exerciseId={addingMachine.unit.exercise.id}
-          onClose={() => setAddingMachine(null)}
-          onCreated={(m) => pickMachine(addingMachine.unit, m.id)}
-        />
-      )}
-      <AddExerciseModal open={addingExercise} onClose={() => setAddingExercise(false)} machines={machines} exercises={data.exercises} prefer={splitOfDayName(day?.name ?? '')} onAdd={addExercise} />
+      <AddExerciseModal
+        open={addingExercise}
+        onClose={() => setAddingExercise(false)}
+        machines={machines}
+        exercises={data.exercises}
+        prefer={splitOfDayName(day?.name ?? '')}
+        onAdd={addExercise}
+      />
     </>
   );
 }
@@ -491,11 +491,20 @@ function AddExerciseModal({
   for (const m of machines) if (!isCardioExercise(exercises.get(m.exerciseId) ?? {})) byEx.set(m.exerciseId, [...(byEx.get(m.exerciseId) ?? []), m]);
   for (const list of byEx.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'de'));
   const available = [...exercises.values()].filter((e) => !isCardioExercise(e) && (byEx.has(e.id) || e.freeWeight));
-  const matches = (e: Exercise) => !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t) || (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
+  const matches = (e: Exercise) =>
+    !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t) || (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
   const row = (e: Exercise) => {
     const ms = byEx.get(e.id) ?? [];
     const one = ms.length === 1 ? ms[0] : undefined;
-    const sub = one ? (one.label.trim().toLowerCase() === e.name.trim().toLowerCase() ? undefined : one.label) : !ms.length ? (e.type === 'bodyweight' ? 'Körpergewicht' : 'Freihantel') : undefined;
+    const sub = one
+      ? one.label.trim().toLowerCase() === e.name.trim().toLowerCase()
+        ? undefined
+        : one.label
+      : !ms.length
+        ? e.type === 'bodyweight'
+          ? 'Körpergewicht'
+          : 'Freihantel'
+        : undefined;
     return (
       <li key={e.id} className="flex items-center gap-3 py-2">
         <TechnikTile exercise={e} />
