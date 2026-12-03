@@ -1,4 +1,4 @@
-import { BRAND, GREY, PEACH, SERIES, DIM, WHITE } from '../../domain/palette';
+import { BRAND, CARDIO, GREY, PEACH, SERIES, WHITE } from '../../domain/palette';
 /**
  * Gemeinsame Daten für den Fortschritt-Bereich: Trainings, Sätze, „Stationen“ (Gerät je Gym bzw. Freihantel),
  * Wochen-Volumen je Muskel (Hauptmuskel voll, Nebenmuskeln halb, links/rechts je Seite halb).
@@ -19,7 +19,7 @@ export const ALL_GYMS = 'all';
 
 /** Ruhige, auf Schwarz gut unterscheidbare Farben */
 export const SPLIT_COLOR: Record<Split, string> = { push: BRAND, pull: PEACH, legs: WHITE, other: GREY };
-export const CARDIO_COLOR = DIM;
+export const CARDIO_COLOR = CARDIO;
 export const GYM_COLORS = SERIES;
 
 export interface SessionInfo {
