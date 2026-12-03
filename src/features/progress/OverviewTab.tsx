@@ -113,7 +113,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   style={cellStyle(cell)}
                 >
                   {new Date(cell.ts).getDate()}
-                  {trained && cell.cardioMin > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full ring-2 ring-slate-900" style={{ background: CARDIO_COLOR }} />}
+                  {trained && cell.cardioMin > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full" style={{ background: CARDIO_COLOR }} />}
                 </button>
               );
             })}
