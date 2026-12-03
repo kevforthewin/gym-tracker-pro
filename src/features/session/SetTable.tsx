@@ -470,12 +470,13 @@ function BigStepper({
         <Minus size={24} strokeWidth={2.5} />
         {stepLabel && <span className="text-[10px] leading-none text-slate-400">{stepLabel}</span>}
       </button>
-      <label className="flex min-w-0 flex-1 flex-col items-center">
+      {/* helles Feld: sichtbar antippbar zum Eintippen (neben −/+) */}
+      <label className="flex h-14 min-w-0 flex-1 cursor-text flex-col items-center justify-center rounded-2xl bg-black/40 ring-1 ring-inset ring-white/30 focus-within:ring-2 focus-within:ring-white">
         <span className="flex items-baseline gap-1">
           <input
             aria-label={label}
             inputMode={decimal ? 'decimal' : 'numeric'}
-            className="w-24 bg-transparent text-center text-3xl font-bold tabular-nums outline-none"
+            className="w-24 bg-transparent text-center text-[1.6rem] font-bold leading-tight tabular-nums caret-white outline-none"
             value={shown}
             placeholder="–"
             onFocus={(e) => {
@@ -489,7 +490,7 @@ function BigStepper({
             onBlur={() => setText(null)}
           />
         </span>
-        <span className="text-[11px] text-slate-500">{unit}</span>
+        <span className="text-[11px] leading-none text-slate-400">{unit}</span>
       </label>
       <button type="button" className={btn} onClick={onPlus} aria-label={`${label} erhöhen`}>
         <Plus size={24} strokeWidth={2.5} />
