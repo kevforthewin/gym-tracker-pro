@@ -3,6 +3,7 @@
  * Beim Zusammenführen ziehen Sätze, Notizen und Zuordnungen auf den behaltenen Eintrag um – es geht nichts verloren.
  */
 import { CATALOG_EXERCISES } from '../catalog/catalog';
+import { splitSide } from '../domain/exerciseDefaults';
 import type { GymMachine } from '../model/types';
 import { all, getMeta, patch, remove, setMeta } from './db';
 import { dedupePlanEntries } from './plans';
@@ -42,7 +43,9 @@ export async function findMachineDuplicates(gymId?: string): Promise<MachineDupe
     if (!withModel || !without) return false;
     const label = ` ${norm(without.label)} `;
     const mf = mfName.get(withModel.modelId!);
-    return (!!mf && label.includes(` ${mf} `)) || (modelText.get(withModel.modelId!) ?? '').split(' ').some((w) => w.length > 3 && label.includes(` ${w} `) && w !== norm(without.label));
+    return (
+      (!!mf && label.includes(` ${mf} `)) || (modelText.get(withModel.modelId!) ?? '').split(' ').some((w) => w.length > 3 && label.includes(` ${w} `) && w !== norm(without.label))
+    );
   };
 
   const groups: MachineDupeGroup[] = [];
@@ -82,7 +85,10 @@ export async function mergeMachines(keepId: string, removeIds: string[]) {
   for (const n of notes.filter((x) => ids.has(x.machineId))) {
     if (!keepNote) await patch('machineNotes', n.id, { machineId: keepId });
     else {
-      const text = [keepNote.note, n.note].filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).join(' · ');
+      const text = [keepNote.note, n.note]
+        .filter(Boolean)
+        .filter((t, i, a) => a.indexOf(t) === i)
+        .join(' · ');
       await patch('machineNotes', keepNote.id, { note: text });
       await remove('machineNotes', n.id);
     }
@@ -102,7 +108,10 @@ export async function mergeMachines(keepId: string, removeIds: string[]) {
 export async function mergeAllMachineDuplicates(gymId?: string) {
   let n = 0;
   for (const g of await findMachineDuplicates(gymId)) {
-    await mergeMachines(g.keep.id, g.remove.map((m) => m.id));
+    await mergeMachines(
+      g.keep.id,
+      g.remove.map((m) => m.id),
+    );
     n += g.remove.length;
   }
   return n;
@@ -114,7 +123,11 @@ export async function mergeAllMachineDuplicates(gymId?: string) {
  */
 export async function repairExerciseDuplicates(): Promise<number> {
   // Klammern zählen hier mit („Shrugs“ ≠ „Shrugs (Maschine)“)
-  const normEx = (x: string) => x.toLowerCase().replace(/[^a-z0-9äöüß()]+/g, ' ').trim();
+  const normEx = (x: string) =>
+    x
+      .toLowerCase()
+      .replace(/[^a-z0-9äöüß()]+/g, ' ')
+      .trim();
   const catalogByName = new Map(CATALOG_EXERCISES.map((e) => [normEx(e.name), e]));
   const catalogIds = new Set(CATALOG_EXERCISES.map((e) => e.id));
   const exercises = await all('exercises');
@@ -122,7 +135,7 @@ export async function repairExerciseDuplicates(): Promise<number> {
   for (const e of exercises) {
     if (catalogIds.has(e.id)) continue;
     const c = catalogByName.get(normEx(e.name));
-    if (!c || c.type !== e.type || e.name.match(/\((links|rechts)\)/i)) continue;
+    if (!c || c.type !== e.type || e.unilateral || e.name.match(/\((links|rechts)\)/i)) continue;
     for (const s of await all('sets')) if (s.exerciseId === e.id) await patch('sets', s.id, { exerciseId: c.id });
     for (const m of await all('gymMachines')) if (m.exerciseId === e.id) await patch('gymMachines', m.id, { exerciseId: c.id });
     for (const p of await all('planDayExercises')) if (p.exerciseId === e.id) await patch('planDayExercises', p.id, { exerciseId: c.id });
@@ -158,4 +171,38 @@ export async function mergeExercises(fromIds: string[], toId: string, rename?: s
   // gleiche Geräte, die jetzt dieselbe Übung haben, zusammenlegen
   await mergeAllMachineDuplicates();
   return moved;
+}
+
+/**
+ * „X (links)“ und „X (rechts)“ (z. B. aus dem Import) zu einer einseitigen Übung „X“ zusammenführen:
+ * Sätze bekommen ihre Seite, Geräte und Plan-Einträge ziehen um, Gerätenamen verlieren den Seitenzusatz.
+ * Läuft beim Start und nach einem Import; idempotent.
+ */
+export async function mergeSidedPairs(): Promise<number> {
+  const exercises = await all('exercises');
+  const byBase = new Map<string, { links?: (typeof exercises)[number]; rechts?: (typeof exercises)[number] }>();
+  for (const e of exercises) {
+    const { base, side } = splitSide(e.name);
+    if (!side) continue;
+    const k = `${base.toLowerCase()}|${e.type}`;
+    byBase.set(k, { ...byBase.get(k), [side]: e });
+  }
+  let n = 0;
+  for (const { links, rechts } of byBase.values()) {
+    const keep = links ?? rechts;
+    if (!keep) continue;
+    const other = links && rechts ? rechts : undefined;
+    const base = splitSide(keep.name).base;
+    for (const s of await all('sets')) {
+      if (s.side) continue;
+      if (s.exerciseId === links?.id) await patch('sets', s.id, { side: 'links' });
+      else if (s.exerciseId === rechts?.id) await patch('sets', s.id, { side: 'rechts' });
+    }
+    if (other) await mergeExercises([other.id], keep.id);
+    await patch('exercises', keep.id, { name: base, unilateral: true });
+    for (const m of await all('gymMachines')) if (m.exerciseId === keep.id && splitSide(m.label).side) await patch('gymMachines', m.id, { label: splitSide(m.label).base });
+    n++;
+  }
+  if (n) await mergeAllMachineDuplicates();
+  return n;
 }

@@ -52,6 +52,8 @@ export interface Exercise extends Row {
   split: Split;
   /** Freihantel/Körpergewicht: Historie automatisch über alle Gyms */
   freeWeight?: boolean;
+  /** einseitig: Sätze werden je Seite (links/rechts) erfasst */
+  unilateral?: boolean;
   createdBy?: string;
 }
 
@@ -169,6 +171,8 @@ export interface SetEntry extends Owned {
   isWarmup: boolean;
   excluded?: boolean;
   excludeReason?: ExcludeReason;
+  /** Seite bei einseitigen Übungen */
+  side?: 'links' | 'rechts';
   createdAt: number;
 }
 

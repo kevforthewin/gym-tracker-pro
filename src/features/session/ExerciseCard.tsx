@@ -52,6 +52,8 @@ interface Props {
   pair?: 'first' | 'second';
   plan?: { gymName: string; dayName: string; onExcludeGym?: () => void; onRemove?: () => void; onAdd?: () => void };
   /** Platz aus einer Vorlage: Übung kann gegen eine Alternative getauscht werden (solange noch kein Satz gespeichert ist) */
+  /** einseitige Übung: Seite dieser Kachel (Sätze, Ziel und Verlauf je Seite) */
+  side?: 'links' | 'rechts';
   /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
   decideAlso?: (same: boolean) => Promise<void>;
   /** einmaliger Tipp unter dem Kopf (z. B. „Bild antippen = Technik in 3D“) */
@@ -83,13 +85,14 @@ export function ExerciseCard({
   decideAlso,
   hideNewHere,
   tip,
+  side,
 }: Props) {
   const nav = useNavigate();
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
   const info = useLiveQuery(
-    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId }),
+    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId],
+    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side],
   );
   const noteRow = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id) : undefined), [machine?.id]);
   const note = noteRow?.note || undefined;
@@ -163,7 +166,7 @@ export function ExerciseCard({
 
   // ohne Gerät und ohne Auswahl gibt es nichts zu wählen – „Gerät hier“ wäre nur Rauschen (benennen geht über „…“)
   const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight;
-  const sideSplit = pair ? splitSide(exercise.name) : undefined;
+  const sideSplit = side ? { base: exercise.name, side } : pair ? splitSide(exercise.name) : undefined;
   const machineButton = (
     <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
       <span className={`line-clamp-2 ${needsMachine ? 'font-semibold text-amber-300' : ''}`}>
@@ -280,6 +283,7 @@ export function ExerciseCard({
             previous={previous}
             bestBefore={bestBefore}
             disabled={needsMachine}
+            side={side}
           />
         </div>
       )}

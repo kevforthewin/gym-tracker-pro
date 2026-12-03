@@ -26,6 +26,7 @@ export interface HistSet extends WorkSet {
   exerciseId: string;
   date: number;
   setIndex: number;
+  side?: 'links' | 'rechts';
   /** Aufwärm- und „zählt nicht“-Sätze werden vorher herausgefiltert */
 }
 

@@ -5,7 +5,7 @@ import App from './App';
 import { seedCatalog } from './local/db';
 import { dedupePlanEntries } from './local/plans';
 import { repairMultiPec } from './local/repairs';
-import { repairExerciseDuplicates } from './local/dedupe';
+import { repairExerciseDuplicates, mergeSidedPairs } from './local/dedupe';
 import './styles/index.css';
 
 registerSW({ immediate: true });
@@ -14,12 +14,13 @@ navigator.storage?.persist?.().catch(() => undefined);
 seedCatalog()
   .then(() => repairMultiPec())
   .then(() => repairExerciseDuplicates())
+  .then(() => mergeSidedPairs())
   .then(() => dedupePlanEntries())
   .catch(() => undefined)
   .finally(() =>
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  ),
-);
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
+  );

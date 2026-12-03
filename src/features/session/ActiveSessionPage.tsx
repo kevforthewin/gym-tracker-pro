@@ -136,6 +136,8 @@ export function ActiveSessionPage() {
     return mine.filter((s) => (s.machineId ?? '') === (mf[u.key] ?? ''));
   };
 
+  /** geplante Arbeitssätze; einseitig: je Seite */
+  const plannedOf = (u: Unit) => prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1);
   const setOrder = (keys: string[]) => patch('sessions', session.id, { order: keys });
   const move = (u: Unit, dir: 'up' | 'down') => {
     const keys = units.map((x) => x.key);
@@ -233,7 +235,7 @@ export function ActiveSessionPage() {
   const doneSets = work.length;
   const plannedSets = Math.max(
     doneSets,
-    visible.reduce((n, u) => n + Math.max(prescriptionOf(u.pde).sets, setsOf(u).filter((s) => !s.isWarmup).length), 0),
+    visible.reduce((n, u) => n + Math.max(plannedOf(u), setsOf(u).filter((s) => !s.isWarmup).length), 0),
   );
   const volume = Math.round(work.filter((s) => !s.excluded).reduce((a, s) => a + (s.weightKg ?? 0) * (s.reps ?? 0), 0));
 
@@ -257,14 +259,15 @@ export function ActiveSessionPage() {
       groups.push(pairUnits);
     } else groups.push([u]);
   }
-  const renderCard = (u: Unit, pair?: 'first' | 'second', group: Unit[] = [u]) => (
+  const renderCard = (u: Unit, pair?: 'first' | 'second', group: Unit[] = [u], side?: 'links' | 'rechts') => (
     <ExerciseCard
-      key={u.key}
+      key={`${u.key}${side ?? ''}`}
       pair={pair}
+      side={side}
       tip={pair !== 'second' && u.key === groups.find((g) => g[0].key === focusKey)?.[0].key ? <TechnikHint /> : undefined}
       hideNewHere={pair === 'second'}
       decideAlso={
-        pair === 'first' && !group[1].exercise.freeWeight
+        pair === 'first' && group[1] && !group[1].exercise.freeWeight
           ? async (same) => {
               const other = machineOf(group[1]) ?? (await createMachine(group[1]));
               await decideNewHere(group[1].exercise.id, session.gymId, other, same);
@@ -279,7 +282,7 @@ export function ActiveSessionPage() {
       machine={machineOf(u)}
       alternatives={machinesFor(u)}
       prescription={prescriptionOf(u.pde)}
-      sets={setsOf(u)}
+      sets={side ? setsOf(u).filter((x) => (x.side ?? 'links') === side) : setsOf(u)}
       onPickMachine={() => setPicking(u)}
       ensureMachine={u.exercise.freeWeight ? undefined : () => createMachine(u)}
       onMove={(d) => move(u, d)}
@@ -311,7 +314,7 @@ export function ActiveSessionPage() {
   );
 
   const groupWork = (g: Unit[]) => g.reduce((n, u) => n + setsOf(u).filter((s) => !s.isWarmup).length, 0);
-  const groupPlanned = (g: Unit[]) => g.reduce((n, u) => n + prescriptionOf(u.pde).sets, 0);
+  const groupPlanned = (g: Unit[]) => g.reduce((n, u) => n + plannedOf(u), 0);
   const groupDone = (g: Unit[]) => groupWork(g) >= groupPlanned(g);
   // eine angefangene Übung klappt nach dem letzten Satz zu und die nächste auf; eine fertige zum Nachtragen bleibt offen
   const focusGroup = focus ? groups.find((g) => g[0].key === focus.key) : undefined;
@@ -354,6 +357,11 @@ export function ActiveSessionPage() {
             <div key={g[0].key} className="rounded-card bg-slate-900">
               {renderCard(g[0], 'first', g)}
               {renderCard(g[1], 'second', g)}
+            </div>
+          ) : g[0].exercise.unilateral ? (
+            <div key={g[0].key} className="rounded-card bg-slate-900">
+              {renderCard(g[0], 'first', g, 'links')}
+              {renderCard(g[0], 'second', g, 'rechts')}
             </div>
           ) : (
             renderCard(g[0])
@@ -433,7 +441,7 @@ function CollapsedGroup({
   onOpen: () => void;
 }) {
   const ex = units[0].exercise;
-  const side = units.length === 2 ? splitSide(ex.name) : undefined;
+  const side = units.length === 2 ? splitSide(ex.name) : ex.unilateral ? { base: ex.name } : undefined;
   const done = work >= planned && work > 0;
   const best = sets
     .filter((s) => !s.isWarmup)
@@ -442,7 +450,7 @@ function CollapsedGroup({
     ? `${work}/${planned} Sätze${best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''}`
     : ex.type === 'time_distance'
       ? `${planned} ${planned === 1 ? 'Durchgang' : 'Durchgänge'}`
-      : `${prescription.sets} × ${prescription.repMin}–${prescription.repMax} Wdh.${units.length === 2 ? ' je Seite' : ''}`;
+      : `${prescription.sets} × ${prescription.repMin}–${prescription.repMax} Wdh.${side ? ' je Seite' : ''}`;
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left">
       <TechnikTile exercise={ex} size="sm" />

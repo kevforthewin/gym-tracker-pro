@@ -105,6 +105,7 @@ export async function exerciseHistSets(exerciseId: string, skipDeload = false): 
       machineId: s.machineId,
       exerciseId: s.exerciseId,
       setIndex: s.setIndex,
+      side: s.side,
       date: sessions.get(s.sessionId)!.startedAt,
       weightKg: s.weightKg,
       reps: s.reps,
@@ -148,8 +149,11 @@ export async function targetFor(args: {
   prescription: Prescription;
   excludeSessionId?: string;
   startWeightKg?: number;
+  /** einseitige Übung: nur Sätze dieser Seite (ältere ohne Seite zählen für beide) */
+  side?: 'links' | 'rechts';
 }): Promise<TargetInfo> {
-  const [sets, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
+  const [allSets, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
+  const sets = args.side ? allSets.filter((s) => !s.side || s.side === args.side) : allSets;
   const levels = historyLevels({ machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight }, sets, machines, args.excludeSessionId);
   const used = bestLevel(levels, args.exercise.freeWeight);
   const target = computeTarget({

@@ -143,7 +143,7 @@ export function PlanPage() {
                       key={p.id}
                       pde={p}
                       partner={partner}
-                      name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
+                      name={partner ? `${splitSide(nm).base} (links + rechts)` : exercises?.get(p.exerciseId)?.unilateral && !p.slotId ? `${nm} (links + rechts)` : nm}
                       hint={
                         p.slotId
                           ? (slotById(p.slotId)?.alternatives ?? [])

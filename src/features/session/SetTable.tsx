@@ -32,6 +32,8 @@ interface Props {
   /** Bisheriger Bestwert vor diesem Training */
   bestBefore: number;
   disabled?: boolean;
+  /** einseitige Übung: Seite dieser Satzliste */
+  side?: 'links' | 'rechts';
 }
 
 const score = (type: Exercise['type'], s: WorkSet) =>
@@ -47,7 +49,7 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
 
 const GRID = 'grid grid-cols-[2.25rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-2';
 
-export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled }: Props) {
+export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side }: Props) {
   const type = exercise.type;
   const endurance = type === 'time_distance';
   const [extraRows, setExtraRows] = useState(0);
@@ -102,6 +104,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 sessionId,
                 machineId: (machine ?? (ensureMachine ? await ensureMachine() : undefined))?.id,
                 exerciseId: exercise.id,
+                side,
                 setIndex: sets.length + 1,
                 isWarmup: false,
                 createdAt: Date.now(),

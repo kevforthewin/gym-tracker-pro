@@ -1,3 +1,4 @@
+import { mergeSidedPairs } from '../local/dedupe';
 import { all, db, save } from '../local/db';
 import { PRIVATE_TABLES, SHARED_TABLES, type SyncTable } from '../model/types';
 import { isLegacyBackup, planImport } from './legacyBackup';
@@ -7,19 +8,7 @@ export async function importLegacy(json: unknown) {
   if (!isLegacyBackup(json)) throw new Error('Keine Backup-Datei der bisherigen App (Gym Progress Tracker).');
   const plan = planImport(json, await all('exercises'));
   for (const e of plan.exercises) await save('exercises', e);
-  const order: SyncTable[] = [
-    'gyms',
-    'userGyms',
-    'gymMachines',
-    'machineNotes',
-    'plans',
-    'planDays',
-    'planDayExercises',
-    'sessions',
-    'sets',
-    'bodyweights',
-    'cardio',
-  ];
+  const order: SyncTable[] = ['gyms', 'userGyms', 'gymMachines', 'machineNotes', 'plans', 'planDays', 'planDayExercises', 'sessions', 'sets', 'bodyweights', 'cardio'];
   let n = 0;
   for (const table of order) {
     for (const row of plan.rows[table as keyof typeof plan.rows]) {
@@ -27,6 +16,8 @@ export async function importLegacy(json: unknown) {
       n++;
     }
   }
+  // „X (links)“ / „X (rechts)“ → eine einseitige Übung
+  await mergeSidedPairs();
   return { ...plan.stats, rows: n, sessions: plan.rows.sessions.length, sets: plan.rows.sets.length };
 }
 
@@ -69,9 +60,7 @@ export async function restoreOwnBackup(json: unknown) {
 export async function importBackupFile(json: unknown): Promise<string> {
   if (isOwnBackup(json)) {
     const r = await restoreOwnBackup(json);
-    return r.restored
-      ? `✓ Sicherung wiederhergestellt: ${r.restored} Einträge (${r.sessions} Trainings).`
-      : '✓ Sicherung geprüft – alles war schon auf dem neuesten Stand.';
+    return r.restored ? `✓ Sicherung wiederhergestellt: ${r.restored} Einträge (${r.sessions} Trainings).` : '✓ Sicherung geprüft – alles war schon auf dem neuesten Stand.';
   }
   if (isLegacyBackup(json)) {
     const r = await importLegacy(json);

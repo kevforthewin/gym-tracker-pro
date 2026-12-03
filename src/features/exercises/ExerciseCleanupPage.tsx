@@ -19,7 +19,7 @@ const CATALOG_IDS = new Set(CATALOG_EXERCISES.map((e) => e.id));
 export async function loadCleanup(): Promise<CleanupSuggestion[]> {
   const exercises = await all('exercises');
   return cleanupSuggestions(
-    exercises.filter((e) => !CATALOG_IDS.has(e.id)),
+    exercises.filter((e) => !CATALOG_IDS.has(e.id) && !e.unilateral),
     exercises.filter((e) => CATALOG_IDS.has(e.id)),
   );
 }

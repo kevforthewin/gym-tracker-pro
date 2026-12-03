@@ -66,7 +66,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
             <li key={it.id} className="flex items-center gap-3 py-2">
               <TechnikTile exercise={ex} size="sm" />
               <span className="min-w-0 flex-1">
-                <ExerciseName name={paired(ex.name)} className="block text-sm font-semibold leading-snug" />
+                <ExerciseName name={ex.unilateral ? `${ex.name} (links + rechts)` : paired(ex.name)} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
                   // „neu hier“ nur, wenn du die Übung schon woanders gemacht hast – beim allerersten Training ist alles neu
                   <span className="block text-xs text-sky-300">{it.last ? 'neu in diesem Gym' : ex.muscleGroup}</span>
