@@ -1,5 +1,5 @@
 import { askConfirm } from '../../components/confirm';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -54,6 +54,8 @@ interface Props {
   /** Platz aus einer Vorlage: Übung kann gegen eine Alternative getauscht werden (solange noch kein Satz gespeichert ist) */
   /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
   decideAlso?: (same: boolean) => Promise<void>;
+  /** einmaliger Tipp unter dem Kopf (z. B. „Bild antippen = Technik in 3D“) */
+  tip?: ReactNode;
   hideNewHere?: boolean;
   slot?: { label: string; options: { exercise: Exercise; inGym: boolean }[]; onSwap: (exerciseId: string) => void };
 }
@@ -80,6 +82,7 @@ export function ExerciseCard({
   pair,
   decideAlso,
   hideNewHere,
+  tip,
 }: Props) {
   const nav = useNavigate();
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
@@ -207,6 +210,7 @@ export function ExerciseCard({
               )}
             </div>
           </div>
+          {tip}
 
           {sideRow}
         </>

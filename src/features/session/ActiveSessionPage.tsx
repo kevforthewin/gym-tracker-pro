@@ -261,6 +261,7 @@ export function ActiveSessionPage() {
     <ExerciseCard
       key={u.key}
       pair={pair}
+      tip={pair !== 'second' && u.key === groups.find((g) => g[0].key === focusKey)?.[0].key ? <TechnikHint /> : undefined}
       hideNewHere={pair === 'second'}
       decideAlso={
         pair === 'first' && !group[1].exercise.freeWeight
@@ -328,7 +329,6 @@ export function ActiveSessionPage() {
         }
       />
       <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} volume={volume} />
-      <TechnikHint />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
           <span className="flex-1">Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.</span>

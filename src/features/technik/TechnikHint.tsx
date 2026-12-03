@@ -1,4 +1,4 @@
-/** Einmaliger Hinweis im Training: „Technik in 3D“ – verschwindet nach dem Schließen dauerhaft */
+/** Einmaliger kleiner Tipp unter der ersten Übung: „Bild antippen = Technik in 3D“ – verschwindet nach dem Schließen dauerhaft */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Rotate3d, X } from 'lucide-react';
 import { getMeta, setMeta } from '../../local/db';
@@ -8,13 +8,11 @@ export function TechnikHint() {
   const seen = useLiveQuery(async () => (await getMeta<boolean>('technikHintSeen')) ?? false, []);
   if (seen !== false) return null;
   return (
-    <div className="mb-3 flex items-start gap-3 rounded-card bg-orange-500/10 px-4 py-3 text-sm text-orange-100">
-      <Rotate3d size={18} className="mt-0.5 shrink-0 text-orange-300" />
-      <p className="flex-1">
-        <span className="font-semibold">Neu: Technik in 3D.</span> Tippe auf das Bild einer Übung – die Figur zeigt dir die saubere Ausführung und welche Muskeln arbeiten.
-      </p>
-      <button type="button" aria-label="Hinweis schließen" className="shrink-0 text-orange-200" onClick={() => setMeta('technikHintSeen', true)}>
-        <X size={18} />
+    <div className="mt-2 flex items-center gap-2 text-xs text-orange-200">
+      <Rotate3d size={14} className="shrink-0 text-orange-300" />
+      <span className="flex-1">Tipp: Bild antippen – die Figur zeigt dir die Technik in 3D.</span>
+      <button type="button" aria-label="Tipp schließen" className="-m-2 shrink-0 p-2 text-orange-200/70" onClick={() => setMeta('technikHintSeen', true)}>
+        <X size={14} />
       </button>
     </div>
   );
