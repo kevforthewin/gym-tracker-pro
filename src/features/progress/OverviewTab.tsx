@@ -108,7 +108,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   onClick={() => setSel(isSel ? null : cell)}
                   aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${cell.splits.map((s) => SPLIT_LABEL[s]).join(', ')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
                   className={`relative h-8 rounded-lg text-[11px] tabular-nums ${
-                    trained || cell.cardioMin ? 'font-semibold text-black' : cell.future ? 'text-slate-700' : 'bg-slate-800/70 text-slate-500'
+                    trained ? 'font-semibold text-black' : cell.cardioMin ? 'font-semibold text-white' : cell.future ? 'text-slate-700' : 'bg-slate-800/70 text-slate-500'
                   } ${isSel ? 'ring-2 ring-white' : isToday ? 'ring-1 ring-slate-400' : ''}`}
                   style={cellStyle(cell)}
                 >
