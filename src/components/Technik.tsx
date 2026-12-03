@@ -21,8 +21,10 @@ export function useTechnik(ex: Ex) {
  */
 export function TechnikTile({ exercise, size = 'md', className = '' }: { exercise: Ex; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const t = useTechnik(exercise);
-  if (!t.available) return <MuscleTile muscle={exercise.muscleGroup} exerciseId={exercise.id} className={className} />;
   const dim = size === 'lg' ? 'h-24 w-24' : size === 'sm' ? 'h-10 w-10' : 'h-14 w-14';
+  // ohne 3D-Figur (z. B. selbst angelegte Übung): Muskel-Icon in gleicher Größe, damit Listen bündig bleiben
+  if (!t.available)
+    return <MuscleTile muscle={exercise.muscleGroup} exerciseId={exercise.id} className={className} dim={dim} iconSize={size === 'lg' ? 64 : size === 'sm' ? 34 : 46} />;
   return (
     <>
       <button

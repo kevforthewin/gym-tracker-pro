@@ -113,10 +113,7 @@ function Silhouette() {
     <>
       <ellipse cx="20" cy="5.8" rx="3.9" ry="4.6" fill={BASE} />
       <rect x="18" y="9.5" width="4" height="4" rx="1.2" fill={BODY} />
-      <path
-        d="M13 12.6h14c3 0 4.6 2 4.4 5l-1.9 9.4c-.7 3.9-1.9 7-2.9 10H13.4c-1-3-2.2-6.1-2.9-10l-1.9-9.4c-.2-3 1.4-5 4.4-5z"
-        fill={BODY}
-      />
+      <path d="M13 12.6h14c3 0 4.6 2 4.4 5l-1.9 9.4c-.7 3.9-1.9 7-2.9 10H13.4c-1-3-2.2-6.1-2.9-10l-1.9-9.4c-.2-3 1.4-5 4.4-5z" fill={BODY} />
       <Pair>
         <rect x="7.2" y="15.4" width="5.6" height="24" rx="2.8" fill={BODY} />
         <rect x="13.2" y="35.5" width="6.9" height="28" rx="3.3" fill={BODY} />
@@ -130,17 +127,7 @@ function Silhouette() {
  * mittrainierten Muskeln (gedämpft). Nebenmuskeln erscheinen nur, wenn sie in derselben Ansicht
  * liegen (vorne/hinten) – sonst würde z. B. „Bizeps“ in der Rückansicht als Trizeps erscheinen.
  */
-export function MuscleIcon({
-  muscle,
-  secondary = [],
-  size = 36,
-  className = '',
-}: {
-  muscle?: string;
-  secondary?: string[];
-  size?: number;
-  className?: string;
-}) {
+export function MuscleIcon({ muscle, secondary = [], size = 36, className = '' }: { muscle?: string; secondary?: string[]; size?: number; className?: string }) {
   if (muscle === 'Cardio')
     return (
       <span className={`flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
@@ -164,10 +151,22 @@ export function MuscleIcon({
 }
 
 /** Quadratische Kachel mit Muskel-Icon einer Übung (Haupt- und Nebenmuskeln) */
-export function MuscleTile({ muscle, exerciseId, className = '' }: { muscle?: string; exerciseId?: string; className?: string }) {
+export function MuscleTile({
+  muscle,
+  exerciseId,
+  className = '',
+  dim = 'h-10 w-10',
+  iconSize = 34,
+}: {
+  muscle?: string;
+  exerciseId?: string;
+  className?: string;
+  dim?: string;
+  iconSize?: number;
+}) {
   return (
-    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 ${className}`}>
-      <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={34} />
+    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-slate-800 ${dim} ${className}`}>
+      <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={iconSize} />
     </span>
   );
 }
@@ -175,7 +174,16 @@ export function MuscleTile({ muscle, exerciseId, className = '' }: { muscle?: st
 /** Welche Muskelgruppe liegt in welcher Fläche – je Ansicht (für die große, antippbare Figur) */
 const REGION_MUSCLE: Record<'front' | 'back', Partial<Record<Region, string>>> = {
   front: { pecs: 'Brust', delts: 'Schultern', upperArm: 'Bizeps', abs: 'Bauch', obliques: 'Bauch', quads: 'Quadrizeps', adductors: 'Adduktoren', abductors: 'Abduktoren' },
-  back: { traps: 'Nacken', delts: 'Hintere Schulter', lats: 'Rücken', upperArm: 'Trizeps', lowerBack: 'Unterer Rücken', glutes: 'Gesäß', hamstrings: 'Beinbeuger', calves: 'Waden' },
+  back: {
+    traps: 'Nacken',
+    delts: 'Hintere Schulter',
+    lats: 'Rücken',
+    upperArm: 'Trizeps',
+    lowerBack: 'Unterer Rücken',
+    glutes: 'Gesäß',
+    hamstrings: 'Beinbeuger',
+    calves: 'Waden',
+  },
 };
 
 /**
