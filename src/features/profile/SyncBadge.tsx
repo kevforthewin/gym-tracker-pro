@@ -13,6 +13,8 @@ const STYLE: Record<string, [string, string, LucideIcon]> = {
 export function SyncBadge() {
   const { state, auth } = useSyncStore();
   const s = state !== 'local' && !auth ? 'local' : state;
+  // lokaler Modus ist der Normalfall – nur Sync-Zustände anzeigen, die etwas aussagen
+  if (s === 'local') return null;
   const [label, cls, Icon] = STYLE[s];
   return (
     <Link to="/profile" className={`flex items-center gap-1 text-xs font-semibold ${cls}`}>
