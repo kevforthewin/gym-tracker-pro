@@ -4,7 +4,9 @@ import { compareExercises } from '../../domain/exerciseOrder';
 import { ChevronRight } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
-import { SPLIT_LABEL, SPLITS } from '../../domain/dashboard';
+import { SPLIT_LABEL } from '../../domain/dashboard';
+import { canonMuscle, MUSCLE_ORDER } from '../../domain/planVolume';
+import { MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { ProgressCards } from './ProgressCards';
@@ -64,6 +66,34 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
 
   const t = q.trim().toLowerCase();
   const filtered = rows.filter((r) => !t || r.name.toLowerCase().includes(t));
+  const byName = (a: Row, b: Row) => compareExercises({ id: a.id, name: a.name, muscleGroup: a.muscle }, { id: b.id, name: b.name, muscleGroup: b.muscle });
+  // die letzten 5 trainierten Übungen oben – der Rest eingeklappt nach Muskel
+  const recent = [...rows].sort((a, b) => b.lastTs - a.lastTs).slice(0, 5);
+  const row = (r: Row) => (
+    <li key={r.id} className="flex items-center gap-3 pl-3">
+      <TechnikTile exercise={{ id: r.id, name: r.name, muscleGroup: r.muscle }} />
+      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 text-left" onClick={() => onOpen(r.id)}>
+        <span className="min-w-0 flex-1">
+          <ExerciseName name={r.name} className="text-sm font-semibold" />
+          <span className="block text-xs text-slate-500">
+            {r.sessions} {r.sessions === 1 ? 'Training' : 'Trainings'} · zuletzt {fmtShortDate(r.lastTs)}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-sm font-bold tabular-nums">
+            {fmtNumber(r.last, r.unit === 'kg' ? 1 : 0)} <span className="text-xs font-normal text-slate-500">{r.unit}</span>
+          </span>
+          {r.pct !== null && (
+            <span className={`block text-xs tabular-nums ${r.pct > 0.005 ? 'text-emerald-400' : 'text-slate-500'}`}>
+              {r.pct > 0.005 ? '+' : r.pct < -0.005 ? '−' : '±'}
+              {fmtNumber(Math.abs(r.pct * 100), 0)} %
+            </span>
+          )}
+        </span>
+        <ChevronRight size={16} className="shrink-0 text-slate-600" />
+      </button>
+    </li>
+  );
 
   return (
     <>
@@ -73,47 +103,35 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         <h2 className="text-xl font-bold">Alle Übungen</h2>
         <span className="text-xs text-slate-500">{rows.length}</span>
       </div>
-      <input className="input mb-3" placeholder="Übung suchen" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="space-y-4">
-        {SPLITS.map((sp) => {
-          const list = filtered
-            .filter((r) => r.split === sp)
-            .sort((a, b) => compareExercises({ id: a.id, name: a.name, muscleGroup: a.muscle }, { id: b.id, name: b.name, muscleGroup: b.muscle }));
-          if (!list.length) return null;
-          return (
-            <section key={sp}>
-              <h3 className="label">{SPLIT_LABEL[sp]}</h3>
-              <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">
-                {list.map((r) => (
-                  <li key={r.id} className="flex items-center gap-3 pl-3">
-                    <TechnikTile exercise={{ id: r.id, name: r.name, muscleGroup: r.muscle }} />
-                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 text-left" onClick={() => onOpen(r.id)}>
-                      <span className="min-w-0 flex-1">
-                        <ExerciseName name={r.name} className="text-sm font-semibold" />
-                        <span className="block text-xs text-slate-500">
-                          {r.sessions} {r.sessions === 1 ? 'Training' : 'Trainings'} · zuletzt {fmtShortDate(r.lastTs)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-sm font-bold tabular-nums">
-                          {fmtNumber(r.last, r.unit === 'kg' ? 1 : 0)} <span className="text-xs font-normal text-slate-500">{r.unit}</span>
-                        </span>
-                        {r.pct !== null && (
-                          <span className={`block text-xs tabular-nums ${r.pct > 0.005 ? 'text-emerald-400' : 'text-slate-500'}`}>
-                            {r.pct > 0.005 ? '+' : r.pct < -0.005 ? '−' : '±'}
-                            {fmtNumber(Math.abs(r.pct * 100), 0)} %
-                          </span>
-                        )}
-                      </span>
-                      <ChevronRight size={16} className="shrink-0 text-slate-600" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+      <SearchField value={q} onChange={setQ} placeholder="Übung suchen" />
+      {t ? (
+        filtered.length ? (
+          <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">{[...filtered].sort(byName).map(row)}</ul>
+        ) : (
+          <p className="text-sm text-slate-500">Nichts gefunden.</p>
+        )
+      ) : (
+        <>
+          {recent.length > 0 && (
+            <section className="mb-4">
+              <h3 className="label">Zuletzt trainiert</h3>
+              <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">{recent.map(row)}</ul>
             </section>
-          );
-        })}
-      </div>
+          )}
+          <h3 className="label">Nach Muskel</h3>
+          <MuscleAccordion
+            sections={MUSCLE_ORDER.map((m) => ({ m, list: rows.filter((r) => canonMuscle(r.muscle ?? '') === m).sort(byName) }))
+              .concat([{ m: 'Sonstiges', list: rows.filter((r) => !MUSCLE_ORDER.includes(canonMuscle(r.muscle ?? ''))).sort(byName) }])
+              .filter((x) => x.list.length)
+              .map(({ m, list }) => ({
+                muscle: m,
+                split: list[0].split,
+                count: list.length,
+                body: <ul className="divide-y divide-slate-800">{list.map(row)}</ul>,
+              }))}
+          />
+        </>
+      )}
       <p className="mt-3 text-[11px] text-slate-500">Wert: bestes geschätztes Maximalgewicht (1RM) im letzten Training · Veränderung seit dem ersten Training.</p>
     </>
   );
