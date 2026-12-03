@@ -10,6 +10,7 @@ import type { Exercise, Split } from '../model/types';
 import { muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
 import { MuscleAccordion, SearchField } from './MuscleAccordion';
 import { TechnikTile } from './Technik';
+import { QuickCreate } from './QuickCreate';
 
 export function ExerciseBrowser({
   exercises,
@@ -18,6 +19,7 @@ export function ExerciseBrowser({
   onToggle,
   note,
   multi = true,
+  create = false,
 }: {
   exercises: Exercise[];
   /** Bereich des Tages – diese Muskeln stehen oben */
@@ -28,6 +30,8 @@ export function ExerciseBrowser({
   note?: (id: string) => string | undefined;
   /** Mehrfachauswahl (Haken) oder Einzelauswahl (Pfeil) */
   multi?: boolean;
+  /** „als neue Übung anlegen“ unter den Suchtreffern anbieten */
+  create?: boolean;
 }) {
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
@@ -92,11 +96,21 @@ export function ExerciseBrowser({
     <div>
       <SearchField value={q} onChange={setQ} placeholder="Übung suchen, z. B. „Latzug“" />
       {t ? (
-        hits.length ? (
-          <ul className="divide-y divide-slate-800">{hits.map(row)}</ul>
-        ) : (
-          <p className="mb-3 text-sm text-slate-500">Keine Übung gefunden.</p>
-        )
+        <>
+          {hits.length ? <ul className="divide-y divide-slate-800">{hits.map(row)}</ul> : !create && <p className="mb-3 text-sm text-slate-500">Keine Übung gefunden.</p>}
+          {create && (
+            <QuickCreate
+              query={q}
+              exercises={exercises}
+              shownIds={new Set(hits.flatMap((g) => g.variants.map((v) => v.exercise.id)))}
+              onPick={(id) => !isOn(id) && onToggle(id)}
+              onCreated={(id) => {
+                onToggle(id);
+                setQ('');
+              }}
+            />
+          )}
+        </>
       ) : (
         <MuscleAccordion
           prefer={prefer}

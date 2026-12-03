@@ -10,7 +10,7 @@ import { allHistMachines, counted, exerciseHistSets } from '../../local/queries'
 import { bestLevel, historyLevels } from '../../domain/history';
 import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
 import { fmtDate, fmtNumber } from '../../domain/units';
-import type { SetEntry } from '../../model/types';
+import { isCardioExercise, type SetEntry } from '../../model/types';
 import { CardioRow } from '../cardio/CardioSheet';
 
 const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weightKg, reps, durationSec, distanceM });
@@ -58,7 +58,22 @@ export function SummaryPage() {
       }),
     );
     const cardio = (await db.cardio.toArray()).filter((c) => c.sessionId === id && !c.deletedAt);
-    return { session, gymName: gym?.name ?? '', dayName: day?.name ?? 'Freies Training', summary: summarizeSession(items), cardio };
+    // im Training dazugenommene Übungen, die (noch) nicht im Plan-Tag stehen
+    const extras: { exerciseId: string; name: string; sets: number }[] = [];
+    let planCount = 0;
+    if (day) {
+      const pdes = (await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive);
+      planCount = pdes.length;
+      const inPlan = new Set(pdes.map((p) => p.exerciseId));
+      const work = sets.filter(counted).filter((x) => !x.isWarmup && !inPlan.has(x.exerciseId));
+      for (const exId of new Set(work.map((x) => x.exerciseId))) {
+        const ex = await db.exercises.get(exId);
+        if (!ex || isCardioExercise(ex)) continue;
+        const n = work.filter((x) => x.exerciseId === exId).length;
+        extras.push({ exerciseId: exId, name: ex.name, sets: Math.min(5, Math.max(2, ex.unilateral ? Math.round(n / 2) : n)) });
+      }
+    }
+    return { extras, planCount, planDayId: day?.id, session, gymName: gym?.name ?? '', dayName: day?.name ?? 'Freies Training', summary: summarizeSession(items), cardio };
   }, [id]);
 
   if (data === undefined) return null;
@@ -95,6 +110,7 @@ export function SummaryPage() {
         <Group icon={<Equal size={16} className="text-slate-500" />} title="Wie letztes Mal" items={s.same} accent="text-slate-500" />
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title="Weniger als letztes Mal" items={s.down} accent="text-red-400" />
         <Group icon={<Sparkles size={16} className="text-sky-300" />} title="Zum ersten Mal" items={s.first} accent="text-sky-300" />
+        {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         <p className="text-[11px] text-slate-500">
           Verglichen mit diesem Gerät – oder dem Gerät, das du in einem anderen Gym als „gleich“ markiert hast. Freihantel: über alle Gyms.
@@ -230,6 +246,32 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
       <Button className="w-full" onClick={store}>
         Speichern
       </Button>
+    </Card>
+  );
+}
+
+/** Im Gym neu entdeckt → einmal fragen, ob die Übung künftig zum Plan-Tag gehört */
+function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; dayName: string; count: number; extras: { exerciseId: string; name: string; sets: number }[] }) {
+  const [no, setNo] = useState<string[]>([]);
+  const open = extras.filter((e) => !no.includes(e.exerciseId));
+  if (!open.length) return null;
+  return (
+    <Card className="space-y-3">
+      {open.map((e, i) => (
+        <div key={e.exerciseId}>
+          <p className="text-sm">
+            <span className="font-semibold">{e.name}</span> in den Plan „{dayName}“ aufnehmen?
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Button className="flex-1" onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, sets: e.sets, repMin: 8, repMax: 12 })}>
+              Ja
+            </Button>
+            <Button variant="secondary" className="flex-1" onClick={() => setNo([...no, e.exerciseId])}>
+              Nein
+            </Button>
+          </div>
+        </div>
+      ))}
     </Card>
   );
 }

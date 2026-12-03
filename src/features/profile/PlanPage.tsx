@@ -371,6 +371,7 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
         isOn={(id) => picked.includes(id)}
         onToggle={toggle}
         note={(id) => (inDay?.has(id) ? 'schon im Tag' : undefined)}
+        create
       />
       <button type="button" className="mb-2 w-full py-2 text-left text-xs font-semibold text-slate-500" onClick={() => setSlotsOpen(!slotsOpen)}>
         {slotsOpen ? '▾' : '▸'} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)

@@ -10,6 +10,7 @@ import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
+import { QuickCreate } from '../../components/QuickCreate';
 import { TechnikHint } from '../technik/TechnikHint';
 import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -626,7 +627,15 @@ function AddExerciseModal({
           })}
         />
       )}
-      {t && !available.some(matches) && <p className="py-2 text-sm text-slate-500">Nichts gefunden.</p>}
+      {t && (
+        <QuickCreate
+          query={q}
+          exercises={[...exercises.values()]}
+          shownIds={new Set(available.filter(matches).map((e) => e.id))}
+          onPick={(id) => onAdd(id, (byEx.get(id) ?? []).length === 1 ? byEx.get(id)![0].id : undefined)}
+          onCreated={(id) => onAdd(id)}
+        />
+      )}
     </Modal>
   );
 }
