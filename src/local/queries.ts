@@ -3,6 +3,7 @@ import { modelTitle } from '../catalog/catalog';
 import { loadStep } from '../domain/loadStep';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
 import { computeTarget, type Prescription, type Target } from '../domain/progression';
+import { estimateStartWeight, relatedVariants, type StartEstimate } from '../domain/startWeight';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
 import { alive, all, db, patch, save } from './db';
 
@@ -140,6 +141,23 @@ export interface TargetInfo {
   levels: Record<HistoryLevel, LeveledHistory>;
   used: LeveledHistory | null;
   target: Target;
+  /** erstes Mal: Startgewicht geschätzt aus einer verwandten Variante (LH ↔ KH …) */
+  estimate?: StartEstimate;
+}
+
+/** Startgewicht aus der zuletzt trainierten verwandten Variante schätzen */
+async function startEstimate(exercise: Exercise, prescription: Prescription): Promise<StartEstimate | undefined> {
+  const related = relatedVariants(exercise, await all('exercises'));
+  if (!related.length) return undefined;
+  const sources = [];
+  for (const e of related) {
+    const sets = await exerciseHistSets(e.id, true);
+    const lastDate = Math.max(0, ...sets.map((s) => s.date));
+    if (!lastDate) continue;
+    const lastSession = sets.find((s) => s.date === lastDate)!.sessionId;
+    sources.push({ exercise: e, date: lastDate, sets: sets.filter((s) => s.sessionId === lastSession) });
+  }
+  return estimateStartWeight(exercise, sources, { repMin: prescription.repMin, repMax: prescription.repMax });
 }
 
 /** Ziel fürs nächste Training an einem Gerät (bzw. Freihantel) inkl. verwendeter Historien-Ebene */
@@ -156,16 +174,17 @@ export async function targetFor(args: {
   const sets = args.side ? allSets.filter((s) => !s.side || s.side === args.side) : allSets;
   const levels = historyLevels({ machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight }, sets, machines, args.excludeSessionId);
   const used = bestLevel(levels, args.exercise.freeWeight);
+  const estimate = args.startWeightKg === undefined && !allSets.length ? await startEstimate(args.exercise, args.prescription) : undefined;
   const target = computeTarget({
     type: args.exercise.type,
     prescription: args.prescription,
     increment: args.machine?.weightStepKg ?? 2.5,
     incrementAt: (w) => loadStep(args.exercise, w, args.machine?.weightStepKg ?? 2.5),
     steps: args.machine?.weightSteps,
-    startWeight: args.startWeightKg,
+    startWeight: args.startWeightKg ?? estimate?.weightKg,
     history: used?.sessions ?? [],
   });
-  return { levels, used, target };
+  return { levels, used, target, estimate };
 }
 
 export const prescriptionOf = (p?: PlanDayExercise): Prescription =>

@@ -31,7 +31,7 @@ import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { e1rm } from '../../domain/metrics';
 import type { Prescription, WorkSet } from '../../domain/progression';
-import { fmtDate } from '../../domain/units';
+import { fmtDate, fmtNumber } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
@@ -171,9 +171,11 @@ export function ExerciseCard({
         ? 'Gleiches Gewicht, 1 Wdh. mehr'
         : target.reason === 'deload'
           ? 'Deload: leichter trainieren'
-          : orientation
-            ? 'Neues Gerät – Startgewicht wählen'
-            : 'Erstes Mal – Startgewicht wählen';
+          : info?.estimate
+            ? `Schätzung: ${fmtSet(exercise.type, { weightKg: info.estimate.weightKg })}`
+            : orientation
+              ? 'Neues Gerät – Startgewicht wählen'
+              : 'Erstes Mal – Startgewicht wählen';
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht „Gerät hier“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -275,6 +277,12 @@ export function ExerciseCard({
           </p>
           <p>{target.message}</p>
           <p>Vergleich: {levelText}</p>
+          {info?.estimate && (
+            <p>
+              Geschätzt aus {info.estimate.fromName} (Maximalkraft ≈ {fmtNumber(info.estimate.fromE1rm, 0)} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im
+              nächsten Satz.
+            </p>
+          )}
           {orientation && (
             <p>
               Orientierung (anderes Gerät, {fmtDate(orientation.date)}): {orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')}
