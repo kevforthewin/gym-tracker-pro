@@ -51,6 +51,9 @@ export interface Body3D {
   setRoles: (primary: Highlight[], secondary: Highlight[]) => void;
 }
 
+/** Höhe (m, Bindpose), unter der nur noch der Hautfuß gezeigt wird – knapp über dem Knöchel */
+const FOOT_TOP = 0.1;
+
 export const COLORS = {
   skin: new THREE.Color(0xb4b4bb),
   primary: new THREE.Color(0xff5a1c),
@@ -231,8 +234,7 @@ interface MuscleMeta {
 }
 const MM = muscleMeta as unknown as MuscleMeta;
 let musclePromise: Promise<ArrayBuffer> | null = null;
-const loadMuscleBuffer = () =>
-  (musclePromise ??= fetch(muscleBinUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`muscles.bin: ${r.status}`)))));
+const loadMuscleBuffer = () => (musclePromise ??= fetch(muscleBinUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`muscles.bin: ${r.status}`)))));
 
 function muscleSections(buf: ArrayBuffer) {
   const n = MM.vertices;
@@ -261,7 +263,18 @@ function muscleSections(buf: ArrayBuffer) {
  * haben beim Übertragen von der Haut teils Oberarm-Gewichte geerbt – beim Armheben klappen sie dann hoch.
  * Diese Anteile gehen an das Schlüsselbein derselben Seite (Schultergürtel), Pec/Lat/Teres/Infraspinatus bleiben.
  */
-const NO_ARM = new Set(['trapezius (descending)', 'trapezius (transverse)', 'trapezius (ascending)', 'rhomboid major', 'serratus anterior', 'sternocleidomastoid', 'longissimus thoracis', 'iliocostalis lumborum', 'external oblique', 'rectus abdominis']);
+const NO_ARM = new Set([
+  'trapezius (descending)',
+  'trapezius (transverse)',
+  'trapezius (ascending)',
+  'rhomboid major',
+  'serratus anterior',
+  'sternocleidomastoid',
+  'longissimus thoracis',
+  'iliocostalis lumborum',
+  'external oblique',
+  'rectus abdominis',
+]);
 function fixShoulderWeights<T extends { skinIndex: Uint8Array; skinWeight: Uint8Array; part: Uint8Array; pos: Float32Array }>(ms: T): T {
   const jn: string[] = M.joints.map((j) => j.name);
   const chest = jn.indexOf('chest');
@@ -344,7 +357,13 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   g.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
   g.setIndex(new THREE.BufferAttribute(s.index, 1));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(s.skinIndex), 4));
-  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from(s.skinWeight, (w) => w / 255), 4));
+  g.setAttribute(
+    'skinWeight',
+    new THREE.Float32BufferAttribute(
+      Array.from(s.skinWeight, (w) => w / 255),
+      4,
+    ),
+  );
   g.computeVertexNormals();
   g.setAttribute('muscle', new THREE.BufferAttribute(new Float32Array(Array.from(s.strength, (v) => v / 255)), 1));
   g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(Array.from(s.edge, (v) => v / 255)), 1));
@@ -392,7 +411,12 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     bones.push(h);
   }
 
-  g.setAttribute('cover', new THREE.BufferAttribute(ms ? new Float32Array(Array.from(ms.cover, (v) => v / 255)) : new Float32Array(M.vertices), 1));
+  // Füße: Haut in voller Größe (die Sehnen darüber werden unten am Knöchel abgeschnitten), zum Unterschenkel weich überblenden
+  const footFade = (y: number) => Math.min(1, Math.max(0, (y - FOOT_TOP) / 0.05));
+  g.setAttribute(
+    'cover',
+    new THREE.BufferAttribute(ms ? new Float32Array(Array.from(ms.cover, (v, i) => (v / 255) * footFade(s.pos[i * 3 + 1]))) : new Float32Array(M.vertices), 1),
+  );
   // Mit echten Muskeln: Haut nur noch als Unterlage (Kopf, Hände, Füße, Gelenke), unter den Muskeln nach innen versetzt
   const skinLook: Look = ms ? { ...look, fiberIdle: 0, fiberActive: 0, edge: 0, bulge: 0, groove: 0, bump: 0, idleMix: 0, glow: 0 } : look;
   const mat = muscleMaterial(skinLook, ms ? 0.035 : 0);
@@ -419,9 +443,24 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       const keep = MM.parts.map((p) => re.test(p.name));
       const idx = Array.from(ms.index).filter((_, i, a) => keep[ms.part[a[i - (i % 3)]]]);
       mg.setIndex(idx);
-    } else mg.setIndex(new THREE.BufferAttribute(ms.index, 1));
+    } else {
+      // Sehnen auf dem Fußrücken (Schienbein-/Zehenstrecker) nicht zeichnen – sie ragten als „Krallen“ über die Zehen
+      const tri = ms.index;
+      const keep: number[] = [];
+      for (let i = 0; i < tri.length; i += 3) {
+        const low = Math.min(ms.pos[tri[i] * 3 + 1], ms.pos[tri[i + 1] * 3 + 1], ms.pos[tri[i + 2] * 3 + 1]);
+        if (low >= FOOT_TOP - 0.02) keep.push(tri[i], tri[i + 1], tri[i + 2]);
+      }
+      mg.setIndex(keep);
+    }
     mg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(ms.skinIndex), 4));
-    mg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from(ms.skinWeight, (w) => w / 255), 4));
+    mg.setAttribute(
+      'skinWeight',
+      new THREE.Float32BufferAttribute(
+        Array.from(ms.skinWeight, (w) => w / 255),
+        4,
+      ),
+    );
     mg.computeVertexNormals();
     mg.setAttribute('muscle', new THREE.BufferAttribute(new Float32Array(Array.from(ms.tendon, (v) => 1 - v / 255)), 1));
     mg.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(n), 1));
@@ -476,7 +515,11 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   for (const S of ['R', 'L'] as const) {
     const o = new THREE.Object3D();
     // Mitte der Faust: ein Stück vom Fingergrundgelenk Richtung Fingerspitze; dreht mit den Fingern ein
-    o.position.copy(v3(S === 'R' ? M.tipR : M.tipL).sub(v3(M.joints.find((j) => j.name === `fingers${S}`)!.pos)).multiplyScalar(0.42));
+    o.position.copy(
+      v3(S === 'R' ? M.tipR : M.tipL)
+        .sub(v3(M.joints.find((j) => j.name === `fingers${S}`)!.pos))
+        .multiplyScalar(0.42),
+    );
     o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), knuckleAxis[S]);
     joints[`fingers${S}`].add(o);
     grip[S] = o;
