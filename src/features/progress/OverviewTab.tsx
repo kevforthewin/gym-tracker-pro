@@ -80,7 +80,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
           label="Ø pro Woche (4 W.)"
           value={fmtNumber(c.avg4w, 1)}
           good={c.avg4w >= c.goal}
-          extra={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '+' : '−'}${fmtNumber(Math.abs(trend), 1)}` : undefined}
+          sub={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '↑' : '↓'} vorher ${fmtNumber(c.avg4wPrev, 1)}` : undefined}
         />
         <Stat label={c.inGoalWeeks === 1 ? 'Woche im Ziel' : 'Wochen im Ziel'} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
       </dl>
@@ -161,14 +161,13 @@ function Row({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function Stat({ label, value, good, extra }: { label: string; value: string; good?: boolean; extra?: string }) {
+function Stat({ label, value, good, sub }: { label: string; value: string; good?: boolean; sub?: string }) {
   return (
     <div>
-      <dd className={`text-xl font-bold tabular-nums ${good ? 'text-emerald-400' : ''}`}>
-        {value}
-        {extra && <span className="ml-1 text-[11px] font-semibold text-slate-500">{extra}</span>}
-      </dd>
+      <dd className={`text-xl font-bold tabular-nums ${good ? 'text-emerald-400' : ''}`}>{value}</dd>
       <dt className="text-[11px] text-slate-500">{label}</dt>
+      {/* Vergleich mit den 4 Wochen davor – ausgeschrieben statt „−1,8“ */}
+      {sub && <dd className="text-[11px] font-semibold tabular-nums text-slate-400">{sub}</dd>}
     </div>
   );
 }
