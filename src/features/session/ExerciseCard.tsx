@@ -4,7 +4,23 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import { ArrowDown, ArrowRight, ArrowUp, Check, Rotate3d, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  Rotate3d,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  LineChart,
+  MoreHorizontal,
+  Sparkles,
+  StickyNote,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -58,6 +74,8 @@ interface Props {
   decideAlso?: (same: boolean) => Promise<void>;
   /** einmaliger Tipp unter dem Kopf (z. B. „Bild antippen = Technik in 3D“) */
   tip?: ReactNode;
+  /** Karte zuklappen (Kopf antippen oder Pfeil) */
+  onCollapse?: () => void;
   hideNewHere?: boolean;
   slot?: { label: string; options: { exercise: Exercise; inGym: boolean }[]; onSwap: (exerciseId: string) => void };
 }
@@ -85,6 +103,7 @@ export function ExerciseCard({
   decideAlso,
   hideNewHere,
   tip,
+  onCollapse,
   side,
 }: Props) {
   const nav = useNavigate();
@@ -197,8 +216,10 @@ export function ExerciseCard({
             <TechnikTile exercise={exercise} />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-bold leading-snug">
-                {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
-                <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
+                <button type="button" className="text-left" onClick={onCollapse} disabled={!onCollapse}>
+                  {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
+                  <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
+                </button>
               </h3>
               {!pair && showMachineLine && machineButton}
             </div>
@@ -209,6 +230,11 @@ export function ExerciseCard({
               {onSkip && sets.length === 0 && (
                 <IconButton label="Heute nicht" className="h-9 w-9 bg-transparent" onClick={onSkip}>
                   <X size={18} strokeWidth={2} />
+                </IconButton>
+              )}
+              {onCollapse && (
+                <IconButton label="Zuklappen" className="h-9 w-9 bg-transparent" onClick={onCollapse}>
+                  <ChevronUp size={18} strokeWidth={2} />
                 </IconButton>
               )}
             </div>

@@ -267,6 +267,7 @@ export function ActiveSessionPage() {
       side={side}
       tip={pair !== 'second' && u.key === groups.find((g) => g[0].key === focusKey)?.[0].key ? <TechnikHint /> : undefined}
       hideNewHere={pair === 'second'}
+      onCollapse={pair === 'second' ? undefined : () => setFocus({ key: '', wasDone: false })}
       decideAlso={
         pair === 'first' && group[1] && !group[1].exercise.freeWeight
           ? async (same) => {
@@ -319,7 +320,8 @@ export function ActiveSessionPage() {
   const groupDone = (g: Unit[]) => groupWork(g) >= groupPlanned(g);
   // eine angefangene Übung klappt nach dem letzten Satz zu und die nächste auf; eine fertige zum Nachtragen bleibt offen
   const focusGroup = focus ? groups.find((g) => g[0].key === focus.key) : undefined;
-  const focusKey = focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focus!.key : groups.find((g) => !groupDone(g))?.[0].key;
+  // zugeklappt (key '') bleibt alles zu, bis eine Übung angetippt wird
+  const focusKey = focus?.key === '' ? undefined : focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focus!.key : groups.find((g) => !groupDone(g))?.[0].key;
 
   return (
     <>
