@@ -55,6 +55,10 @@ export function newExerciseFrom(rawName: string, muscle?: string): Omit<Exercise
   };
 }
 
+/** Wörter, die fast jede Übung enthält – zählen nicht als Ähnlichkeit */
+const GENERIC =
+  /^(maschine|gerät|geraet|kabel|kabelzug|seilzug|turm|station|langhantel|kurzhantel|hantel|sitzend|stehend|liegend|einarmig|einbeinig|eng|weit|breit|machine|cable|seated|standing)$/;
+
 const norm = (s: string) =>
   s
     .toLowerCase()
@@ -67,7 +71,7 @@ export function similarExercises<T extends Pick<Exercise, 'id' | 'name'>>(name: 
   const n = norm(name);
   if (n.length < 3) return [];
   const cat = matchCatalog(name);
-  const words = n.split(' ').filter((w) => w.length >= 4);
+  const words = n.split(' ').filter((w) => w.length >= 4 && !GENERIC.test(w));
   const score = (e: T) => {
     const en = norm(e.name);
     if (en === n) return 100;

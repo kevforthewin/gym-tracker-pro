@@ -26,5 +26,12 @@ describe('Neue Übung aus dem Namen', () => {
     expect(similarExercises('Latzug eng', ex).map((e) => e.id)).toContain('lat-pulldown');
     expect(similarExercises('Abduktoren stehend', ex).map((e) => e.id)).toEqual(['a']);
     expect(similarExercises('Zirkel', ex)).toEqual([]);
+    // „Maschine“ allein macht keine Ähnlichkeit
+    expect(
+      similarExercises('Glute Kickback Maschine', [
+        { id: 'bm', name: 'Bauchmaschine' },
+        { id: 'x', name: 'Beinpresse Maschine' },
+      ]),
+    ).toEqual([]);
   });
 });

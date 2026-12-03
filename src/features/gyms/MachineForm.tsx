@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Field, Modal } from '../../components/ui';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { ExerciseName } from '../../components/ExerciseName';
-import { all, save } from '../../local/db';
+import { all, db, save } from '../../local/db';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { isCardioExercise, type Exercise, type GymMachine, type Split } from '../../model/types';
 
@@ -163,11 +163,13 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
         prefer={split}
         multi={false}
         isOn={() => false}
-        onToggle={(id) => {
-          const e = data.exercises.find((x) => x.id === id);
+        onToggle={async (id) => {
+          // frisch angelegte Übung ist evtl. noch nicht in der Liste
+          const e = data.exercises.find((x) => x.id === id) ?? (await db.exercises.get(id));
           if (e) onPick(e);
         }}
         note={(id) => (data.inGym.get(id) ? `schon ${data.inGym.get(id)}× hier` : undefined)}
+        create
       />
     </div>
   );
