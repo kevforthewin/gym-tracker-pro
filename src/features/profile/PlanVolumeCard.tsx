@@ -1,3 +1,4 @@
+import { BRAND_SOFT, GOOD, WHITE } from '../../domain/palette';
 /**
  * Wochenvolumen des Plans als Körperkarte: jede Muskelgruppe ist nach Abdeckung eingefärbt
  * (nicht trainiert · zu wenig · gut · sehr viel). Muskel antippen → Sätze pro Woche + passende Übungen,
@@ -18,7 +19,7 @@ import { fmtNumber } from '../../domain/units';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
 
 const SCALE_MAX = 24;
-export const COLOR = { none: '#4a4a4f', low: '#ff9f0a', ok: '#30d158', high: '#64d2ff' } as const;
+export const COLOR = { none: '#4a4a4f', low: BRAND_SOFT, ok: GOOD, high: WHITE } as const;
 export const LABEL = { none: 'nicht trainiert', low: 'zu wenig', ok: 'gut', high: 'viel' } as const;
 const tone = (v?: MuscleVolume) => (!v || v.sets === 0 ? 'none' : v.status);
 
@@ -108,8 +109,8 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
       {list && (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            Arbeitssätze pro Woche. Empfohlen: {VOLUME_RANGE.min}–{VOLUME_RANGE.max}, kleine Muskeln (Bauch, Waden …) {MINOR_RANGE.min}–
-            {MINOR_RANGE.max}. Mittrainierte Muskeln zählen halb.
+            Arbeitssätze pro Woche. Empfohlen: {VOLUME_RANGE.min}–{VOLUME_RANGE.max}, kleine Muskeln (Bauch, Waden …) {MINOR_RANGE.min}–{MINOR_RANGE.max}. Mittrainierte Muskeln
+            zählen halb.
           </p>
           <ul className="mt-2 space-y-1.5">
             {volume.map((v) => (
@@ -125,19 +126,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
   );
 }
 
-function MuscleDetail({
-  v,
-  days,
-  pdes,
-  exercises,
-  onClose,
-}: {
-  v: MuscleVolume;
-  days: PlanDay[];
-  pdes: PlanDayExercise[];
-  exercises: Map<string, Exercise>;
-  onClose: () => void;
-}) {
+function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; days: PlanDay[]; pdes: PlanDayExercise[]; exercises: Map<string, Exercise>; onClose: () => void }) {
   const [pick, setPick] = useState<string>();
   const [added, setAdded] = useState<string[]>([]);
   const k = tone(v);

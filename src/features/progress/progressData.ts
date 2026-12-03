@@ -1,3 +1,4 @@
+import { BRAND, GREY, PEACH, SERIES, DIM, WHITE } from '../../domain/palette';
 /**
  * Gemeinsame Daten für den Fortschritt-Bereich: Trainings, Sätze, „Stationen“ (Gerät je Gym bzw. Freihantel),
  * Wochen-Volumen je Muskel (Hauptmuskel voll, Nebenmuskeln halb, links/rechts je Seite halb).
@@ -17,9 +18,9 @@ export const FREE = (exerciseId: string) => `free:${exerciseId}`;
 export const ALL_GYMS = 'all';
 
 /** Ruhige, auf Schwarz gut unterscheidbare Farben */
-export const SPLIT_COLOR: Record<Split, string> = { push: '#3987e5', pull: '#199e70', legs: '#c98500', other: '#8e8e93' };
-export const CARDIO_COLOR = '#ffd60a';
-export const GYM_COLORS = ['#64d2ff', '#ff9f0a', '#bf5af2', '#30d158', '#ff6482'];
+export const SPLIT_COLOR: Record<Split, string> = { push: BRAND, pull: PEACH, legs: WHITE, other: GREY };
+export const CARDIO_COLOR = DIM;
+export const GYM_COLORS = SERIES;
 
 export interface SessionInfo {
   dayName: string;
@@ -144,7 +145,7 @@ export function useProgressData(): ProgressData | undefined {
       stations: [...stations.values()],
       exercises,
       gyms,
-      gymColor: (id: string) => (id === ALL_GYMS ? '#f2f2f7' : GYM_COLORS[Math.max(0, myGymIds.indexOf(id)) % GYM_COLORS.length]),
+      gymColor: (id: string) => (id === ALL_GYMS ? WHITE : GYM_COLORS[Math.max(0, myGymIds.indexOf(id)) % GYM_COLORS.length]),
       gymLabel: (id: string) => (id === ALL_GYMS ? 'alle Gyms' : (gymName.get(id) ?? '').split(/\s+/)[0]),
       sessionInfo,
       cardio: cardioRaw.map((c) => ({ date: c.date, durationMin: c.durationMin })),

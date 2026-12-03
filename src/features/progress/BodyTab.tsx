@@ -1,3 +1,4 @@
+import { TOOLTIP_STYLE } from '../../domain/palette';
 /** Fortschritt → Körper: Körpergewicht (Verlauf + Eintragen) und Cardio. */
 import { useState } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -88,7 +89,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
               <Tooltip
                 labelFormatter={(d: number) => new Date(d).toLocaleDateString('de-DE')}
                 formatter={(v: number) => [`${fmtNumber(v, 1)} kg`, 'Gewicht']}
-                contentStyle={{ borderRadius: 12, fontSize: 13, color: '#f2f2f7', background: '#1c1c1e', border: 'none' }}
+                contentStyle={TOOLTIP_STYLE}
               />
               <Line type="monotone" dataKey="value" stroke="#fff" strokeWidth={2} dot={points.length < 30 ? { r: 2.5, fill: '#fff' } : false} isAnimationActive={false} />
             </LineChart>

@@ -110,8 +110,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               {!rolling && weekOffset === 0 && <span className="font-normal text-slate-500"> · aktuell</span>}
             </h2>
             <p className="text-xs text-slate-500">
-              {fmtShortDate(from)} – {fmtShortDate(to - 1)} ·{' '}
-              {rolling ? `Ø ${fmtNumber(total / span, 1)} Sätze pro Woche` : `${fmtNumber(total, 1)} Sätze`}
+              {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? `Ø ${fmtNumber(total / span, 1)} Sätze pro Woche` : `${fmtNumber(total, 1)} Sätze`}
             </p>
             {rolling && (
               <p className={`text-[11px] ${sessionsIn ? 'text-slate-500' : 'text-amber-300/80'}`}>
@@ -193,7 +192,8 @@ export function VolumeTab({ data }: { data: ProgressData }) {
           })}
         </ul>
         <p className="mt-3 text-[11px] text-slate-500">
-          {rolling ? `Rollierend: Ø pro 7 Tage über ${days} Tage bis heute – Tage ohne Training zählen mit. ` : ''}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.
+          {rolling ? `Rollierend: Ø pro 7 Tage über ${days} Tage bis heute – Tage ohne Training zählen mit. ` : ''}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb,
+          links/rechts je Seite halb. Grauer Bereich: Empfehlung.
         </p>
       </Card>
 

@@ -1,3 +1,4 @@
+import { GOOD, GREY, PEACH } from '../../domain/palette';
 /** Fortschritt → Überblick: Konsistenz, Kraft-Highlights, Fortschritt der letzten 4 Wochen, Körper; Volumen eingeklappt. */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -107,7 +108,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   onClick={() => setSel(isSel ? null : cell)}
                   aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${cell.splits.map((s) => SPLIT_LABEL[s]).join(', ')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
                   className={`relative h-8 rounded-lg text-[11px] tabular-nums ${
-                    trained ? 'font-semibold text-white' : cell.cardioMin ? 'font-semibold text-black' : cell.future ? 'text-slate-700' : 'bg-slate-800/70 text-slate-500'
+                    trained ? 'font-semibold text-black' : cell.cardioMin ? 'font-semibold text-white' : cell.future ? 'text-slate-700' : 'bg-slate-800/70 text-slate-500'
                   } ${isSel ? 'ring-2 ring-white' : isToday ? 'ring-1 ring-slate-400' : ''}`}
                   style={cellStyle(cell)}
                 >
@@ -267,9 +268,9 @@ function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerc
   const [open, setOpen] = useState<Bucket | null>(null);
   const total = r.up.length + r.flat.length + r.down.length;
   const tiles = [
-    { key: 'up' as const, label: 'stärker', Icon: TrendingUp, color: '#30d158', list: r.up },
-    { key: 'flat' as const, label: 'gehalten', Icon: ArrowRight, color: '#8e8e93', list: r.flat },
-    { key: 'down' as const, label: 'schwächer', Icon: TrendingDown, color: '#ff9f0a', list: r.down },
+    { key: 'up' as const, label: 'stärker', Icon: TrendingUp, color: GOOD, list: r.up },
+    { key: 'flat' as const, label: 'gehalten', Icon: ArrowRight, color: GREY, list: r.flat },
+    { key: 'down' as const, label: 'schwächer', Icon: TrendingDown, color: PEACH, list: r.down },
   ];
   return (
     <Card>

@@ -1,3 +1,4 @@
+import { SERIES, TOOLTIP_STYLE } from '../../domain/palette';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { OverviewTab } from './OverviewTab';
@@ -15,7 +16,7 @@ import { fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise } from '../../model/types';
 
 /** Kategorische Farben (für dunklen Hintergrund geprüft) */
-const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9', '#0ca30c'];
+const COLORS = SERIES;
 
 export default function ProgressPage() {
   const [params, setParams] = useSearchParams();
@@ -164,7 +165,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
             <Tooltip
               labelFormatter={(d: number) => new Date(d).toLocaleDateString('de-DE')}
               formatter={(v: number, name: string) => [`${fmtNumber(v, 1)} ${unit}`, name]}
-              contentStyle={{ borderRadius: 8, fontSize: 13, color: '#f1f5f9', background: '#0f172a', border: '1px solid #334155' }}
+              contentStyle={TOOLTIP_STYLE}
             />
             {visible.map((s) => (
               <Line

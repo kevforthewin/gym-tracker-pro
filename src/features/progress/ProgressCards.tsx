@@ -1,3 +1,4 @@
+import { BRAND } from '../../domain/palette';
 /** Angeheftete Fortschritts-Karten: bester Satz, Veränderung seit dem ersten Training, Mini-Chart mit Bestwerten. */
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
@@ -171,7 +172,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
                         tickLine={false}
                       />
                       <YAxis hide domain={['dataMin - 2', 'dataMax + 2']} />
-                      <Line type="monotone" dataKey="value" stroke="#fff" strokeWidth={2} dot={<Star />} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="value" stroke={BRAND} strokeWidth={2} dot={<Star />} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

@@ -76,7 +76,9 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
       <input className="input mb-3" placeholder="Übung suchen" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="space-y-4">
         {SPLITS.map((sp) => {
-          const list = filtered.filter((r) => r.split === sp).sort((a, b) => compareExercises({ id: a.id, name: a.name, muscleGroup: a.muscle }, { id: b.id, name: b.name, muscleGroup: b.muscle }));
+          const list = filtered
+            .filter((r) => r.split === sp)
+            .sort((a, b) => compareExercises({ id: a.id, name: a.name, muscleGroup: a.muscle }, { id: b.id, name: b.name, muscleGroup: b.muscle }));
           if (!list.length) return null;
           return (
             <section key={sp}>

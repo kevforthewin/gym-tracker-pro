@@ -1,3 +1,4 @@
+import { SPLIT_COLOR } from '../progress/progressData';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CardioIcon } from '../../components/CardioIcon';
@@ -7,12 +8,12 @@ import { EmptyState, IconButton, PageHeader } from '../../components/ui';
 import { sessionStats, type SessionStat } from '../../local/sessionStats';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { fmtNumber } from '../../domain/units';
-import type { CardioEntry, Split } from '../../model/types';
+import type { CardioEntry } from '../../model/types';
 import { all } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 
-const SPLIT_DOT: Record<Split, string> = { push: '#3987e5', pull: '#d95926', legs: '#199e70', other: '#8e8e93' };
+const SPLIT_DOT = SPLIT_COLOR;
 const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 
