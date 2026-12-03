@@ -8,7 +8,6 @@ import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { Check, ChevronDown, EyeOff, ListChecks, Plus } from 'lucide-react';
 import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
-import { matchCatalog } from '../../import/legacyBackup';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
 import { TechnikHint } from '../technik/TechnikHint';
@@ -193,8 +192,6 @@ export function ActiveSessionPage() {
       freeWeight: u.exercise.freeWeight,
       hasMachineInGym: machines.some((m) => m.exerciseId === u.exercise.id),
       workSets: setsOf(u).filter((s) => !s.isWarmup).length,
-      // eigene Übungen (z. B. aus dem Import) über den Namen einer Katalog-Übung zuordnen
-      baseExerciseId: u.exercise.createdBy ? matchCatalog(u.exercise.name) : undefined,
       side: splitSide(u.exercise.name).side,
       gymExcluded: !!u.pde?.skipGyms?.includes(session.gymId),
     })),

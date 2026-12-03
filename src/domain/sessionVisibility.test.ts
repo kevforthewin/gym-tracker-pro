@@ -11,15 +11,9 @@ const u = (key: string, exerciseId: string, extra: Partial<VisUnit> = {}): VisUn
 });
 
 describe('Übungen ausblenden', () => {
-  it('Alternative rutscht nach unten, sobald die andere begonnen wurde', () => {
-    const units = [u('Brustpresse', 'chest-press'), u('Bankdrücken', 'bench-press', { freeWeight: true }), u('Latzug', 'lat-pulldown')];
+  it('Alternativen bleiben sichtbar, auch wenn die andere begonnen wurde', () => {
+    const units = [u('Brustpresse', 'chest-press', { workSets: 1 }), u('Bankdrücken', 'bench-press', { freeWeight: true })];
     expect(hiddenUnits(units).size).toBe(0);
-    units[0].workSets = 1;
-    const h = hiddenUnits(units);
-    expect(h.get('Bankdrücken')).toEqual({ type: 'sibling', of: 'Brustpresse' });
-    expect(h.has('Latzug')).toBe(false);
-    // zurückgeholt → bleibt sichtbar
-    expect(hiddenUnits(units, [], ['Bankdrücken']).has('Bankdrücken')).toBe(false);
   });
 
   it('manuell „heute nicht“; fehlendes Gerät blendet nicht aus; nie mit Sätzen', () => {
@@ -30,23 +24,17 @@ describe('Übungen ausblenden', () => {
     expect(h.has('C')).toBe(false);
   });
 
-  it('Vorlagen-Plätze: nur gleicher Platz zählt als Alternative', () => {
-    // Bizeps (Kabelcurl) und Bizeps-Variante (Hammercurl) teilen sich Alternativen, sind aber zwei Plätze
-    const units = [u('Bizeps', 'cable-curl', { slotId: 'biceps', workSets: 3 }), u('Bizeps 2', 'hammer-curl', { slotId: 'biceps-2', freeWeight: true })];
-    expect(hiddenUnits(units).size).toBe(0);
-  });
-
-  it('eigene Übungen über Katalog-Basis, Links/Rechts bleiben zusammen, Duplikate nur einmal', () => {
+  it('Varianten bleiben, Links/Rechts bleiben zusammen, Duplikate nur einmal', () => {
     const units = [
       u('Schrägbank LH', 'incline-bench-press', { freeWeight: true, workSets: 1 }),
-      u('Schrägbank KH 30°', 'custom-1', { baseExerciseId: 'db-incline-press', freeWeight: true }),
-      u('Seitheben links', 'custom-l', { baseExerciseId: 'cable-lateral-raise', side: 'links', workSets: 2 }),
-      u('Seitheben rechts', 'custom-r', { baseExerciseId: 'cable-lateral-raise', side: 'rechts' }),
+      u('Schrägbank KH 30°', 'custom-1', { freeWeight: true }),
+      u('Seitheben links', 'custom-l', { side: 'links', workSets: 2 }),
+      u('Seitheben rechts', 'custom-r', { side: 'rechts' }),
       u('Butterfly 1', 'butterfly'),
       u('Butterfly 2', 'butterfly'),
     ];
     const h = hiddenUnits(units);
-    expect(h.get('Schrägbank KH 30°')).toEqual({ type: 'sibling', of: 'Schrägbank LH' });
+    expect(h.has('Schrägbank KH 30°')).toBe(false);
     expect(h.has('Seitheben rechts')).toBe(false);
     expect(h.get('Butterfly 2')).toEqual({ type: 'duplicate', of: 'Butterfly 1' });
     expect(h.has('Butterfly 1')).toBe(false);
