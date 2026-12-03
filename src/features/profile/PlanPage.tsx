@@ -5,10 +5,9 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, Eye, EyeOff, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { planDayForGym } from '../../local/dayPlan';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { myGyms } from '../../local/queries';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -34,22 +33,10 @@ export function PlanPage() {
   /** Dialoge: neuer Tag, Tag bearbeiten, Plan umbenennen */
   const [dayDialog, setDayDialog] = useState<{ day?: PlanDay } | null>(null);
   const [renaming, setRenaming] = useState(false);
-  const [params, setParams] = useSearchParams();
-  const gymId = params.get('gym') ?? '';
+  const [params] = useSearchParams();
   const gyms = useLiveQuery(myGyms, []);
   const gymName = new Map(gyms?.map((g) => [g.id, g.name]));
-  // mit Gym-Filter: welche Übung jeder Bewegungsplatz dort wird (gleiche Auflösung wie beim Start)
-  const planned = useLiveQuery(
-    async () => (gymId && days ? new Map((await Promise.all(days.map((d) => planDayForGym(d.id, gymId)))).flat().map((i) => [i.id, i])) : undefined),
-    [gymId, days, pdes],
-  );
-  const setGym = (g: string) => {
-    const next = new URLSearchParams(params);
-    if (g) next.set('gym', g);
-    else next.delete('gym');
-    next.delete('day');
-    setParams(next, { replace: true });
-  };
+  const [more, setMore] = useState(false);
   // aus dem Training kommend: zum Tag scrollen
   const focusDay = params.get('day');
   useEffect(() => {
@@ -111,37 +98,8 @@ export function PlanPage() {
           </span>
         }
         back={() => nav('/plan')}
-        right={
-          <>
-            <IconButton label="Plan teilen" onClick={share}>
-              <Share2 size={18} />
-            </IconButton>
-            <Button onClick={addDay}>+ Tag</Button>
-          </>
-        }
+        right={<Button onClick={addDay}>+ Tag</Button>}
       />
-      {shareMsg && <p className="-mt-3 mb-3 text-sm text-emerald-400">{shareMsg}</p>}
-      {gyms && gyms.length > 1 && (
-        <div className="mb-3">
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-            {[{ id: '', name: 'Alle Gyms' }, ...gyms].map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setGym(g.id)}
-                className={`chip shrink-0 px-3 py-1.5 text-sm ${gymId === g.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
-              >
-                {g.name}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            {gymId
-              ? `So sieht dein Plan in ${gymName.get(gymId) ?? 'diesem Gym'} aus. Mit dem Auge blendest du Übungen nur hier aus.`
-              : 'Wähle ein Gym, um Übungen nur dort auszublenden.'}
-          </p>
-        </div>
-      )}
       <div className="space-y-4">
         {days?.map((d) => {
           const list = pdes?.filter((p) => p.planDayId === d.id) ?? [];
@@ -187,26 +145,16 @@ export function PlanPage() {
                       partner={partner}
                       name={partner ? `${splitSide(nm).base} (links + rechts)` : nm}
                       hint={
-                        p.slotId && planned?.get(p.id)
-                          ? `In ${gymName.get(gymId) ?? 'diesem Gym'}: ${exercises?.get(planned.get(p.id)!.exerciseId)?.name ?? ''}`
-                          : p.slotId
-                            ? (slotById(p.slotId)?.alternatives ?? [])
-                                .map((a) => exercises?.get(a)?.name)
-                                .filter(Boolean)
-                                .join(' / ')
-                            : undefined
+                        p.slotId
+                          ? (slotById(p.slotId)?.alternatives ?? [])
+                              .map((a) => exercises?.get(a)?.name)
+                              .filter(Boolean)
+                              .join(' / ')
+                          : undefined
                       }
                       prev={list[i - 1]}
                       muscle={exercises?.get(p.exerciseId)?.muscleGroup}
-                      gym={
-                        gymId
-                          ? {
-                              id: gymId,
-                              name: gymName.get(gymId) ?? 'diesem Gym',
-                            }
-                          : undefined
-                      }
-                      skippedIn={(p.skipGyms ?? []).map((g) => gymName.get(g)).filter((n): n is string => !!n)}
+                      skippedIn={(p.skipGyms ?? []).filter((g) => gymName.has(g)).map((g) => ({ id: g, name: gymName.get(g)! }))}
                     />
                   );
                 })}
@@ -218,14 +166,24 @@ export function PlanPage() {
           );
         })}
       </div>
-      {days && pdes && exercises && (
-        <div className="mt-4">
-          <PlanVolumeCard days={days} pdes={pdes} exercises={exercises} />
+      <button
+        type="button"
+        className="mt-6 flex w-full items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-400"
+        onClick={() => setMore(!more)}
+        aria-expanded={more}
+      >
+        Mehr: Wochenvolumen, Deload, Teilen <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
+      </button>
+      {more && (
+        <div className="space-y-4">
+          {days && pdes && exercises && <PlanVolumeCard days={days} pdes={pdes} exercises={exercises} />}
+          <DeloadCard plan={plan} />
+          <Button variant="secondary" className="w-full" onClick={share}>
+            <Share2 size={18} /> Plan teilen
+          </Button>
+          {shareMsg && <p className="text-sm text-emerald-400">{shareMsg}</p>}
         </div>
       )}
-      <div className="mt-4">
-        <DeloadCard plan={plan} />
-      </div>
       <button type="button" className="mt-8 w-full py-2 text-sm text-red-400" onClick={deletePlan}>
         Plan löschen
       </button>
@@ -278,7 +236,6 @@ function PdeRow({
   hint,
   prev,
   muscle,
-  gym,
   skippedIn,
 }: {
   pde: PlanDayExercise;
@@ -288,9 +245,8 @@ function PdeRow({
   hint?: string;
   prev?: PlanDayExercise;
   muscle?: string;
-  /** gewähltes Gym (Filter) */
-  gym?: { id: string; name: string };
-  skippedIn: string[];
+  /** Gyms, in denen die Übung nicht gezeigt wird („In X nicht mehr zeigen“ im Training) */
+  skippedIn: { id: string; name: string }[];
 }) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState({
@@ -298,43 +254,34 @@ function PdeRow({
     repMin: pde.repMin,
     repMax: pde.repMax,
   });
-  const off = !!gym && !!pde.skipGyms?.includes(gym.id);
   const both = partner ? [pde, partner] : [pde];
-  const toggleGym = () =>
-    gym &&
-    both.forEach((x) =>
-      patch('planDayExercises', x.id, {
-        skipGyms: off ? (x.skipGyms ?? []).filter((g) => g !== gym.id) : [...(x.skipGyms ?? []).filter((g) => g !== gym.id), gym.id],
-      }),
-    );
+  const showIn = (gymId: string) => both.forEach((x) => patch('planDayExercises', x.id, { skipGyms: (x.skipGyms ?? []).filter((g) => g !== gymId) }));
   return (
     <li className="py-2">
       <div className="flex items-center gap-2">
-        <TechnikTile exercise={{ id: pde.exerciseId, name, muscleGroup: muscle }} className={off ? 'opacity-40' : ''} />
-        <button type="button" className={`min-w-0 flex-1 text-left ${off ? 'opacity-50' : ''}`} onClick={() => setEdit((e) => !e)}>
-          <ExerciseName name={name} className={off ? 'line-through' : ''} />
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-            <span className="chip gap-1 bg-slate-800 px-2 py-0.5 tabular-nums text-slate-300">
-              {pde.sets} × {pde.repMin}–{pde.repMax} <Pencil size={11} />
+        <TechnikTile exercise={{ id: pde.exerciseId, name, muscleGroup: muscle }} />
+        <div className="min-w-0 flex-1">
+          <button type="button" className="w-full text-left" onClick={() => setEdit((e) => !e)}>
+            <ExerciseName name={name} />
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+              <span className="chip gap-1 bg-slate-800 px-2 py-0.5 tabular-nums text-slate-300">
+                {pde.sets} × {pde.repMin}–{pde.repMax} <Pencil size={11} />
+              </span>
+              {hint && <span className="truncate">{hint}</span>}
             </span>
-            {hint && <span className="truncate">{hint}</span>}
-          </span>
-          {off ? (
-            <span className="block text-xs text-slate-400">in {gym!.name} ausgeblendet</span>
-          ) : (
-            !gym && skippedIn.length > 0 && <span className="block text-xs text-slate-500">nicht in: {skippedIn.join(', ')}</span>
-          )}
-        </button>
-        {gym && (
-          <button
-            type="button"
-            aria-label={off ? `In ${gym.name} wieder zeigen` : `In ${gym.name} ausblenden`}
-            className={`px-2 ${off ? 'text-slate-500' : 'text-white'}`}
-            onClick={toggleGym}
-          >
-            {off ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
-        )}
+          {skippedIn.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className="mt-1 mr-1.5 inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400"
+              onClick={() => showIn(g.id)}
+              aria-label={`In ${g.name} wieder zeigen`}
+            >
+              nicht in {g.name} <X size={11} />
+            </button>
+          ))}
+        </div>
         {prev && (
           <button
             type="button"
