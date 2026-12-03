@@ -25,6 +25,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
   const entries = data.bodyweights;
   const [value, setValue] = useState('');
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   const last = entries.at(-1);
   const ref = entries.find((e) => tsOf(e.date) >= Date.now() - 30 * 86400000);
   const delta = last && ref && last !== ref ? last.weightKg - ref.weightKg : undefined;
@@ -39,6 +40,14 @@ function BodyweightCard({ data }: { data: ProgressData }) {
     await save('bodyweights', { date: today, weightKg: kg });
     setValue('');
   };
+
+  // ohne Einträge nur eine kleine Zeile – wer kein Gewicht trackt, sieht keine leere Karte
+  if (!entries.length && !open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-full py-2 text-sm font-semibold text-slate-400">
+        + Körpergewicht eintragen
+      </button>
+    );
 
   return (
     <Card>
