@@ -15,7 +15,7 @@ import { slotById } from '../../domain/slots';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { canonMuscle } from '../../domain/planVolume';
 import { TemplatePicker } from '../profile/TemplatePicker';
-import { AddGymModal } from '../gyms/GymsPage';
+import { AddGymModal } from '../gyms/AddGymModal';
 
 export function PlanHubPage() {
   const data = useLiveQuery(async () => {
@@ -42,7 +42,10 @@ export function PlanHubPage() {
             const m = ex.get(p.exerciseId)?.muscleGroup;
             if (m && m !== 'Cardio') muscles.set(canonMuscle(m), (muscles.get(canonMuscle(m)) ?? 0) + p.sets);
           }
-          const top = [...muscles].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => m);
+          const top = [...muscles]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([m]) => m);
           return { day: d, count: names.size, top, slots: items.some((p) => slotById(p.slotId)) };
         });
     return {
@@ -121,11 +124,21 @@ export function PlanHubPage() {
             <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
               <span className="text-slate-300">Wochenziel</span>
               <span className="flex items-center gap-2">
-                <button type="button" aria-label="Wochenziel verringern" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800" onClick={() => setMeta('weeklyGoal', Math.max(1, goal - 1))}>
+                <button
+                  type="button"
+                  aria-label="Wochenziel verringern"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
+                  onClick={() => setMeta('weeklyGoal', Math.max(1, goal - 1))}
+                >
                   <Minus size={15} />
                 </button>
                 <span className="whitespace-nowrap px-1 text-center font-semibold tabular-nums">{goal}× pro Woche</span>
-                <button type="button" aria-label="Wochenziel erhöhen" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800" onClick={() => setMeta('weeklyGoal', Math.min(7, goal + 1))}>
+                <button
+                  type="button"
+                  aria-label="Wochenziel erhöhen"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
+                  onClick={() => setMeta('weeklyGoal', Math.min(7, goal + 1))}
+                >
                   <Plus size={15} />
                 </button>
               </span>

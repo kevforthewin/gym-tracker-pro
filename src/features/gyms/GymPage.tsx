@@ -2,9 +2,7 @@ import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
-import { ChevronRight, ExternalLink, Plus } from 'lucide-react';
-import { UscPlans } from './UscPlans';
-import { MergeGym } from './MergeGym';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Duplicates } from './Duplicates';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { TechnikTile } from '../../components/Technik';
@@ -102,25 +100,7 @@ export function GymPage() {
 
   return (
     <>
-      <PageHeader
-        title={gym.name}
-        subtitle={
-          <>
-            {[gym.address, gym.district, gym.city].filter(Boolean).join(' · ')}
-            {gym.uscPlans && (
-              <span className="mt-1.5 flex flex-wrap items-center gap-2">
-                <UscPlans plans={gym.uscPlans} />
-                {gym.sourceUrl && (
-                  <a href={gym.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-xs text-slate-400 underline">
-                    bei USC ansehen <ExternalLink size={11} />
-                  </a>
-                )}
-              </span>
-            )}
-          </>
-        }
-        back={() => nav('/plan')}
-      />
+      <PageHeader title={gym.name} subtitle={[gym.address, gym.district, gym.city].filter(Boolean).join(' · ')} back={() => nav('/plan')} />
       <StatRow
         items={[
           { label: 'Besuche', value: stats?.visits ?? 0 },
@@ -169,8 +149,6 @@ export function GymPage() {
           </Button>
         </div>
       )}
-
-      {gym.createdBy && gym.createdBy === me && !gym.uscPlans && <MergeGym gym={gym} />}
 
       <button type="button" className="mt-8 w-full py-2 pb-16 text-sm text-slate-500" onClick={leave}>
         Gym aus meiner Liste entfernen
