@@ -24,7 +24,7 @@ import {
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
-import { Button, IconButton, Modal } from '../../components/ui';
+import { Button, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
 import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
@@ -223,19 +223,25 @@ export function ExerciseCard({
               </h3>
               {!pair && showMachineLine && machineButton}
             </div>
-            <div className="-mr-1 flex shrink-0">
-              <IconButton label="Optionen" className="h-9 w-9 bg-transparent" onClick={() => setMenu(true)}>
-                <MoreHorizontal size={18} strokeWidth={2} />
-              </IconButton>
-              {onSkip && sets.length === 0 && (
-                <IconButton label="Heute nicht" className="h-9 w-9 bg-transparent" onClick={onSkip}>
-                  <X size={18} strokeWidth={2} />
-                </IconButton>
-              )}
+            {/* rechts nur zwei Ziele mit Abstand: Optionen und Zuklappen (gleiche Stelle wie der Pfeil im zugeklappten Zustand) */}
+            <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Optionen"
+                onClick={() => setMenu(true)}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 active:bg-slate-800"
+              >
+                <MoreHorizontal size={20} strokeWidth={2} />
+              </button>
               {onCollapse && (
-                <IconButton label="Zuklappen" className="h-9 w-9 bg-transparent" onClick={onCollapse}>
-                  <ChevronUp size={18} strokeWidth={2} />
-                </IconButton>
+                <button
+                  type="button"
+                  aria-label="Zuklappen"
+                  onClick={onCollapse}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 active:bg-slate-800"
+                >
+                  <ChevronUp size={20} strokeWidth={2} />
+                </button>
               )}
             </div>
           </div>
@@ -316,6 +322,18 @@ export function ExerciseCard({
 
       <Modal open={menu} onClose={() => setMenu(false)} title={exercise.name}>
         <div className="space-y-2">
+          {onSkip && sets.length === 0 && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setMenu(false);
+                onSkip();
+              }}
+            >
+              <X size={18} /> Heute überspringen
+            </Button>
+          )}
           {slot && (
             <section className="mb-2">
               <h3 className="label">Übung für „{slot.label}“</h3>
