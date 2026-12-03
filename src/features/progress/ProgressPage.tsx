@@ -1,5 +1,5 @@
 import { SERIES, TOOLTIP_STYLE } from '../../domain/palette';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { OverviewTab } from './OverviewTab';
 import { ExercisesTab } from './ExercisesTab';
@@ -49,6 +49,10 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
       return 'overview';
     }
   });
+  // Link auf einen Tab (z. B. „/history“), während Fortschritt schon offen ist
+  useEffect(() => {
+    if (fromUrl && TABS.includes(fromUrl)) setTab(fromUrl);
+  }, [fromUrl]);
   const choose = (t: Tab) => {
     setTab(t);
     if (fromUrl) setParams({}, { replace: true });
