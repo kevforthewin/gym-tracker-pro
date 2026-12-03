@@ -1,7 +1,6 @@
 import { askConfirm } from '../components/confirm';
 import { useRef, useState } from 'react';
-import { ArrowDown, Check, Link2, MapPin, Repeat2, Rotate3d } from 'lucide-react';
-import { thumbUrl } from '../domain/technik';
+import { ArrowDown, Check, Link2, MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
@@ -103,43 +102,9 @@ function ModelVisual() {
   );
 }
 
-function PlanVisual() {
-  const rows: { name: string; where: string; last?: string; swap?: string }[] = [
-    { name: 'Brustpresse', where: 'Maschine hinten links', last: '50 × 10' },
-    { name: 'Schrägbankdrücken', where: 'Kurzhanteln', last: '22,5 × 9' },
-    { name: 'Schulterdrücken', where: 'Kurzhanteln', swap: 'statt Maschine', last: '16 × 10' },
-    { name: 'Seitheben', where: 'Kabelzug', last: '7,5 × 14' },
-  ];
-  return (
-    <div className="w-full max-w-xs rounded-3xl bg-slate-900 p-4 text-left">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Push · heute in Studio Nippes</p>
-      <ul className="mt-2 divide-y divide-slate-800">
-        {rows.map((r) => (
-          <li key={r.name} className="flex items-center gap-3 py-2">
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{r.name}</span>
-              <span className="block truncate text-xs text-slate-500">
-                {r.swap ? (
-                  <span className="text-[#ff8a50]">
-                    <Repeat2 size={11} className="mr-0.5 inline" />
-                    {r.where} {r.swap}
-                  </span>
-                ) : (
-                  r.where
-                )}
-              </span>
-            </span>
-            {r.last && <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-300">{r.last}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function StartVisual() {
   const steps = [
-    { t: 'Gym wählen', d: 'Kölner Urban-Sports-Club-Studios sind schon drin.' },
+    { t: 'Gym wählen', d: 'Viele Kölner Studios sind schon drin.' },
     { t: 'Vorlage nehmen', d: 'Upper/Lower, Push/Pull/Legs, Ganzkörper.' },
     { t: 'Einfach trainieren', d: 'Geräte musst du nicht erfassen – sie entstehen beim Training.' },
   ];
@@ -158,23 +123,6 @@ function StartVisual() {
   );
 }
 
-function TechnikVisual() {
-  return (
-    <div className="relative h-64 w-full max-w-xs">
-      {[
-        { k: 'pulldown', cls: 'left-0 top-8 h-36 w-36 -rotate-6 opacity-80' },
-        { k: 'squat', cls: 'right-0 top-8 h-36 w-36 rotate-6 opacity-80' },
-        { k: 'bench', cls: 'left-1/2 top-0 h-48 w-48 -translate-x-1/2 z-10 shadow-2xl shadow-orange-500/20' },
-      ].map(({ k, cls }) => (
-        <img key={k} src={thumbUrl(k)} alt="" className={`absolute rounded-3xl object-cover ring-1 ring-white/10 ${cls}`} />
-      ))}
-      <span className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-sm font-semibold text-orange-300 ring-1 ring-orange-400/30">
-        <Rotate3d size={16} /> 360° drehbar
-      </span>
-    </div>
-  );
-}
-
 const SLIDES = [
   {
     visual: GymsVisual,
@@ -187,18 +135,6 @@ const SLIDES = [
     kicker: 'Bekanntes Gerät, neues Studio',
     title: 'Ein Tipp, und deine Werte ziehen mit.',
     text: 'Machst du eine Übung zum ersten Mal in einem anderen Gym, fragt HopTrack kurz: gleiches Gerät wie dort? Dann startest du mit deinen Werten statt mit Herumprobieren. Ohne Herstellerlisten, ohne Formular.',
-  },
-  {
-    visual: PlanVisual,
-    kicker: 'Plan passt sich an',
-    title: 'Push-Tag in Nippes? Passt.',
-    text: 'Dein Plan legt Bewegungen fest, keine Geräte. Vor dem Start siehst du, was du heute in diesem Studio machst – fehlt die Schulterpresse, nimmst du Kurzhanteln.',
-  },
-  {
-    visual: TechnikVisual,
-    kicker: 'Technik in 3D',
-    title: 'Wie war das Gerät nochmal gedacht?',
-    text: 'Tipp auf das Bild einer Übung: Die Figur zeigt die Bewegung am Gerät und welche Muskeln arbeiten. Mit dem Finger drehst du sie in jede Richtung.',
   },
   {
     visual: SetVisual,
