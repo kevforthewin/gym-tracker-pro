@@ -85,12 +85,12 @@ function ModelVisual() {
         </span>
       </div>
       <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
-        <Link2 size={15} /> „Gleiches Gerät“ – ein Tipp <ArrowDown size={14} />
+        <Link2 size={15} /> „Dieselbe wie in Südstadt?“ – Ja <ArrowDown size={14} />
       </div>
       <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
         <span className="flex items-center justify-between text-xs">
           <span className="text-slate-400">Studio Nippes · erster Besuch</span>
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">gleiches Gerät</span>
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">wie in Südstadt</span>
         </span>
         <span className="mt-0.5 block font-semibold">Brustpresse</span>
         <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm">
@@ -132,15 +132,15 @@ const SLIDES = [
   },
   {
     visual: ModelVisual,
-    kicker: 'Bekanntes Gerät, neues Studio',
-    title: 'Ein Tipp, und deine Werte ziehen mit.',
-    text: 'Machst du eine Übung zum ersten Mal in einem anderen Gym, fragt HopTrack kurz: gleiches Gerät wie dort? Dann startest du mit deinen Werten statt mit Herumprobieren. Ohne Herstellerlisten, ohne Formular.',
+    kicker: 'Neues Studio, bekannte Maschine',
+    title: 'Dieselbe Maschine? Dann kennst du dein Gewicht.',
+    text: 'Erster Satz in Nippes – HopTrack fragt: dieselbe Brustpresse wie in Südstadt? Ja, und du startest mit deinen 45 kg statt zu raten. Nein, dann fängt diese Maschine bei null an und deine Südstadt-Werte bleiben getrennt.',
   },
   {
     visual: SetVisual,
     kicker: 'Im Training',
-    title: 'Ein Tipp pro Satz.',
-    text: 'Das Ziel steht schon drin – eine Wiederholung mehr oder mehr Gewicht. Geschafft? Abhaken. Bestwerte markiert HopTrack selbst, ohne Punkte und Abzeichen.',
+    title: 'Letztes Mal 10, heute 11.',
+    text: 'Neben jedem Satz steht, was du zuletzt an genau dieser Maschine geschafft hast – das Ziel für heute ist schon eingetragen. Geschafft? Abhaken. Neue Bestwerte markiert HopTrack von selbst.',
   },
   {
     visual: StartVisual,

@@ -200,7 +200,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
           </Field>
         )}
         {!machine.exercise?.freeWeight && !!link?.others.length && (
-          <Field label="Gleiches Gerät wie in … (nur für dich)">
+          <Field label="Dieselbe Maschine wie in … (nur für dich)">
             <select
               className="input"
               value={link.linked[0]?.id ?? ''}
@@ -213,7 +213,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-slate-500">Gleiches Gerät: deine Gewichte gelten in beiden Gyms und der Verlauf ist vergleichbar.</span>
+            <span className="mt-1 block text-xs text-slate-500">Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.</span>
           </Field>
         )}
         <Field label="Meine Einstellungen (privat)">

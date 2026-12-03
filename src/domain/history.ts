@@ -38,7 +38,7 @@ export interface LeveledHistory {
 
 export const LEVEL_LABEL: Record<HistoryLevel, string> = {
   machine: 'dieses Gerät',
-  model: 'gleiches Gerät',
+  model: 'wie in anderem Gym',
   exercise: 'Übung allgemein',
   free: 'Freihantel · alle Gyms',
 };

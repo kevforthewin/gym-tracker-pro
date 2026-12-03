@@ -126,9 +126,12 @@ export function ExerciseCard({
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   const workSets = sets.filter((s) => !s.isWarmup);
   const done = !!target && workSets.length >= target.sets.length;
+  // verknüpftes Gerät: Gym, aus dem die Werte stammen
+  const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
+  const linkedGym = useLiveQuery(async () => (linkedGymId ? (await db.gyms.get(linkedGymId))?.name : undefined), [linkedGymId]);
   const levelText = used
     ? used.level === 'model'
-      ? `${LEVEL_LABEL.model} · anderes Gym`
+      ? `wie in ${linkedGym ?? 'anderem Gym'} · ${fmtDate(used.sessions.at(-1)!.date)}`
       : used.level === 'free'
         ? LEVEL_LABEL.free
         : `${LEVEL_LABEL.machine} · ${fmtDate(used.sessions.at(-1)!.date)}`
@@ -142,9 +145,6 @@ export function ExerciseCard({
       ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1)
       : undefined;
   const elsewhereGym = useLiveQuery(async () => (elsewhere?.gymId ? (await db.gyms.get(elsewhere.gymId))?.name : undefined), [elsewhere?.gymId]);
-  // verknüpftes Gerät: Gym, aus dem die Werte stammen
-  const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
-  const linkedGym = useLiveQuery(async () => (linkedGymId ? (await db.gyms.get(linkedGymId))?.name : undefined), [linkedGymId]);
   const decide = async (same: boolean) => {
     const m = machine ?? (ensureMachine ? await ensureMachine() : undefined);
     if (!m) return;
@@ -284,7 +284,7 @@ export function ExerciseCard({
       {elsewhere && sets.length === 0 && (
         <div className="mt-3 rounded-2xl bg-sky-500/10 p-3 text-sm">
           <p className="text-sky-100">
-            <span className="font-semibold text-white">Neu hier.</span> In {elsewhereGym ?? 'einem anderen Gym'} zuletzt{' '}
+            <span className="font-semibold text-white">Dieselbe Maschine wie in {elsewhereGym ?? 'deinem anderen Gym'}?</span> Dort zuletzt{' '}
             {elsewhere.sets
               .slice(0, 1)
               .map((x) => fmtSet(exercise.type, x))
@@ -293,13 +293,13 @@ export function ExerciseCard({
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
-              Gleiches Gerät
+              Ja, dieselbe
             </Button>
             <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>
-              Anderes Gerät
+              Nein, andere
             </Button>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">Gleiches Gerät: deine Gewichte von dort gelten hier weiter.</p>
+          <p className="mt-1.5 text-xs text-slate-500">Bei „Ja“ gelten deine Gewichte von dort auch hier.</p>
         </div>
       )}
 

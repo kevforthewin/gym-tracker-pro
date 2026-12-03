@@ -113,7 +113,7 @@ export function SummaryPage() {
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         <p className="text-[11px] text-slate-500">
-          Verglichen mit diesem Gerät – oder dem Gerät, das du in einem anderen Gym als „gleich“ markiert hast. Freihantel: über alle Gyms.
+          Verglichen mit dieser Maschine – oder derselben in einem anderen Gym, wenn du „Ja, dieselbe“ gewählt hast. Freihantel: über alle Gyms.
         </p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
