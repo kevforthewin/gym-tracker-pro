@@ -1,3 +1,4 @@
+import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
 import { useState, type ReactNode } from 'react';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -128,7 +129,10 @@ export function ExerciseCard({
   const done = !!target && workSets.length >= target.sets.length;
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
-  const linkedGym = useLiveQuery(async () => (linkedGymId ? (await db.gyms.get(linkedGymId))?.name : undefined), [linkedGymId]);
+  const linkedGym = useLiveQuery(async () => {
+    const g = linkedGymId ? await db.gyms.get(linkedGymId) : undefined;
+    return g && shortGymName(g);
+  }, [linkedGymId]);
   const levelText = used
     ? used.level === 'model'
       ? `wie in ${linkedGym ?? 'anderem Gym'} · ${fmtDate(used.sessions.at(-1)!.date)}`
@@ -144,7 +148,10 @@ export function ExerciseCard({
     !hideNewHere && !exercise.freeWeight && !used && !noteRow?.linkKey
       ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1)
       : undefined;
-  const elsewhereGym = useLiveQuery(async () => (elsewhere?.gymId ? (await db.gyms.get(elsewhere.gymId))?.name : undefined), [elsewhere?.gymId]);
+  const elsewhereGym = useLiveQuery(async () => {
+    const g = elsewhere?.gymId ? await db.gyms.get(elsewhere.gymId) : undefined;
+    return g && shortGymName(g);
+  }, [elsewhere?.gymId]);
   const decide = async (same: boolean) => {
     const m = machine ?? (ensureMachine ? await ensureMachine() : undefined);
     if (!m) return;

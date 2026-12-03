@@ -1,3 +1,4 @@
+import { shortGymName } from '../domain/gymName';
 /**
  * Vorschlag für einen Trainingstag in einem Gym (Daten aus der lokalen DB, Logik in domain/dayPlan).
  * Wird in der Vorschau auf „Training“, im Plan (Gym-Filter) und beim Start des Trainings verwendet –
@@ -18,7 +19,7 @@ async function dayContext(gymId: string) {
   const machines = raw.map((m) => ({ ...m, modelId: keys.get(m.id) }));
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const machineById = new Map(machines.map((m) => [m.id, m]));
-  const gymName = new Map(gyms.map((g) => [g.id, g.name]));
+  const gymName = new Map(gyms.map((g) => [g.id, shortGymName(g)]));
   const lastHere = new Map<string, number>();
   const lastMachineHere = new Map<string, { id: string; at: number }>();
   const knownModels = new Map<string, string>();
