@@ -7,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight, Minus, Plus, Rotate3d } from 'lucide-react';
 import { thumbUrl } from '../../domain/technik';
-import { Button, Card, PageHeader } from '../../components/ui';
+import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta, setMeta } from '../../local/db';
 import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
 import { myGyms } from '../../local/queries';
@@ -64,87 +64,89 @@ export function PlanHubPage() {
 
   return (
     <>
-      <PageHeader title="Plan" right={plans.length > 0 && <Button onClick={() => setPicker(true)}>+ Plan</Button>} />
+      <PageHeader title="Plan" />
       <div className="space-y-4">
-        {!active ? (
-          <Card className="text-center">
-            <h2 className="text-lg font-bold">Noch kein Trainingsplan</h2>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.</p>
-            <Link to="/setup" className="mt-4 block w-full rounded-full bg-white py-3 font-semibold text-black">
-              Plan einrichten
-            </Link>
-            <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setPicker(true)}>
-              Lieber selbst zusammenstellen
-            </button>
-          </Card>
-        ) : (
-          <Card>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">Aktiver Plan</p>
-                <h2 className="truncate text-xl font-bold">{active.name}</h2>
-                <p className="text-sm text-slate-500">
-                  {activeDays.length} {activeDays.length === 1 ? 'Trainingstag' : 'Trainingstage'}
-                  {active.deloadEvery ? ` · Deload alle ${active.deloadEvery} Wochen` : ''}
-                </p>
-              </div>
-              <Link to={`/plan/${active.id}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
-                Bearbeiten
+        <section>
+          {plans.length > 0 && <SectionHeader title="Aktiver Plan" action="Plan" onAction={() => setPicker(true)} />}
+          {!active ? (
+            <Card className="text-center">
+              <h2 className="text-lg font-bold">Noch kein Trainingsplan</h2>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.</p>
+              <Link to="/setup" className="mt-4 block w-full rounded-full bg-white py-3 font-semibold text-black">
+                Plan einrichten
               </Link>
-            </div>
+              <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setPicker(true)}>
+                Lieber selbst zusammenstellen
+              </button>
+            </Card>
+          ) : (
+            <Card>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="truncate text-xl font-bold">{active.name}</h2>
+                  <p className="text-sm text-slate-500">
+                    {activeDays.length} {activeDays.length === 1 ? 'Trainingstag' : 'Trainingstage'}
+                    {active.deloadEvery ? ` · Deload alle ${active.deloadEvery} Wochen` : ''}
+                  </p>
+                </div>
+                <Link to={`/plan/${active.id}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
+                  Bearbeiten
+                </Link>
+              </div>
 
-            <ul className="mt-3 divide-y divide-slate-800">
-              {activeDays.map(({ day, count, top }) => (
-                <li key={day.id}>
-                  <Link to={`/plan/${active.id}?day=${day.id}`} className="flex items-center gap-3 py-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 font-semibold">
-                        {day.name}
-                        {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">als Nächstes</span>}
+              <ul className="mt-3 divide-y divide-slate-800">
+                {activeDays.map(({ day, count, top }) => (
+                  <li key={day.id}>
+                    <Link to={`/plan/${active.id}?day=${day.id}`} className="flex items-center gap-3 py-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2 font-semibold">
+                          {day.name}
+                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">als Nächstes</span>}
+                        </span>
+                        <span className="block truncate text-xs text-slate-500">
+                          {count} {count === 1 ? 'Übung' : 'Übungen'}
+                          {top.length > 0 && ` · ${top.join(', ')}`}
+                        </span>
                       </span>
-                      <span className="block truncate text-xs text-slate-500">
-                        {count} {count === 1 ? 'Übung' : 'Übungen'}
-                        {top.length > 0 && ` · ${top.join(', ')}`}
-                      </span>
-                    </span>
-                    <ChevronRight size={18} className="shrink-0 text-slate-600" />
-                  </Link>
-                </li>
-              ))}
-              {activeDays.length === 0 && (
-                <li className="py-3 text-sm text-slate-500">
-                  Noch keine Trainingstage –{' '}
-                  <Link to={`/plan/${active.id}`} className="font-semibold text-white underline underline-offset-2">
-                    jetzt anlegen
-                  </Link>
-                </li>
-              )}
-            </ul>
+                      <ChevronRight size={18} className="shrink-0 text-slate-600" />
+                    </Link>
+                  </li>
+                ))}
+                {activeDays.length === 0 && (
+                  <li className="py-3 text-sm text-slate-500">
+                    Noch keine Trainingstage –{' '}
+                    <Link to={`/plan/${active.id}`} className="font-semibold text-white underline underline-offset-2">
+                      jetzt anlegen
+                    </Link>
+                  </li>
+                )}
+              </ul>
 
-            <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
-              <span className="text-slate-300">Wochenziel</span>
-              <span className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Wochenziel verringern"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
-                  onClick={() => setMeta('weeklyGoal', Math.max(1, goal - 1))}
-                >
-                  <Minus size={15} />
-                </button>
-                <span className="whitespace-nowrap px-1 text-center font-semibold tabular-nums">{goal}× pro Woche</span>
-                <button
-                  type="button"
-                  aria-label="Wochenziel erhöhen"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
-                  onClick={() => setMeta('weeklyGoal', Math.min(7, goal + 1))}
-                >
-                  <Plus size={15} />
-                </button>
-              </span>
-            </div>
-          </Card>
-        )}
+              <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
+                <span className="text-slate-300">Wochenziel</span>
+                <span className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Wochenziel verringern"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
+                    onClick={() => setMeta('weeklyGoal', Math.max(1, goal - 1))}
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <span className="whitespace-nowrap px-1 text-center font-semibold tabular-nums">{goal}× pro Woche</span>
+                  <button
+                    type="button"
+                    aria-label="Wochenziel erhöhen"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
+                    onClick={() => setMeta('weeklyGoal', Math.min(7, goal + 1))}
+                  >
+                    <Plus size={15} />
+                  </button>
+                </span>
+              </div>
+            </Card>
+          )}
+        </section>
 
         <Link to="/technik" className="flex items-center gap-3 rounded-card bg-slate-900 px-4 py-2.5">
           <span className="flex -space-x-2">
@@ -163,7 +165,7 @@ export function PlanHubPage() {
 
         {others.length > 0 && (
           <section>
-            <h2 className="label">Weitere Pläne</h2>
+            <SectionHeader title="Weitere Pläne" />
             <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">
               {others.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-4 py-2.5">
@@ -197,12 +199,7 @@ function GymsSection() {
   const [adding, setAdding] = useState(false);
   return (
     <section>
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="label mb-0">Deine Gyms</h2>
-        <button type="button" className="text-sm font-semibold text-white" onClick={() => setAdding(true)}>
-          + Gym
-        </button>
-      </div>
+      <SectionHeader title="Deine Gyms" action="Gym" onAction={() => setAdding(true)} />
       {gyms && gyms.length === 0 ? (
         <Card>
           <p className="text-sm text-slate-400">Füge die Studios hinzu, in denen du trainierst – inklusive Geräteliste anderer Nutzer.</p>

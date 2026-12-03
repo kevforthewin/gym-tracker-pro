@@ -1,5 +1,5 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, Plus, X } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
 const variants: Record<Variant, string> = {
@@ -10,11 +10,7 @@ const variants: Record<Variant, string> = {
   ghost: 'text-slate-400 active:bg-slate-800',
 };
 
-export function Button({
-  variant = 'primary',
-  className = '',
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
       type="button"
@@ -50,19 +46,35 @@ export function Card({ children, className = '', id }: { children: ReactNode; cl
 export function PageHeader({ title, subtitle, right, back }: { title: string; subtitle?: ReactNode; right?: ReactNode; back?: () => void }) {
   return (
     <header className="mb-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-      <div className="flex min-h-10 items-center justify-between gap-2">
-        {back ? (
+      {/* mit Zurück: Aktionen in der Zeile darüber; ohne: neben dem Titel – keine leere Zeile oben */}
+      {back && (
+        <div className="flex min-h-10 items-center justify-between gap-2">
           <IconButton label="Zurück" onClick={back}>
             <ChevronLeft size={22} strokeWidth={2} />
           </IconButton>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center gap-2">{right}</div>
+          <div className="flex items-center gap-2">{right}</div>
+        </div>
+      )}
+      <div className={`flex items-center justify-between gap-2 ${back ? 'mt-2' : 'pt-3'}`}>
+        <h1 className="min-w-0 text-[2rem] font-bold leading-tight tracking-tight">{title}</h1>
+        {!back && right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
       </div>
-      <h1 className="mt-2 text-[2rem] font-bold leading-tight tracking-tight">{title}</h1>
       {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
     </header>
+  );
+}
+
+/** Abschnitt-Überschrift mit optionaler Aktion – überall gleich: kleines Label links, „+ X“-Pill rechts */
+export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <h2 className="label mb-0">{title}</h2>
+      {action && onAction && (
+        <button type="button" onClick={onAction} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
+          <Plus size={15} strokeWidth={2.4} /> {action}
+        </button>
+      )}
+    </div>
   );
 }
 

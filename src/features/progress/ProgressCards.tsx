@@ -67,10 +67,10 @@ async function buildCards(): Promise<{ cards: CardData[]; available: Exercise[] 
     let running = -Infinity;
     const points: Point[] = [...bySession]
       .map(([sid, l]) => {
-        const top = l.reduce((b, s) => ((bw ? s.reps ?? 0 : e1rm(s.weightKg ?? 0, s.reps ?? 0)) > (bw ? b.reps ?? 0 : e1rm(b.weightKg ?? 0, b.reps ?? 0)) ? s : b));
+        const top = l.reduce((b, s) => ((bw ? (s.reps ?? 0) : e1rm(s.weightKg ?? 0, s.reps ?? 0)) > (bw ? (b.reps ?? 0) : e1rm(b.weightKg ?? 0, b.reps ?? 0)) ? s : b));
         return {
           date: start.get(sid)!,
-          value: bw ? top.reps ?? 0 : e1rm(top.weightKg ?? 0, top.reps ?? 0),
+          value: bw ? (top.reps ?? 0) : e1rm(top.weightKg ?? 0, top.reps ?? 0),
           label: bw ? `${top.reps} Wdh.` : `${fmtNumber(top.weightKg ?? 0)} kg × ${top.reps}`,
           pr: false,
         };
@@ -119,9 +119,9 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
     <>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-xl font-bold">Angeheftet</h2>
-        <IconButton label="Chart hinzufügen" onClick={() => setAdding(true)}>
-          <Plus size={20} />
-        </IconButton>
+        <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
+          <Plus size={15} strokeWidth={2.4} /> Chart
+        </button>
       </div>
       <div className="space-y-3">
         {data?.cards.map((c) => (
