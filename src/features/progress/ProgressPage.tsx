@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { OverviewTab } from './OverviewTab';
 import { ExercisesTab } from './ExercisesTab';
-import { VolumeTab } from './VolumeTab';
-import { BodyTab } from './BodyTab';
+import { HistoryPage } from '../history/HistoryPage';
 import { useProgressData } from './progressData';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -34,18 +33,24 @@ export default function ProgressPage() {
   return <ProgressHome onOpen={(id) => setParams({ ex: id })} />;
 }
 
-type Tab = 'overview' | 'exercises' | 'volume' | 'body';
+type Tab = 'overview' | 'exercises' | 'history';
+const TABS: Tab[] = ['overview', 'exercises', 'history'];
 
 function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
+  const [params, setParams] = useSearchParams();
+  const fromUrl = params.get('tab') as Tab | null;
   const [tab, setTab] = useState<Tab>(() => {
+    if (fromUrl && TABS.includes(fromUrl)) return fromUrl;
     try {
-      return (sessionStorage.getItem('progressTab') as Tab) || 'overview';
+      const t = sessionStorage.getItem('progressTab') as Tab;
+      return TABS.includes(t) ? t : 'overview';
     } catch {
       return 'overview';
     }
   });
   const choose = (t: Tab) => {
     setTab(t);
+    if (fromUrl) setParams({}, { replace: true });
     try {
       sessionStorage.setItem('progressTab', t);
     } catch {
@@ -63,15 +68,13 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
           options={[
             { value: 'overview', label: 'Überblick' },
             { value: 'exercises', label: 'Übungen' },
-            { value: 'volume', label: 'Volumen' },
-            { value: 'body', label: 'Körper' },
+            { value: 'history', label: 'Verlauf' },
           ]}
         />
       </div>
       {data && tab === 'overview' && <OverviewTab data={data} onOpen={onOpen} />}
       {data && tab === 'exercises' && <ExercisesTab data={data} onOpen={onOpen} />}
-      {data && tab === 'volume' && <VolumeTab data={data} />}
-      {data && tab === 'body' && <BodyTab data={data} />}
+      {tab === 'history' && <HistoryPage embedded />}
     </>
   );
 }

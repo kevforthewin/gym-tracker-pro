@@ -21,7 +21,7 @@ function dayLabel(ts: number) {
   return d === 0 ? 'Heute' : d === 1 ? 'Gestern' : DAY.format(ts);
 }
 
-export function HistoryPage() {
+export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   const stats = useLiveQuery(sessionStats, []);
   const cardio = useLiveQuery(() => all('cardio'), []);
   const [editCardio, setEditCardio] = useState<CardioEntry | null>(null);
@@ -70,7 +70,7 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="Verlauf" />
+      {!embedded && <PageHeader title="Verlauf" />}
       <div className="mb-3 flex items-center justify-between">
         <IconButton label="Vorheriger Monat" onClick={() => shift(-1)}>
           <ChevronLeft size={20} />
@@ -85,11 +85,7 @@ export function HistoryPage() {
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
           <Stat label="Trainings" value={String(inMonth.length)} />
           <Stat label="Sätze" value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat
-            label="Volumen"
-            value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)}
-            unit="t"
-          />
+          <Stat label="Volumen" value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
         </dl>
         <div className="px-4 py-3">
           <div className="flex gap-[3px]">
@@ -104,9 +100,11 @@ export function HistoryPage() {
             ))}
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-slate-500">
-            {[1, 8, 15, 22, 29].filter((d) => d <= daysInMonth).map((d) => (
-              <span key={d}>{d}</span>
-            ))}
+            {[1, 8, 15, 22, 29]
+              .filter((d) => d <= daysInMonth)
+              .map((d) => (
+                <span key={d}>{d}</span>
+              ))}
           </div>
           {cardioMonth.length > 0 && (
             <p className="mt-2 text-xs text-slate-400">
@@ -131,35 +129,35 @@ export function HistoryPage() {
               c ? (
                 <CardioRow key={c.id} entry={c} onClick={() => setEditCardio(c)} />
               ) : s ? (
-              <Link key={s.id} to={`/session/${s.id}${s.finished ? '/summary' : ''}`} className="block rounded-card bg-slate-900 p-4 active:bg-slate-800">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-lg font-bold">{s.dayName}</p>
-                    <p className="text-sm text-slate-500">
-                      {s.gymName} · {new Date(s.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · {s.sets} Sätze
+                <Link key={s.id} to={`/session/${s.id}${s.finished ? '/summary' : ''}`} className="block rounded-card bg-slate-900 p-4 active:bg-slate-800">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-lg font-bold">{s.dayName}</p>
+                      <p className="text-sm text-slate-500">
+                        {s.gymName} · {new Date(s.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · {s.sets} Sätze
+                      </p>
+                    </div>
+                    <p className="text-right text-lg font-bold tabular-nums">
+                      {s.volume.toLocaleString('de-DE')}
+                      <span className="block text-xs font-normal text-slate-500">kg</span>
                     </p>
                   </div>
-                  <p className="text-right text-lg font-bold tabular-nums">
-                    {s.volume.toLocaleString('de-DE')}
-                    <span className="block text-xs font-normal text-slate-500">kg</span>
-                  </p>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {s.splits.map((sp) => (
-                    <span key={sp} className="chip bg-slate-800 text-slate-300">
-                      <span className="mr-1 h-2 w-2 rounded-full" style={{ background: SPLIT_DOT[sp] }} />
-                      {SPLIT_LABEL[sp]}
-                    </span>
-                  ))}
-                  {s.prs > 0 && <span className="chip border border-best/60 text-best">✦ {s.prs}</span>}
-                  {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">läuft</span>}
-                  {cardioBySession.get(s.id)?.map((x) => (
-                    <span key={x.id} className="chip gap-1 bg-best/15 text-best">
-                      <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} min
-                    </span>
-                  ))}
-                </div>
-              </Link>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {s.splits.map((sp) => (
+                      <span key={sp} className="chip bg-slate-800 text-slate-300">
+                        <span className="mr-1 h-2 w-2 rounded-full" style={{ background: SPLIT_DOT[sp] }} />
+                        {SPLIT_LABEL[sp]}
+                      </span>
+                    ))}
+                    {s.prs > 0 && <span className="chip border border-best/60 text-best">✦ {s.prs}</span>}
+                    {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">läuft</span>}
+                    {cardioBySession.get(s.id)?.map((x) => (
+                      <span key={x.id} className="chip gap-1 bg-best/15 text-best">
+                        <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} min
+                      </span>
+                    ))}
+                  </div>
+                </Link>
               ) : null,
             )}
           </div>

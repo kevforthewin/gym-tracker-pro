@@ -8,7 +8,6 @@ import { GymPage } from './features/gyms/GymPage';
 import { ActiveSessionPage } from './features/session/ActiveSessionPage';
 import { SummaryPage } from './features/session/SummaryPage';
 import { ProfilePage } from './features/profile/ProfilePage';
-import { HistoryPage } from './features/history/HistoryPage';
 import { PlanPage } from './features/profile/PlanPage';
 import { PlanImportPage } from './features/profile/PlanImportPage';
 import { PlanHubPage } from './features/plan/PlanHubPage';
@@ -26,7 +25,7 @@ export default function App() {
       <main className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/history" element={<Navigate to="/progress?tab=history" replace />} />
           <Route path="/gyms" element={<Navigate to="/plan" replace />} />
           <Route path="/plan" element={<PlanHubPage />} />
           <Route path="/technik" element={<TechnikPage />} />

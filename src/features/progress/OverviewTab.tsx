@@ -1,10 +1,11 @@
-/** Fortschritt → Überblick: Konsistenz, Kraft-Highlights, Fortschritt der letzten 4 Wochen. */
+/** Fortschritt → Überblick: Konsistenz, Kraft-Highlights, Fortschritt der letzten 4 Wochen, Körper; Volumen eingeklappt. */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Minus, Plus, TrendingDown, TrendingUp, ArrowRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, TrendingDown, TrendingUp, ArrowRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
-import { setMeta } from '../../local/db';
+import { BodyTab } from './BodyTab';
+import { VolumeTab } from './VolumeTab';
 import { consistency, progressByExercise, progressRate, SPLIT_LABEL, strengthHighlights, type DayCell, type Highlight, type Split } from '../../domain/dashboard';
 import { isoWeek } from '../../domain/insights';
 import { fmtNumber } from '../../domain/units';
@@ -17,6 +18,26 @@ export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exe
       <ConsistencyCard data={data} />
       <HighlightsCard data={data} onOpen={onOpen} />
       <ProgressRateCard data={data} onOpen={onOpen} />
+      <BodyTab data={data} />
+      <MoreVolume data={data} />
+    </div>
+  );
+}
+
+/** Tatsächliches Volumen je Muskel – für Fortgeschrittene, eingeklappt */
+function MoreVolume({ data }: { data: ProgressData }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        className="flex w-full items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-400"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
+        Mehr: Sätze je Muskel <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <VolumeTab data={data} />}
     </div>
   );
 }
@@ -38,7 +59,6 @@ function cellStyle(c: DayCell): React.CSSProperties {
 function ConsistencyCard({ data }: { data: ProgressData }) {
   const c = useMemo(() => consistency(data.sessions, data.cardio, data.goal, WEEKS), [data]);
   const [sel, setSel] = useState<DayCell | null>(null);
-  const setGoal = (g: number) => setMeta('weeklyGoal', Math.min(7, Math.max(1, g)));
   const used = (Object.keys(SPLIT_COLOR) as Split[]).filter((s) => c.weeks.some((w) => w.days.some((d) => d.splits.includes(s))));
   const anyCardio = c.weeks.some((w) => w.days.some((d) => d.cardioMin > 0));
   const today = new Date().toDateString();
@@ -48,17 +68,9 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
     <Card>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Konsistenz</h2>
-        <div className="flex items-center gap-1.5 text-xs text-slate-400">
-          Ziel
-          <button type="button" className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800" aria-label="Ziel verringern" onClick={() => setGoal(c.goal - 1)}>
-            <Minus size={14} />
-          </button>
-          <span className="w-3 text-center text-sm font-bold text-white">{c.goal}</span>
-          <button type="button" className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800" aria-label="Ziel erhöhen" onClick={() => setGoal(c.goal + 1)}>
-            <Plus size={14} />
-          </button>
-          / Woche
-        </div>
+        <Link to="/plan" className="text-xs text-slate-400">
+          Ziel <span className="font-bold text-white">{c.goal}</span> / Woche
+        </Link>
       </div>
 
       <dl className="mt-3 grid grid-cols-3 text-center">
@@ -172,7 +184,7 @@ function Sparkline({ h, color }: { h: Highlight; color: (gymId: string) => strin
   const t1 = Math.max(...pts.map((p) => p.ts));
   let v0 = Math.min(...pts.map((p) => p.v));
   let v1 = Math.max(...pts.map((p) => p.v));
-  if (v1 - v0 < 1) (v0 -= 1), (v1 += 1);
+  if (v1 - v0 < 1) ((v0 -= 1), (v1 += 1));
   const x = (t: number) => PAD + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * PAD);
   const y = (v: number) => H - PAD - ((v - v0) / (v1 - v0)) * (H - 2 * PAD);
   return (
@@ -244,7 +256,12 @@ type Bucket = 'up' | 'flat' | 'down';
 
 function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   const r = useMemo(
-    () => progressByExercise(progressRate(data.sessions, data.sets, data.stations, data.exercises, () => true), data.stations, data.exercises),
+    () =>
+      progressByExercise(
+        progressRate(data.sessions, data.sets, data.stations, data.exercises, () => true),
+        data.stations,
+        data.exercises,
+      ),
     [data],
   );
   const [open, setOpen] = useState<Bucket | null>(null);

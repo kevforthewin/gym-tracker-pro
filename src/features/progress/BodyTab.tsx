@@ -15,14 +15,7 @@ export function BodyTab({ data }: { data: ProgressData }) {
   return (
     <div className="space-y-4">
       <BodyweightCard data={data} />
-      {data.cardio.length ? (
-        <CardioCard />
-      ) : (
-        <Card>
-          <h2 className="text-lg font-bold">Cardio</h2>
-          <p className="mt-1 text-sm text-slate-500">Noch kein Cardio. Eintragen geht auf der Startseite mit „Cardio eintragen“ oder im Training.</p>
-        </Card>
-      )}
+      {data.cardio.length > 0 && <CardioCard />}
     </div>
   );
 }
@@ -84,7 +77,14 @@ function BodyweightCard({ data }: { data: ProgressData }) {
                 tickLine={false}
                 minTickGap={28}
               />
-              <YAxis domain={['dataMin - 1', 'dataMax + 1']} tick={{ fontSize: 10, fill: '#8e8e93' }} axisLine={false} tickLine={false} width={40} tickFormatter={(v: number) => fmtNumber(v, 0)} />
+              <YAxis
+                domain={['dataMin - 1', 'dataMax + 1']}
+                tick={{ fontSize: 10, fill: '#8e8e93' }}
+                axisLine={false}
+                tickLine={false}
+                width={40}
+                tickFormatter={(v: number) => fmtNumber(v, 0)}
+              />
               <Tooltip
                 labelFormatter={(d: number) => new Date(d).toLocaleDateString('de-DE')}
                 formatter={(v: number) => [`${fmtNumber(v, 1)} kg`, 'Gewicht']}
