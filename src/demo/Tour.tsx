@@ -21,8 +21,8 @@ function GymsVisual() {
       {rows.map((r, i) => (
         <div
           key={r.gym}
-          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${r.active ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,106,44,0.45)]' : 'bg-slate-900'}`}
-          style={{ transform: `translateX(${i * 10}px)`, opacity: r.active ? 1 : 0.75 - i * 0.12 }}
+          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${r.active ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,106,44,0.45)]' : 'bg-slate-900'} ${i === 2 ? '[@media(max-height:620px)]:hidden' : ''}`}
+          style={{ transform: `translateX(${i * 6}px)`, opacity: r.active ? 1 : 0.75 - i * 0.12 }}
         >
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${r.active ? 'bg-[#ff6a2c] text-black' : 'bg-slate-800 text-slate-400'}`}>
             <MapPin size={17} strokeWidth={2.2} />
@@ -77,7 +77,7 @@ function SetVisual() {
 function ModelVisual() {
   return (
     <div className="w-full max-w-xs space-y-2">
-      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-80">
+      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-80 [@media(max-height:620px)]:hidden">
         <span className="block text-xs text-slate-500">Studio Südstadt</span>
         <span className="flex items-baseline justify-between">
           <span className="font-semibold">Brustpresse</span>
@@ -93,7 +93,7 @@ function ModelVisual() {
           <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">wie in Südstadt</span>
         </span>
         <span className="mt-0.5 block font-semibold">Brustpresse</span>
-        <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm">
+        <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm [@media(max-height:620px)]:hidden">
           <span className="text-slate-400">Ziel heute</span>
           <span className="ml-auto font-semibold tabular-nums">45 kg × 13</span>
         </span>
@@ -128,7 +128,7 @@ const SLIDES = [
     visual: GymsVisual,
     kicker: 'Trackt deinen Progress über mehrere Studios hinweg',
     title: '50 kg sind nicht überall 50 kg.',
-    text: 'Die Brustpresse in Ehrenfeld zieht anders als die in der Südstadt. Deshalb merkt sich HopTrack deine Gewichte pro Gym und pro Gerät – du siehst immer, was du genau dort zuletzt geschafft hast.',
+    text: 'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät – du siehst immer, was du genau dort zuletzt geschafft hast.',
   },
   {
     visual: ModelVisual,
