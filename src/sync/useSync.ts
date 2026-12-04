@@ -33,8 +33,9 @@ export const useSyncStore = () =>
   );
 
 let running: Promise<void> | null = null;
+let deleting = false;
 export function runSync(): Promise<void> {
-  if (!supabase || !store.auth) return Promise.resolve();
+  if (!supabase || !store.auth || deleting) return Promise.resolve();
   if (running) return running;
   running = (async () => {
     set({ state: 'syncing', error: undefined });
@@ -168,6 +169,24 @@ export async function setNewPassword(accessToken: string, refreshToken: string, 
   }
   const { error } = await c.auth.updateUser({ password });
   if (error) throw new Error(/different from the old/i.test(error.message) ? 'Das neue Passwort muss sich vom alten unterscheiden.' : authError(error.message));
+}
+
+/** Konto endgültig löschen: alle privaten Daten auf dem Server und auf diesem Gerät, dazu der Login */
+export async function deleteAccount() {
+  if (!supabase || !store.auth) return;
+  deleting = true;
+  try {
+    await running;
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) throw new Error(error.message);
+    await supabase.auth.signOut({ scope: 'local' });
+    await clearLocalUserData();
+    await setMeta('userId', LOCAL_USER);
+    await setMeta('syncRejected', []);
+    set({ auth: null });
+  } finally {
+    deleting = false;
+  }
 }
 
 export async function signOut() {

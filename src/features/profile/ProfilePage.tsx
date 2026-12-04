@@ -5,7 +5,7 @@ import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta, setMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
-import { requestPasswordReset, runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
+import { deleteAccount, requestPasswordReset, runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
 import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
@@ -199,6 +199,26 @@ function Account() {
             Abmelden
           </Button>
         </div>
+        <button
+          type="button"
+          className="w-full pt-1 text-center text-xs text-slate-500 underline"
+          onClick={async () => {
+            if (
+              !(await askConfirm(
+                'Konto endgültig löschen? Alle Trainings, Pläne und Körperdaten werden auf dem Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen – exportiere deine Daten vorher, wenn du sie behalten willst. Von dir angelegte Gyms und Geräte bleiben für andere erhalten, ohne Bezug zu dir.',
+                { ok: 'Endgültig löschen' },
+              ))
+            )
+              return;
+            try {
+              await deleteAccount();
+            } catch (e) {
+              alert(`Löschen fehlgeschlagen: ${(e as Error).message}`);
+            }
+          }}
+        >
+          Konto löschen
+        </button>
       </Card>
     );
 
