@@ -1,6 +1,6 @@
 # HopTrack
 
-**Dein Tracker für mehr als ein Gym.**
+**Dein Gym-Tracker für mehr als ein Studio.**
 
 Live: https://kevforthewin.github.io/hoptrack/
 

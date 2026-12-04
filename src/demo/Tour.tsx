@@ -124,7 +124,7 @@ function StartVisual() {
 const SLIDES = [
   {
     visual: GymsVisual,
-    kicker: tr('Dein Tracker für mehr als ein Gym'),
+    kicker: tr('Dein Gym-Tracker für mehr als ein Studio'),
     title: tr('50 kg sind nicht überall 50 kg.'),
     text: tr('Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.'),
   },

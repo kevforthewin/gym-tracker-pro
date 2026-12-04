@@ -977,7 +977,7 @@ export const en: Record<string, string> = {
   'Tipp schließen': 'Close tip',
   'Tipp: Bild antippen – die Figur zeigt dir die Technik in 3D.': 'Tip: tap the image – the figure shows you the technique in 3D.',
   'Tippe auf +, um Übungen anzuheften.': 'Tap + to pin exercises.',
-  'Dein Tracker für mehr als ein Gym': 'Your tracker for more than one gym',
+  'Dein Gym-Tracker für mehr als ein Studio': 'Your gym tracker for every gym you train at',
   Training: 'Workout',
   'Training ansehen': 'View workout',
   'Training nicht gefunden.': 'Workout not found.',
