@@ -1,3 +1,4 @@
+import { ReportLink } from '../legal/ReportLink';
 import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
@@ -156,6 +157,11 @@ export function GymPage() {
 
       <AddMachineModal gymId={id} open={!!adding} split={adding ? adding.split : undefined} onClose={() => setAdding(false)} />
 
+      {gym.createdBy !== me && (
+        <div className="mt-6 text-center">
+          <ReportLink kind="Gym" id={gym.id} name={gym.name} />
+        </div>
+      )}
       {open && <MachineModal machine={open} mine={open.createdBy === me} onClose={() => setOpen(null)} />}
     </>
   );
@@ -222,7 +228,12 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
         <Field label="Gewichtssprung (kg)">
           <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
         </Field>
-        {!mine && <p className="text-xs text-slate-500">Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.</p>}
+        {!mine && (
+          <p className="text-xs text-slate-500">
+            {machine.createdBy ? 'Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.' : 'Aus dem HopTrack-Katalog.'}{' '}
+            <ReportLink kind="Gerät" id={machine.id} name={machine.label} />
+          </p>
+        )}
         <div className="flex gap-2">
           {mine && (
             <Button
