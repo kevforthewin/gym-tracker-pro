@@ -2,7 +2,7 @@ import { tr } from '../../i18n';
 import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
 import { useEffect, useState } from 'react';
-import { ChevronDown, Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
+import { ChevronDown, Footprints, HeartPulse, MapPin } from 'lucide-react';
 import { Chip } from '../../components/MuscleAccordion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,6 +16,7 @@ import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plan
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
+import { DayIcon, dayKind } from '../../components/DayIcon';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
 import { sessionMappingFor } from '../../local/dayPlan';
@@ -77,13 +78,18 @@ export function HomePage() {
     const from = d.getTime();
     const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const iso = isoOf(from);
+    const done = sessions?.filter((x) => x.startedAt >= from && x.startedAt < to) ?? [];
     return {
       d,
-      trained: !!sessions?.some((x) => x.startedAt >= from && x.startedAt < to),
+      trained: done.length > 0,
+      // Art des Trainings (bei zwei an einem Tag: das erste)
+      dayName: done.length ? names?.day.get(done[done.length - 1].planDayId ?? '') : undefined,
       cardio: !!cardio?.some((c) => c.date === iso),
       today: d.toDateString() === new Date().toDateString(),
     };
   });
+  // Legende: welche Trainingsarten diese Woche dabei waren (je Art einmal, Hantel = frei ohne Erklärung)
+  const legend = [...new Map(week.filter((w) => w.trained && dayKind(w.dayName) !== 'free').map((w) => [dayKind(w.dayName), w.dayName!])).values()];
   const weekStartIso = isoOf(ws);
   const thisWeek = sessions?.filter((x) => x.startedAt >= ws).length ?? 0;
   const cardioWeek = cardio?.filter((c) => c.date >= weekStartIso) ?? [];
@@ -119,21 +125,31 @@ export function HomePage() {
           </span>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center">
-          {week.map(({ d, trained, cardio: c, today }) => (
+          {week.map(({ d, trained, dayName, cardio: c, today }) => (
             <div key={d.toISOString()} className={`rounded-2xl py-1.5 ${today ? 'bg-white text-black' : ''}`}>
               <p className={`text-[10px] font-semibold uppercase ${today ? '' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
               <p className="text-base font-bold tabular-nums">{d.getDate()}</p>
               <span
+                title={trained ? (dayName ?? tr('Freies Training')) : undefined}
                 className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${
                   trained ? (today ? 'bg-black text-white' : 'bg-white text-black') : c ? 'bg-best text-black' : today ? 'border-2 border-black/20' : 'border-2 border-slate-800'
                 }`}
               >
-                {trained ? <Dumbbell size={14} strokeWidth={2.2} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
+                {trained ? <DayIcon name={dayName} size={14} strokeWidth={2.2} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
                 {trained && c && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-black bg-best" />}
               </span>
             </div>
           ))}
         </div>
+        {legend.length > 0 && (
+          <p className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            {legend.map((n) => (
+              <span key={n} className="flex items-center gap-1">
+                <DayIcon name={n} size={12} strokeWidth={2.2} /> {n}
+              </span>
+            ))}
+          </p>
+        )}
       </section>
 
       {gyms && gyms.length === 0 ? (
