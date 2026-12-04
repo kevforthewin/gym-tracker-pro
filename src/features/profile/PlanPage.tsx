@@ -20,6 +20,7 @@ import { repsFor, slotById, SLOTS } from '../../domain/slots';
 import { PlanVolumeCard } from './PlanVolumeCard';
 import { DeloadCard } from './DeloadCard';
 import { isCardioExercise, type PlanDay, type PlanDayExercise } from '../../model/types';
+import { publicAppUrl } from '../../platform';
 
 export function PlanPage() {
   const { id = '' } = useParams();
@@ -63,7 +64,7 @@ export function PlanPage() {
     for (const [k, x] of reordered.entries()) if (x.order !== k) await patch('planDays', x.id, { order: k });
   };
   const share = async () => {
-    const url = `${location.origin}${location.pathname}#/plan-import?d=${encodePlan(await exportPlan(id))}`;
+    const url = `${publicAppUrl()}#/plan-import?d=${encodePlan(await exportPlan(id))}`;
     try {
       if (navigator.share) await navigator.share({ title: tr('Trainingsplan: {0}', [plan.name]), url });
       else {

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HopTrack</string>
+    <string name="title_activity_main">HopTrack</string>
+    <string name="package_name">de.hoptrack.app</string>
+    <string name="custom_url_scheme">de.hoptrack.app</string>
+</resources>

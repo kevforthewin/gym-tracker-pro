@@ -9,6 +9,7 @@ import { db, getMeta, LOCAL_USER, setMeta } from '../local/db';
 import { adoptLocalData, isNetworkError, sync } from './engine';
 import { recoveryClient, supabase, supabaseRemote } from './supabase';
 import { PRIVACY_VERSION } from '../legal/operator';
+import { publicAppUrl } from '../platform';
 
 export type SyncState = 'local' | 'idle' | 'syncing' | 'offline' | 'error';
 
@@ -107,7 +108,7 @@ export function useSyncBootstrap() {
 
 export async function signInWithEmail(email: string) {
   if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
-  const redirect = window.location.origin + window.location.pathname;
+  const redirect = publicAppUrl();
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
   if (error) throw new Error(error.message);
 }
@@ -142,7 +143,7 @@ export async function signInWithPassword(email: string, password: string) {
 /** Konto anlegen; liefert true, wenn die E-Mail erst bestätigt werden muss */
 export async function signUpWithPassword(email: string, password: string): Promise<boolean> {
   if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
-  const redirect = window.location.origin + window.location.pathname;
+  const redirect = publicAppUrl();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -159,7 +160,7 @@ export async function signUpWithPassword(email: string, password: string): Promi
 export async function requestPasswordReset(email: string) {
   const c = recoveryClient();
   if (!c) throw new Error(tr('Cloud nicht konfiguriert'));
-  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: publicAppUrl() });
   if (error) throw new Error(authError(error.message));
 }
 

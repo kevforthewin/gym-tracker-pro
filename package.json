@@ -10,9 +10,13 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "catalog:sql": "vite-node scripts/gen-catalog-sql.ts"
+    "catalog:sql": "vite-node scripts/gen-catalog-sql.ts",
+    "build:native": "tsc -b && BASE_PATH=./ vite build && cap sync"
   },
   "dependencies": {
+    "@capacitor/android": "8.3.5",
+    "@capacitor/core": "8.3.5",
+    "@capacitor/ios": "8.3.5",
     "@supabase/supabase-js": "2.47.10",
     "dexie": "4.0.11",
     "dexie-react-hooks": "1.1.7",
@@ -24,6 +28,7 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.3.5",
     "@types/node": "^22.10.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
