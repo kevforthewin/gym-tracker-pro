@@ -7,6 +7,7 @@ import type { Session as AuthSession } from '@supabase/supabase-js';
 import { db, getMeta, LOCAL_USER, setMeta } from '../local/db';
 import { adoptLocalData, isNetworkError, sync } from './engine';
 import { recoveryClient, supabase, supabaseRemote } from './supabase';
+import { PRIVACY_VERSION } from '../legal/operator';
 
 export type SyncState = 'local' | 'idle' | 'syncing' | 'offline' | 'error';
 
@@ -141,7 +142,12 @@ export async function signInWithPassword(email: string, password: string) {
 export async function signUpWithPassword(email: string, password: string): Promise<boolean> {
   if (!supabase) throw new Error('Cloud nicht konfiguriert');
   const redirect = window.location.origin + window.location.pathname;
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    // Einwilligung (Art. 9 DSGVO) mit Version und Zeitpunkt im Konto festhalten
+    options: { emailRedirectTo: redirect, data: { consent_version: PRIVACY_VERSION, consent_at: new Date().toISOString() } },
+  });
   if (error) throw new Error(authError(error.message));
   // Supabase meldet bei schon vorhandener E-Mail keinen Fehler, sondern einen Nutzer ohne Identitäten
   if (data.user && data.user.identities?.length === 0) throw new Error(authError('already registered'));

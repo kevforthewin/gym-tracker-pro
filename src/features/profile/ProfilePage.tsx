@@ -9,6 +9,9 @@ import { deleteAccount, requestPasswordReset, runSync, signInWithPassword, signO
 import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
+import { Link } from 'react-router-dom';
+import { PRIVACY_VERSION } from '../../legal/operator';
+import { supabase } from '../../sync/supabase';
 import { Duplicates } from '../gyms/Duplicates';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { Tour } from '../../demo/Tour';
@@ -88,6 +91,22 @@ export function ProfilePage() {
             </Button>
           )}
         </Card>
+        <Card className="space-y-1">
+          <h2 className="font-semibold">Rechtliches</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
+            {[
+              ['datenschutz', 'Datenschutz'],
+              ['gesundheit', 'Gesundheitshinweis'],
+              ['nutzung', 'Nutzungsregeln'],
+              ['impressum', 'Impressum'],
+              ['lizenzen', 'Lizenzen'],
+            ].map(([s, t]) => (
+              <Link key={s} to={`/rechtliches?s=${s}`} className="underline">
+                {t}
+              </Link>
+            ))}
+          </div>
+        </Card>
         {tour && <Tour onDone={() => setTour(false)} />}
       </div>
     </>
@@ -105,6 +124,7 @@ function Account() {
   const [busy, setBusy] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [err, setErr] = useState('');
   const valid = /\S+@\S+\.\S+/.test(email) && password.length >= 6;
   const run = async (f: () => Promise<void>) => {
@@ -134,6 +154,23 @@ function Account() {
       <Card className="space-y-2">
         <h2 className="font-semibold">Konto</h2>
         <p className="text-sm">{auth.user.email}</p>
+        {!auth.user.user_metadata?.consent_version && (
+          <div className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-100">
+            <p>
+              Bitte bestätige: Ich willige ein, dass meine Trainings- und Körperdaten in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos.{' '}
+              <Link to="/rechtliches?s=datenschutz" className="underline">
+                Datenschutzhinweise
+              </Link>
+            </p>
+            <button
+              type="button"
+              className="font-semibold text-white underline"
+              onClick={() => supabase?.auth.updateUser({ data: { consent_version: PRIVACY_VERSION, consent_at: new Date().toISOString() } })}
+            >
+              Einwilligen
+            </button>
+          </div>
+        )}
         <p className="text-xs text-slate-500">
           {state === 'syncing'
             ? 'Synchronisiere …'
@@ -244,6 +281,7 @@ function Account() {
         disabled={!valid || busy}
         onClick={() =>
           run(async () => {
+            if (!consent) throw new Error('Bitte bestätige zuerst die Einwilligung unten.');
             const needsConfirm = await signUpWithPassword(email.trim(), password);
             setConfirmSent(needsConfirm);
           })
@@ -251,6 +289,17 @@ function Account() {
       >
         Neues Konto erstellen
       </Button>
+      <label className="flex items-start gap-2 text-xs text-slate-400">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-white" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>
+          Für ein neues Konto: Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des
+          Kontos. Details in den{' '}
+          <Link to="/rechtliches?s=datenschutz" className="underline">
+            Datenschutzhinweisen
+          </Link>
+          .
+        </span>
+      </label>
       {confirmSent && (
         <p className="text-sm text-emerald-300">
           Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.

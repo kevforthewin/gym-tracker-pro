@@ -66,6 +66,11 @@ export function Feedback() {
           <Button className="w-full" disabled={!text.trim() || state === 'sending'} onClick={send}>
             {state === 'sending' ? 'Sende …' : supabase ? 'Senden' : 'Senden über …'}
           </Button>
+          {supabase && (
+            <p className="text-xs text-slate-500">
+              {auth ? 'Deine E-Mail wird mitgeschickt, damit wir antworten können. ' : ''}Bitte keine Gesundheitsdaten oder Daten anderer Personen eintragen.
+            </p>
+          )}
           {!supabase && state !== 'copied' && <p className="text-xs text-slate-500">Öffnet das Teilen-Menü – schick es per Mail oder Messenger. App-Version wird angehängt.</p>}
           {state === 'copied' && <p className="text-sm text-emerald-400">Text kopiert – füg ihn in eine Mail oder Nachricht ein.</p>}
           {state === 'error' && <p className="text-sm text-red-400">Fehler: {err}</p>}
