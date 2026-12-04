@@ -84,6 +84,7 @@ export const en: Record<string, string> = {
   'Aus dem Plan entfernen (alle Gyms)': 'Remove from plan (all gyms)',
   'Aus den Fersen kraftvoll hochdrücken': 'Drive up powerfully through your heels',
   'Aus diesem Training entfernen': 'Remove from this workout',
+  'Aus einer zuvor exportierten HopTrack-Datei. Vorhandene Daten bleiben erhalten.': 'From a HopTrack file you exported earlier. Existing data is kept.',
   'Ausatmen und kurz halten': 'Breathe out and hold briefly',
   Ausfallschritte: 'Lunges',
   'Ausgeblendet (': 'Hidden (',
@@ -445,8 +446,6 @@ export const en: Record<string, string> = {
     'HopTrack is a training log and is no substitute for medical, physiotherapy or coaching advice. Weight suggestions, estimates and technique animations are guidance – not instructions and not a diagnosis.',
   'HopTrack ist kostenlos. Wir bemühen uns um eine zuverlässige App, können aber keine ständige Verfügbarkeit oder Fehlerfreiheit zusagen – exportiere wichtige Daten regelmäßig.':
     'HopTrack is free. We strive for a reliable app but cannot guarantee constant availability or freedom from errors – export important data regularly.',
-  'HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.':
-    'HopTrack backup (hoptrack-….json or hopset-….json) or backup from the previous app. Existing data is kept.',
   'Horizontal drücken': 'Horizontal press',
   'Horizontal ziehen': 'Horizontal pull',
   'Hüfte bleibt auf dem Polster': 'Hips stay on the pad',
@@ -834,7 +833,7 @@ export const en: Record<string, string> = {
   'Sich an den Haltegriffen festhalten – dann trägt das Gerät einen Teil deines Gewichts.': 'Holding on to the handrails – then the machine carries part of your weight.',
   'Sich mit den Armen abstützen und nur kurze Trippelschritte machen.': 'Propping yourself up with your arms and taking only short, quick steps.',
   Sicherheit: 'Security',
-  'Sicherung einlesen': 'Import backup',
+  'Sicherung wiederherstellen': 'Restore backup',
   'Sitz so einstellen, dass die Griffe auf Brusthöhe sind, Ellenbogen leicht gebeugt.': 'Adjust the seat so the handles are at chest height, elbows slightly bent.',
   'Sitz so einstellen, dass die Griffe auf Brusthöhe sind. Rücken und Kopf am Polster.': 'Adjust the seat so the handles are at chest height. Back and head against the pad.',
   'Sitz so einstellen, dass die Griffe auf Schulterhöhe sind, Rücken fest an der Lehne.':

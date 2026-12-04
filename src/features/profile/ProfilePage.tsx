@@ -25,6 +25,8 @@ export function ProfilePage() {
   const demo = useLiveQuery(hasDemo, []);
   const hasOwnData = useLiveQuery(async () => (await db.sessions.count()) > 0, []);
   const file = useRef<HTMLInputElement>(null);
+  // Mit Konto liegen die Daten in der Cloud – Wiederherstellen braucht nur, wer ohne Konto nutzt
+  const signedIn = !!useSyncStore().auth;
 
   const onImport = async (f: File) => {
     try {
@@ -55,23 +57,25 @@ export function ProfilePage() {
           <h2 className="font-semibold">{tr('Daten')}</h2>
           <Duplicates />
           <CleanupHint />
-          <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
-            {tr('Sicherung einlesen')}
-          </Button>
-          <input
-            ref={file}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            data-testid="legacy-input"
-            onChange={(e) => {
-              if (e.target.files?.[0]) onImport(e.target.files[0]);
-              e.target.value = '';
-            }}
-          />
-          <p className="text-xs text-slate-500">
-            {tr('HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.')}
-          </p>
+          {!signedIn && (
+            <>
+              <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
+                {tr('Sicherung wiederherstellen')}
+              </Button>
+              <input
+                ref={file}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                data-testid="legacy-input"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) onImport(e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
+              <p className="text-xs text-slate-500">{tr('Aus einer zuvor exportierten HopTrack-Datei. Vorhandene Daten bleiben erhalten.')}</p>
+            </>
+          )}
           {msg && <p className="text-sm text-slate-300">{msg}</p>}
           <Button variant="secondary" className="w-full" onClick={exportJson}>
             {tr('Alle Daten exportieren (JSON)')}
