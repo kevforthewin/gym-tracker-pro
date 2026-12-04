@@ -7,7 +7,7 @@
  *  - Grundübung Oberkörper (Drücken, Rudern, Latzug …):           höchstens ~10 %
  *  - Grundübung Beine (Beinpresse, Kniebeuge …):                   höchstens ~10 %, ab 100 kg 5 kg
  * Der Schritt wird auf „runde“ Werte gelegt (0,5 · 1 · 2 · 2,5 · 5 · 10 kg) und ist nie größer als die Gerätestufe.
- * Kurzhanteln: bis 10 kg in 1-kg-Schritten, darüber die Gerätestufe (Standard 2,5 kg).
+ * Kurzhanteln: bis 10 kg in 1-kg-Schritten, darüber 2 kg (wenn das Gewicht auf 2er-Stufen liegt) oder die Gerätestufe (Standard 2,5 kg).
  */
 export type LoadClass = 'isolation' | 'upper' | 'lower';
 
@@ -19,10 +19,36 @@ interface ExLike {
 }
 
 const ISOLATION_IDS = new Set([
-  'butterfly', 'cable-fly', 'lateral-raise-machine', 'db-lateral-raise', 'cable-lateral-raise', 'triceps-press', 'triceps-pushdown',
-  'overhead-triceps', 'reverse-fly', 'face-pull', 'back-extension', 'biceps-curl-machine', 'db-curl', 'hammer-curl', 'cable-curl',
-  'shrug', 'shrug-machine', 'external-rotation', 'ez-curl', 'leg-extension', 'leg-curl-seated', 'leg-curl-lying', 'glute-machine',
-  'abductor', 'adductor', 'calf-raise', 'seated-calf-raise', 'ab-crunch', 'rotary-torso', 'pullover',
+  'butterfly',
+  'cable-fly',
+  'lateral-raise-machine',
+  'db-lateral-raise',
+  'cable-lateral-raise',
+  'triceps-press',
+  'triceps-pushdown',
+  'overhead-triceps',
+  'reverse-fly',
+  'face-pull',
+  'back-extension',
+  'biceps-curl-machine',
+  'db-curl',
+  'hammer-curl',
+  'cable-curl',
+  'shrug',
+  'shrug-machine',
+  'external-rotation',
+  'ez-curl',
+  'leg-extension',
+  'leg-curl-seated',
+  'leg-curl-lying',
+  'glute-machine',
+  'abductor',
+  'adductor',
+  'calf-raise',
+  'seated-calf-raise',
+  'ab-crunch',
+  'rotary-torso',
+  'pullover',
 ]);
 const LOWER_IDS = new Set(['leg-press', 'hack-squat', 'pendulum-squat', 'belt-squat', 'squat', 'smith-squat', 'romanian-deadlift', 'deadlift', 'hip-thrust', 'lunges']);
 
@@ -49,7 +75,12 @@ const isDumbbell = (ex: ExLike) => ex.freeWeight && (/^db-|hammer-curl|lateral/.
 export function loadStep(ex: ExLike, w: number, equipStep = 2.5): number {
   const equip = equipStep > 0 ? equipStep : 2.5;
   if (!(w > 0)) return equip; // erstes Zusatzgewicht / unbekannt
-  if (isDumbbell(ex)) return w < 10 ? Math.min(1, equip) : equip;
+  if (isDumbbell(ex)) {
+    if (w < 10) return Math.min(1, equip);
+    // Kurzhantel-Ständer gehen je Studio in 2er- (12, 14, 16 …) oder 2,5er-Schritten (12,5, 15, 17,5 …) – am aktuellen Gewicht erkennbar
+    const on = (step: number) => Math.abs(w / step - Math.round(w / step)) < 1e-6;
+    return on(2) && !on(2.5) ? 2 : equip;
+  }
   const cls = loadClass(ex);
   if (cls === 'lower' && w >= 100) return Math.max(equip, 5);
   const cap = w * MAX_JUMP[cls];
