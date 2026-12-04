@@ -1,5 +1,7 @@
 # HopTrack
 
+**Dein Tracker für mehr als ein Gym.**
+
 Live: https://kevforthewin.github.io/hoptrack/
 
 Trainings-Tracker für Leute, die in **mehreren Studios** trainieren (z. B. mit Urban Sports Club).

@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'HopTrack',
         short_name: 'HopTrack',
-        description: 'Training pro Gym und Gerät – für alle, die in mehreren Studios trainieren',
+        description: 'Dein Tracker für mehr als ein Gym',
         lang: 'de',
         theme_color: '#000000',
         background_color: '#000000',
