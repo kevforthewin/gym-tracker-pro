@@ -121,10 +121,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     const w = input.startWeight ?? (type === 'bodyweight' ? 0 : undefined);
     return {
       reason: 'first',
-      message:
-        w === undefined
-          ? `Erstes Training: Gewicht so wählen, dass ${p.repMin}–${p.repMax} Wdh. sauber gehen.`
-          : `Erstes Training: ${p.sets}×${p.repMin} mit ${fmtKg(w)}.`,
+      message: w === undefined ? `Erstes Training: Gewicht so wählen, dass ${p.repMin}–${p.repMax} Wdh. sauber gehen.` : `Erstes Training: ${p.sets}×${p.repMin} mit ${fmtKg(w)}.`,
       sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
     };
   }
@@ -132,7 +129,10 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
   const top = topWeight(last.sets);
   const topSets = last.sets.filter((s) => (s.weightKg ?? 0) === top);
   // Bewertet werden die geplanten Sätze – Zusatzsätze (z. B. ein 4. Satz) blockieren keine Steigerung.
-  const allAtMax = topSets.length >= p.sets && topSets.slice(0, p.sets).every((s) => (s.reps ?? 0) >= p.repMax);
+  // Steigern, wenn alle geplanten Sätze repMax erreichen – bei mehreren Sätzen darf genau einer um 1 Wdh. fehlen (z. B. 12/12/11)
+  const planned = topSets.slice(0, p.sets).map((s) => s.reps ?? 0);
+  const missing = planned.reduce((a, r) => a + Math.max(0, p.repMax - r), 0);
+  const allAtMax = topSets.length >= p.sets && missing <= (p.sets >= 2 ? 1 : 0);
 
   if (allAtMax) {
     const next = stepUp(top, inc(top), steps);
@@ -140,9 +140,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     const bw = type === 'bodyweight' && top === 0;
     return {
       reason: 'increase',
-      message: bw
-        ? `${p.sets}×${p.repMax} geschafft – jetzt mit ${fmtKg(next)} Zusatzgewicht.`
-        : `${p.sets}×${p.repMax} geschafft – +${fmtKg(jump)} auf ${fmtKg(next)}.`,
+      message: bw ? `${p.sets}×${p.repMax} geschafft – jetzt mit ${fmtKg(next)} Zusatzgewicht.` : `${p.sets}×${p.repMax} geschafft – +${fmtKg(jump)} auf ${fmtKg(next)}.`,
       sets: repeat(p.sets, () => ({ weightKg: next, reps: p.repMin })),
     };
   }
@@ -164,16 +162,22 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     }
   }
 
-  const sets = repeat(p.sets, (i) => {
-    const prev = topSets[i]?.reps ?? topSets.at(-1)?.reps ?? p.repMin;
-    return { weightKg: top, reps: Math.min(p.repMax, Math.floor(prev) + 1) };
-  });
+  // Gleiches Gewicht: insgesamt 1–2 Wdh. mehr als letztes Mal (ab 3 Sätzen 2), je Satz höchstens +1, von vorne verteilt (dort ist man noch frisch)
+  const reps = repeat(p.sets, (i) => Math.min(p.repMax, Math.ceil(topSets[i]?.reps ?? topSets.at(-1)?.reps ?? p.repMin)));
+  let add = p.sets >= 3 ? 2 : 1;
+  for (let i = 0; i < reps.length && add > 0; i++) {
+    if (reps[i] < p.repMax) {
+      reps[i]++; // höchstens +1 je Satz
+      add--;
+    }
+  }
+  const sets = reps.map((r) => ({ weightKg: top, reps: r }));
   return {
     reason: 'repeat',
     message:
       top === 0 && type === 'bodyweight'
-        ? `Körpergewicht, je Satz +1 Wdh. bis ${p.repMax}.`
-        : `Gleiches Gewicht (${fmtKg(top)}), je Satz +1 Wdh. bis ${p.repMax}.`,
+        ? `Körpergewicht, insgesamt 1–2 Wdh. mehr (bis ${p.repMax} je Satz).`
+        : `Gleiches Gewicht (${fmtKg(top)}), insgesamt 1–2 Wdh. mehr (bis ${p.repMax} je Satz).`,
     sets,
   };
 }
@@ -206,9 +210,7 @@ function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target 
 
   const missedPlan =
     (p.targetDistanceM !== undefined && (best.distanceM ?? 0) < p.targetDistanceM) ||
-    (p.targetDistanceM === undefined &&
-      p.targetDurationSec !== undefined &&
-      (best.durationSec ?? 0) < p.targetDurationSec);
+    (p.targetDistanceM === undefined && p.targetDurationSec !== undefined && (best.durationSec ?? 0) < p.targetDurationSec);
   if (missedPlan) {
     return {
       reason: 'repeat',

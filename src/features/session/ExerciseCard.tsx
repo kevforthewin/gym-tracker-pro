@@ -168,7 +168,7 @@ export function ExerciseCard({
         ? `Mehr Gewicht: ${fmtSet(exercise.type, { weightKg: firstTarget.weightKg })}`
         : 'Steigern'
       : target.reason === 'repeat'
-        ? 'Gleiches Gewicht, 1 Wdh. mehr'
+        ? 'Gleiches Gewicht, 1–2 Wdh. mehr'
         : target.reason === 'deload'
           ? 'Deload: leichter trainieren'
           : info?.estimate

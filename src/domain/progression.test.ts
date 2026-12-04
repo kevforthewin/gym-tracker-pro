@@ -38,15 +38,27 @@ describe('computeTarget – Gewicht × Reps', () => {
     expect(t.reason).toBe('repeat');
   });
 
-  it('wiederholt Gewicht mit +1 Rep je Satz, gedeckelt bei repMax', () => {
+  it('wiederholt Gewicht mit insgesamt +2 Wdh. (je Satz höchstens +1), gedeckelt bei repMax', () => {
     const t = computeTarget(base([s(40, 12, 10, 9)]));
     expect(t.reason).toBe('repeat');
     expect(t.sets).toEqual(s(40, 12, 11, 10));
+    expect(computeTarget(base([s(40, 10, 9, 8)])).sets).toEqual(s(40, 11, 10, 8));
+  });
+
+  it('zwei Sätze: insgesamt +1 Wdh.', () => {
+    const t = computeTarget(base([s(40, 9, 8)], { prescription: { sets: 2, repMin: 8, repMax: 12 } }));
+    expect(t.sets).toEqual(s(40, 10, 8));
+  });
+
+  it('steigert auch, wenn genau 1 Wdh. fehlt (12/12/11)', () => {
+    const t = computeTarget(base([s(40, 12, 12, 11)]));
+    expect(t.reason).toBe('increase');
+    expect(computeTarget(base([s(40, 12, 11, 11)])).reason).toBe('repeat');
   });
 
   it('halbe Wiederholungen werden auf ganze Ziel-Wdh. aufgerundet', () => {
     const t = computeTarget(base([s(65, 10.5, 9, 8.5)]));
-    expect(t.sets.map((x) => x.reps)).toEqual([11, 10, 9]);
+    expect(t.sets.map((x) => x.reps)).toEqual([12, 10, 9]);
   });
 
   it('Zusatzsatz (4. Satz mit weniger Wdh.) blockiert die Steigerung nicht', () => {
@@ -115,7 +127,7 @@ describe('computeTarget – Körpergewicht', () => {
 
   it('Reps-Progression ohne Zusatzgewicht', () => {
     const t = computeTarget(bw([s(0, 7, 6, 6)]));
-    expect(t.sets).toEqual(s(0, 8, 7, 7));
+    expect(t.sets).toEqual(s(0, 8, 7, 6));
   });
 
   it('nach repMax Hinweis auf Zusatzgewicht', () => {
@@ -132,8 +144,7 @@ describe('computeTarget – Körpergewicht', () => {
 });
 
 describe('computeTarget – Zeit/Distanz', () => {
-  const td = (h: WorkSet[][], p: Partial<TargetInput['prescription']> = {}) =>
-    base(h, { type: 'time_distance', prescription: { sets: 1, repMin: 0, repMax: 0, ...p } });
+  const td = (h: WorkSet[][], p: Partial<TargetInput['prescription']> = {}) => base(h, { type: 'time_distance', prescription: { sets: 1, repMin: 0, repMax: 0, ...p } });
 
   it('erste Session nutzt Planwerte', () => {
     const t = computeTarget(td([], { targetDurationSec: 1200, targetDistanceM: 4000 }));
