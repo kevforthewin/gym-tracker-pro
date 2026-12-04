@@ -5,7 +5,7 @@ import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta, setMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
-import { runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
+import { requestPasswordReset, runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
 import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
@@ -104,6 +104,7 @@ function Account() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const [err, setErr] = useState('');
   const valid = /\S+@\S+\.\S+/.test(email) && password.length >= 6;
   const run = async (f: () => Promise<void>) => {
@@ -233,6 +234,26 @@ function Account() {
       {confirmSent && (
         <p className="text-sm text-emerald-300">
           Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.
+        </p>
+      )}
+      <button
+        type="button"
+        className="w-full pt-1 text-center text-sm text-slate-400 underline disabled:no-underline disabled:opacity-60"
+        disabled={busy}
+        onClick={() => {
+          if (!/\S+@\S+\.\S+/.test(email)) return setErr('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.');
+          run(async () => {
+            await requestPasswordReset(email.trim());
+            setResetSent(true);
+          });
+        }}
+      >
+        Passwort vergessen?
+      </button>
+      {resetSent && (
+        <p className="text-sm text-emerald-300">
+          Falls es ein Konto mit dieser E-Mail gibt, ist ein Link unterwegs. Tippe darauf (öffnet sich im Browser, das ist okay), lege ein neues Passwort fest und melde dich dann
+          hier an.
         </p>
       )}
       {err && <p className="text-sm text-red-400">{err}</p>}

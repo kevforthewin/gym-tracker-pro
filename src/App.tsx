@@ -14,6 +14,7 @@ import { PlanHubPage } from './features/plan/PlanHubPage';
 import { TechnikPage } from './features/technik/TechnikPage';
 import { ExerciseCleanupPage } from './features/exercises/ExerciseCleanupPage';
 import { useSyncBootstrap } from './sync/useSync';
+import { PasswordRecovery } from './features/profile/PasswordRecovery';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
 const Dev3D = import.meta.env.DEV ? lazy(() => import('./dev/Dev3D')) : null;
@@ -22,6 +23,7 @@ export default function App() {
   useSyncBootstrap();
   return (
     <HashRouter>
+      <PasswordRecovery />
       <main className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <Routes>
           <Route path="/" element={<HomePage />} />

@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { db, getMeta, LOCAL_USER, setMeta } from '../local/db';
 import { adoptLocalData, isNetworkError, sync } from './engine';
-import { supabase, supabaseRemote } from './supabase';
+import { recoveryClient, supabase, supabaseRemote } from './supabase';
 
 export type SyncState = 'local' | 'idle' | 'syncing' | 'offline' | 'error';
 
@@ -145,6 +145,29 @@ export async function signUpWithPassword(email: string, password: string): Promi
   // Supabase meldet bei schon vorhandener E-Mail keinen Fehler, sondern einen Nutzer ohne Identitäten
   if (data.user && data.user.identities?.length === 0) throw new Error(authError('already registered'));
   return !data.session;
+}
+
+/** Mail mit Link zum Zurücksetzen des Passworts schicken */
+export async function requestPasswordReset(email: string) {
+  const c = recoveryClient();
+  if (!c) throw new Error('Cloud nicht konfiguriert');
+  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+  if (error) throw new Error(authError(error.message));
+}
+
+/** Neues Passwort mit den Tokens aus dem Mail-Link setzen (ohne diesen Browser anzumelden) */
+export async function setNewPassword(accessToken: string, refreshToken: string, password: string) {
+  const c = recoveryClient();
+  if (!c) throw new Error('Cloud nicht konfiguriert');
+  const badLink = 'Der Link ist abgelaufen oder ungültig – bitte fordere unter Profil einen neuen an.';
+  try {
+    const { error: e1 } = await c.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (e1) throw e1;
+  } catch (e) {
+    throw new Error(/expired|invalid|jwt|session/i.test((e as Error).message) ? badLink : (e as Error).message);
+  }
+  const { error } = await c.auth.updateUser({ password });
+  if (error) throw new Error(/different from the old/i.test(error.message) ? 'Das neue Passwort muss sich vom alten unterscheiden.' : authError(error.message));
 }
 
 export async function signOut() {
