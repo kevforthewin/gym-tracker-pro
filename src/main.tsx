@@ -7,11 +7,13 @@ import { dedupePlanEntries } from './local/plans';
 import { repairMultiPec } from './local/repairs';
 import { repairExerciseDuplicates, mergeSidedPairs } from './local/dedupe';
 import './styles/index.css';
+import { initI18n } from './i18n';
 
 registerSW({ immediate: true });
 navigator.storage?.persist?.().catch(() => undefined);
 
-seedCatalog()
+initI18n()
+  .then(() => seedCatalog())
   .then(() => repairMultiPec())
   .then(() => repairExerciseDuplicates())
   .then(() => mergeSidedPairs())
