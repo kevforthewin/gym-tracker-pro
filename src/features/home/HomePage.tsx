@@ -14,7 +14,7 @@ import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
 import { shortGymName } from '../../domain/gymName';
-import type { Gym, Session } from '../../model/types';
+import type { Gym } from '../../model/types';
 import { sessionMappingFor } from '../../local/dayPlan';
 
 export function HomePage() {
@@ -46,14 +46,15 @@ export function HomePage() {
     (async () => {
       const v = await getMeta<{ gymId: string; dayId: string }>('lastStart');
       const next = await suggestNextDay();
-      if (v) setGymId(v.gymId);
       setNextDayId(next);
       setDayId(next ?? v?.dayId ?? '');
     })();
   }, []);
 
   const active = sessions?.find((s) => !s.finishedAt && Date.now() - s.startedAt < 6 * 3600_000);
-  const validGym = gyms?.some((g) => g.id === gymId) ? gymId : (gyms?.[0]?.id ?? '');
+  // vorausgewählt: Gym des letzten Trainings (bis du selbst eins wählst)
+  const lastGym = sessions?.find((x) => gyms?.some((g) => g.id === x.gymId))?.gymId;
+  const validGym = gyms?.some((g) => g.id === gymId) ? gymId : (lastGym ?? gyms?.[0]?.id ?? '');
 
   const start = async () => {
     const deload = (await deloadState()).active;
@@ -141,7 +142,7 @@ export function HomePage() {
           <Card className="space-y-4">
             <div>
               <span className="label">Wo trainierst du heute?</span>
-              {gyms && <GymPicker gyms={gyms} sessions={sessions ?? []} value={validGym} onChange={setGymId} />}
+              {gyms && <GymPicker gyms={gyms} value={validGym} onChange={setGymId} />}
             </div>
             <div>
               <span className="label">Was steht an?</span>
@@ -195,47 +196,22 @@ export function HomePage() {
   );
 }
 
-/** Häufigste Gyms der letzten 90 Tage als Chips, der Rest hinter „Weitere“ (native Auswahl) */
-function GymPicker({ gyms, sessions, value, onChange }: { gyms: Gym[]; sessions: Session[]; value: string; onChange: (id: string) => void }) {
-  const TOP = 3;
-  const since = Date.now() - 90 * 86400000;
-  const use = new Map<string, { n: number; last: number }>();
-  for (const x of sessions) {
-    const u = use.get(x.gymId) ?? { n: 0, last: 0 };
-    if (x.startedAt >= since) u.n++;
-    u.last = Math.max(u.last, x.startedAt);
-    use.set(x.gymId, u);
-  }
-  const ranked = [...gyms].sort(
-    (a, b) => (use.get(b.id)?.n ?? 0) - (use.get(a.id)?.n ?? 0) || (use.get(b.id)?.last ?? 0) - (use.get(a.id)?.last ?? 0) || a.name.localeCompare(b.name, 'de'),
-  );
-  // bis 4 Gyms alle zeigen; sonst die Top 3 – ein gewähltes Gym von weiter unten ersetzt den dritten Platz
-  let shown = ranked.length <= TOP + 1 ? ranked : ranked.slice(0, TOP);
-  if (!shown.some((g) => g.id === value)) {
-    const sel = ranked.find((g) => g.id === value);
-    if (sel) shown = [...shown.slice(0, TOP - 1), sel];
-  }
-  const rest = ranked.filter((g) => !shown.includes(g)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+/** Gym-Auswahl als Dropdown (native Auswahl), vorausgewählt: zuletzt genutztes Gym */
+function GymPicker({ gyms, value, onChange }: { gyms: Gym[]; value: string; onChange: (id: string) => void }) {
+  const current = gyms.find((g) => g.id === value);
+  const sorted = [...gyms].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return (
-    <div className="flex flex-wrap gap-2">
-      {shown.map((g) => (
-        <Chip key={g.id} on={g.id === value} onClick={() => onChange(g.id)}>
-          <MapPin size={14} /> {shortGymName(g)}
-        </Chip>
-      ))}
-      {rest.length > 0 && (
-        <label className="relative flex cursor-pointer items-center gap-1 rounded-full bg-slate-800 px-3 py-1 text-sm font-semibold text-slate-200">
-          Weitere ({rest.length}) <ChevronDown size={14} />
-          <select aria-label="Weiteres Gym wählen" className="absolute inset-0 cursor-pointer opacity-0" value="" onChange={(e) => e.target.value && onChange(e.target.value)}>
-            <option value="">Gym wählen …</option>
-            {rest.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-    </div>
+    <label className="relative flex h-12 w-full cursor-pointer items-center gap-2 rounded-2xl bg-slate-800 px-4 text-base font-semibold">
+      <MapPin size={18} className="shrink-0 text-slate-400" />
+      <span className="min-w-0 flex-1 truncate">{current ? shortGymName(current) : 'Gym wählen'}</span>
+      <ChevronDown size={18} className="shrink-0 text-slate-400" />
+      <select aria-label="Gym wählen" className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
+        {sorted.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
