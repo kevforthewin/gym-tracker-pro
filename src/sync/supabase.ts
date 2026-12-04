@@ -38,6 +38,8 @@ export const supabase: SupabaseClient | null =
 
 export const cloudEnabled = !!supabase;
 
+const SHARED_REMOTE = new Set(['manufacturers', 'equipment_models', 'exercises', 'gyms', 'gym_machines']);
+
 export function supabaseRemote(client: SupabaseClient): RemoteApi {
   return {
     async upsert(table, rows) {
@@ -45,9 +47,15 @@ export function supabaseRemote(client: SupabaseClient): RemoteApi {
       if (error) throw new Error(error.message);
     },
     async pull(table, since, limit) {
-      let q = client.from(table).select('*').order('server_updated_at', { ascending: true }).limit(limit);
-      if (since) q = q.gt('server_updated_at', since);
-      const { data, error } = await q;
+      const query = (name: string) => {
+        let q = client.from(name).select('*').order('server_updated_at', { ascending: true }).limit(limit);
+        if (since) q = q.gt('server_updated_at', since);
+        return q;
+      };
+      // geteilte Tabellen über die Sicht *_pub lesen (verbirgt, wer etwas angelegt hat);
+      // fehlt die Sicht noch (Migration 0017 nicht ausgeführt), direkt aus der Tabelle
+      let { data, error } = await query(SHARED_REMOTE.has(table) ? `${table}_pub` : table);
+      if (error && SHARED_REMOTE.has(table) && (error.code === 'PGRST205' || error.code === '42P01')) ({ data, error } = await query(table));
       if (error) throw new Error(error.message);
       return data ?? [];
     },

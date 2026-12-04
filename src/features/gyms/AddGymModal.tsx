@@ -77,7 +77,10 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
               <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </Field>
           </div>
-          <p className="text-xs text-slate-500">Gyms sind für alle Nutzer sichtbar, damit andere deine Geräteliste übernehmen können. Deine Trainings bleiben privat.</p>
+          <p className="text-xs text-slate-500">
+            Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben
+            privat.
+          </p>
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setCreating(false)}>
               Zurück
