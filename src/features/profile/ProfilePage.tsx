@@ -2,7 +2,7 @@ import { askConfirm } from '../../components/confirm';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, PageHeader } from '../../components/ui';
-import { db, getMeta } from '../../local/db';
+import { db, getMeta, setMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
@@ -95,7 +95,9 @@ export function ProfilePage() {
 
 function Account() {
   const { auth, state, error, lastSyncAt } = useSyncStore();
-  const rejected = useLiveQuery(async () => (await getMeta<string[]>('syncRejected'))?.length ?? 0, []);
+  const rejectedList = useLiveQuery(async () => (await getMeta<string[]>('syncRejected')) ?? [], []);
+  const rejected = rejectedList?.length ?? 0;
+  const [showRejected, setShowRejected] = useState(false);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -141,8 +143,36 @@ function Account() {
                   ? `Zuletzt synchronisiert ${new Date(lastSyncAt).toLocaleTimeString('de-DE')}`
                   : ''}
           {pending ? ` · ${pending} Änderungen ausstehend` : ''}
-          {rejected ? ` · ${rejected} vom Server abgelehnt` : ''}
+          {rejected ? (
+            <>
+              {' · '}
+              <button type="button" className="underline" onClick={() => setShowRejected(!showRejected)}>
+                {rejected} vom Server abgelehnt
+              </button>
+            </>
+          ) : (
+            ''
+          )}
         </p>
+        {showRejected && rejectedList && (
+          <div className="space-y-1 rounded-xl bg-black/40 p-2 text-[11px] text-slate-400">
+            {rejectedList.map((r, i) => (
+              <p key={i} className="break-all">
+                {r}
+              </p>
+            ))}
+            <button
+              type="button"
+              className="text-slate-300 underline"
+              onClick={async () => {
+                await setMeta('syncRejected', []);
+                setShowRejected(false);
+              }}
+            >
+              Liste leeren
+            </button>
+          </div>
+        )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => runSync()}>
             Jetzt synchronisieren

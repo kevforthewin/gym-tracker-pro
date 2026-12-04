@@ -69,7 +69,9 @@ async function upsertTolerant(remote: RemoteApi, table: SyncTable, rows: Row[]) 
       await remote.upsert(REMOTE_TABLE[table], [r]);
     } catch (e) {
       if (isNetworkError(e)) throw e;
-      rejected.push(`${table}:${r.id}`);
+      // Tabelle, ID, Name (falls vorhanden) und Grund – für die Anzeige im Profil
+      const label = (r as { name?: unknown }).name ? ` „${String((r as { name?: unknown }).name)}“` : '';
+      rejected.push(`${table}:${r.id}${label} – ${(e as Error).message}`.slice(0, 300));
     }
   }
   if (rejected.length) {
@@ -80,8 +82,7 @@ async function upsertTolerant(remote: RemoteApi, table: SyncTable, rows: Row[]) 
   }
 }
 
-export const isNetworkError = (e: unknown) =>
-  e instanceof TypeError || (e instanceof Error && /fetch|network|offline/i.test(e.message));
+export const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof Error && /fetch|network|offline/i.test(e.message));
 
 export async function pull(remote: RemoteApi): Promise<number> {
   let n = 0;
@@ -91,7 +92,10 @@ export async function pull(remote: RemoteApi): Promise<number> {
     for (;;) {
       const page = await remote.pull(REMOTE_TABLE[table], since, BATCH);
       if (!page.length) break;
-      await merge(table, page.map((r) => fromRemote(r) as unknown as Row));
+      await merge(
+        table,
+        page.map((r) => fromRemote(r) as unknown as Row),
+      );
       since = String(page[page.length - 1].server_updated_at);
       await setMeta(key, since);
       n += page.length;
@@ -103,9 +107,7 @@ export async function pull(remote: RemoteApi): Promise<number> {
 
 async function merge(table: SyncTable, rows: Row[]) {
   await db.transaction('rw', tbl(table), db.outbox, async () => {
-    const pending = new Set(
-      (await db.outbox.where('table').equals(table).toArray()).map((e) => e.rowId),
-    );
+    const pending = new Set((await db.outbox.where('table').equals(table).toArray()).map((e) => e.rowId));
     const local = await tbl(table).bulkGet(rows.map((r) => r.id));
     const winners = rows.filter((r, i) => {
       const l = local[i];
