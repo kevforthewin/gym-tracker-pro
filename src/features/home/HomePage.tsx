@@ -16,7 +16,7 @@ import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plan
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
-import { DayIcon, dayKind } from '../../components/DayIcon';
+import { DayIcon } from '../../components/DayIcon';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
 import { sessionMappingFor } from '../../local/dayPlan';
@@ -88,8 +88,6 @@ export function HomePage() {
       today: d.toDateString() === new Date().toDateString(),
     };
   });
-  // Legende: welche Trainingsarten diese Woche dabei waren (je Art einmal, Hantel = frei ohne Erklärung)
-  const legend = [...new Map(week.filter((w) => w.trained && dayKind(w.dayName) !== 'free').map((w) => [dayKind(w.dayName), w.dayName!])).values()];
   const weekStartIso = isoOf(ws);
   const thisWeek = sessions?.filter((x) => x.startedAt >= ws).length ?? 0;
   const cardioWeek = cardio?.filter((c) => c.date >= weekStartIso) ?? [];
@@ -135,21 +133,12 @@ export function HomePage() {
                   trained ? (today ? 'bg-black text-white' : 'bg-white text-black') : c ? 'bg-best text-black' : today ? 'border-2 border-black/20' : 'border-2 border-slate-800'
                 }`}
               >
-                {trained ? <DayIcon name={dayName} size={14} strokeWidth={2.2} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
+                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
                 {trained && c && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-black bg-best" />}
               </span>
             </div>
           ))}
         </div>
-        {legend.length > 0 && (
-          <p className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            {legend.map((n) => (
-              <span key={n} className="flex items-center gap-1">
-                <DayIcon name={n} size={12} strokeWidth={2.2} /> {n}
-              </span>
-            ))}
-          </p>
-        )}
       </section>
 
       {gyms && gyms.length === 0 ? (
