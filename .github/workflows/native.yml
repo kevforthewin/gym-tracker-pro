@@ -1,0 +1,56 @@
+name: Native Apps bauen (Prüfung)
+
+# Baut die iOS-App (Simulator, ohne Signatur) und eine Android-Test-APK.
+# Läuft bei Änderungen an der nativen Hülle oder per Hand (Actions → „Run workflow“).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'android/**', 'capacitor.config.ts', 'package.json', '.github/workflows/native.yml']
+
+permissions:
+  contents: read
+
+env:
+  VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://leoojyitierwlufnbgzp.supabase.co' }}
+  VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_g-VDRL1DCeVxYHSZyY1-uA_fTiVd1_y' }}
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - name: Xcode-Build (Simulator, unsigniert)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -20
+          test ${PIPESTATUS[0]} -eq 0
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:native
+      - name: Gradle-Build (Debug-APK)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoptrack-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
