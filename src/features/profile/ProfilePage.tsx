@@ -6,6 +6,7 @@ import { db, getMeta, setMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
+import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
 import { Duplicates } from '../gyms/Duplicates';
@@ -161,16 +162,29 @@ function Account() {
                 {r}
               </p>
             ))}
-            <button
-              type="button"
-              className="text-slate-300 underline"
-              onClick={async () => {
-                await setMeta('syncRejected', []);
-                setShowRejected(false);
-              }}
-            >
-              Liste leeren
-            </button>
+            <div className="flex gap-4 pt-1">
+              <button
+                type="button"
+                className="font-semibold text-slate-200 underline"
+                onClick={async () => {
+                  await retryRejected();
+                  setShowRejected(false);
+                  runSync();
+                }}
+              >
+                Erneut senden
+              </button>
+              <button
+                type="button"
+                className="text-slate-300 underline"
+                onClick={async () => {
+                  await setMeta('syncRejected', []);
+                  setShowRejected(false);
+                }}
+              >
+                Liste leeren
+              </button>
+            </div>
           </div>
         )}
         <div className="flex gap-2">

@@ -139,6 +139,21 @@ export async function adoptLocalData(userId: string) {
   await setMeta('userId', userId);
 }
 
+/** Abgelehnte Zeilen erneut zum Hochladen vormerken (z. B. nachdem der Server angepasst wurde) */
+export async function retryRejected() {
+  const list = (await getMeta<string[]>('syncRejected')) ?? [];
+  for (const entry of list) {
+    const m = entry.match(/^(\w+):([^\s]+)/);
+    if (!m || !SYNC_ORDER.includes(m[1] as SyncTable)) continue;
+    const table = m[1] as SyncTable;
+    const row = await tbl(table).get(m[2]);
+    if (!row) continue;
+    const dup = await db.outbox.where('[table+rowId]').equals([table, row.id]).first();
+    if (!dup) await db.outbox.add({ table, rowId: row.id });
+  }
+  await setMeta('syncRejected', []);
+}
+
 export async function sync(remote: RemoteApi) {
   const pushed = await push(remote);
   const pulled = await pull(remote);
