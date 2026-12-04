@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Bewegungs-Animationen für Übungserklärungen: eine 2D-Figur (Seitenansicht, Blick nach rechts),
  * deren Gelenkwinkel zwischen Start- und Endposition interpoliert werden.
@@ -107,7 +108,7 @@ export function cycle(t: number): number {
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Winkel auf kürzestem Weg mischen */
-const mixAngle = (a: number, b: number, k: number) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
+const mixAngle = (a: number, b: number, k: number) => a + (((((b - a) % 360) + 540) % 360) - 180) * k;
 export function lerpPose(a: Pose, b: Pose, k: number): Pose {
   return {
     root: [mix(a.root[0], b.root[0], k), mix(a.root[1], b.root[1], k)],
@@ -142,7 +143,7 @@ export function poseAt(m: Movement, k: number): Pose {
 const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
   0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
 /** Winkel relativ zu a auf den kürzesten Weg bringen */
-const near = (a: number, b: number) => a + ((((b - a) % 360) + 540) % 360 - 180);
+const near = (a: number, b: number) => a + (((((b - a) % 360) + 540) % 360) - 180);
 function splinePose(p0: Pose, p1: Pose, p2: Pose, p3: Pose, t: number): Pose {
   const base = lerpPose(p1, p2, t);
   const ang = (f: 'torso' | 'upperArm' | 'forearm' | 'thigh' | 'shin') => {
@@ -261,4 +262,4 @@ export interface Movement {
 /** Seiten- oder Front-/Rückansicht */
 export type AnyMovement = Movement | FrontMovement;
 export const isFront = (m: AnyMovement): m is FrontMovement => m.view === 'front' || m.view === 'back';
-export const viewLabel = (m: AnyMovement) => (m.view === 'front' ? 'Von vorne' : m.view === 'back' ? 'Von hinten' : 'Von der Seite');
+export const viewLabel = (m: AnyMovement) => (m.view === 'front' ? tr('Von vorne') : m.view === 'back' ? tr('Von hinten') : tr('Von der Seite'));

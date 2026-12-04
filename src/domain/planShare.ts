@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Pläne teilen: kompaktes, versioniertes Format, als Link kodiert (base64url, ohne Server).
  * Eingehende Links sind fremde Daten → streng prüfen und begrenzen.
@@ -60,11 +61,11 @@ export function decodePlan(data: string): SharedPlan {
   try {
     raw = JSON.parse(b64url.decode(data));
   } catch {
-    throw new Error('Der Link ist beschädigt.');
+    throw new Error(tr('Der Link ist beschädigt.'));
   }
   const r = raw as Record<string, unknown>;
-  if (!r || r.v !== 1 || !Array.isArray(r.days)) throw new Error('Unbekanntes Plan-Format.');
-  const name = str(r.name) ?? 'Geteilter Plan';
+  if (!r || r.v !== 1 || !Array.isArray(r.days)) throw new Error(tr('Unbekanntes Plan-Format.'));
+  const name = str(r.name) ?? tr('Geteilter Plan');
   const days = (r.days as unknown[]).slice(0, 14).map((d, i) => {
     const dd = d as Record<string, unknown>;
     const items = (Array.isArray(dd.x) ? dd.x : []).slice(0, 30).flatMap((it) => {
@@ -74,9 +75,9 @@ export function decodePlan(data: string): SharedPlan {
       const a = int(o.a, 1, 100) ?? 8;
       return [{ s: str(o.s, 40), e, k: int(o.k, 1, 20) ?? 3, a, b: Math.max(a, int(o.b, 1, 100) ?? 12) }];
     });
-    return { n: str(dd.n, 40) ?? `Tag ${i + 1}`, x: items };
+    return { n: str(dd.n, 40) ?? tr('Tag {0}', [i + 1]), x: items };
   });
-  if (!days.length) throw new Error('Der Plan enthält keine Tage.');
+  if (!days.length) throw new Error(tr('Der Plan enthält keine Tage.'));
   const ex = (Array.isArray(r.ex) ? r.ex : []).slice(0, 100).flatMap((x) => {
     const o = x as Record<string, unknown>;
     const id = str(o.id, 60);

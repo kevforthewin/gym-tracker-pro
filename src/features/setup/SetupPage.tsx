@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Einrichtung in drei Fragen: Wo trainierst du? Wie oft? Was ist dein Ziel?
  * Daraus entsteht der passende Plan (Vorlage), aufgelöst auf die Geräte des Gyms – mit Vorschau,
@@ -56,7 +57,7 @@ export function SetupPage() {
       <div className="mb-6 flex items-center gap-3">
         <button
           type="button"
-          aria-label="Zurück"
+          aria-label={tr('Zurück')}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900"
           onClick={async () => {
             if (step === 0) return nav('/');
@@ -81,12 +82,12 @@ export function SetupPage() {
 
       {step === 1 && (
         <Choice
-          title="Wie oft willst du trainieren?"
-          hint="Pro Woche. Lieber realistisch – du kannst es jederzeit ändern."
+          title={tr('Wie oft willst du trainieren?')}
+          hint={tr('Pro Woche. Lieber realistisch – du kannst es jederzeit ändern.')}
           options={[
-            { v: 2, label: '2× pro Woche', sub: 'Ganzkörper – wenig Zeit, trotzdem alles dabei' },
-            { v: 3, label: '3× pro Woche', sub: 'Der Klassiker' },
-            { v: 4, label: '4× pro Woche', sub: 'Oberkörper und Beine im Wechsel' },
+            { v: 2, label: tr('{0}× pro Woche', [2]), sub: tr('Ganzkörper – wenig Zeit, trotzdem alles dabei') },
+            { v: 3, label: tr('{0}× pro Woche', [3]), sub: tr('Der Klassiker') },
+            { v: 4, label: tr('{0}× pro Woche', [4]), sub: tr('Oberkörper und Beine im Wechsel') },
           ]}
           value={perWeek}
           onPick={(v) => (setPerWeek(v), setStep(2))}
@@ -95,11 +96,11 @@ export function SetupPage() {
 
       {step === 2 && (
         <Choice
-          title="Was ist dein Ziel?"
+          title={tr('Was ist dein Ziel?')}
           options={[
-            { v: 'build' as Goal, label: 'Muskeln aufbauen', sub: 'Mehr Übungen pro Muskel, Gewichte steigern' },
-            { v: 'fit' as Goal, label: 'Fit und gesund bleiben', sub: 'Ganzkörper, kompakt' },
-            { v: 'start' as Goal, label: 'Ich fange gerade an', sub: 'Einfache Maschinen, die Technik zeigen wir dir in 3D' },
+            { v: 'build' as Goal, label: tr('Muskeln aufbauen'), sub: tr('Mehr Übungen pro Muskel, Gewichte steigern') },
+            { v: 'fit' as Goal, label: tr('Fit und gesund bleiben'), sub: tr('Ganzkörper, kompakt') },
+            { v: 'start' as Goal, label: tr('Ich fange gerade an'), sub: tr('Einfache Maschinen, die Technik zeigen wir dir in 3D') },
           ]}
           value={goal}
           onPick={(v) => {
@@ -111,10 +112,9 @@ export function SetupPage() {
 
       {step === 3 && result && exercises && (
         <div className="flex flex-1 flex-col">
-          <h1 className="text-[1.75rem] font-bold leading-tight">Dein Plan steht.</h1>
+          <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Dein Plan steht.')}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {perWeek}× pro Woche · {result.days.map((d) => d.name).join(' · ')}
-            {gym ? ` · Übungen passend zu ${gym.name}` : ''}
+            {tr('{0}× pro Woche · {1}{2}', [perWeek, result.days.map((d) => d.name).join(' · '), gym ? tr(' · Übungen passend zu {0}', [gym.name]) : ''])}
           </p>
           <div className="mt-4 flex-1 space-y-3">
             {result.days.map((d, i) => (
@@ -123,10 +123,10 @@ export function SetupPage() {
           </div>
           <div className="sticky bottom-0 mt-4 space-y-2 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
             <Button className="w-full" onClick={() => nav('/')}>
-              Passt so – los geht's
+              {tr("Passt so – los geht's")}
             </Button>
             <Button variant="secondary" className="w-full" onClick={() => nav(`/plan/${result.planId}`)}>
-              Übungen anpassen
+              {tr('Übungen anpassen')}
             </Button>
           </div>
         </div>
@@ -149,11 +149,11 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
   };
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="text-[1.75rem] font-bold leading-tight">Wo trainierst du?</h1>
-      <p className="mt-2 text-sm text-slate-400">Dann passen wir die Übungen an die Geräte dort an.</p>
+      <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Wo trainierst du?')}</h1>
+      <p className="mt-2 text-sm text-slate-400">{tr('Dann passen wir die Übungen an die Geräte dort an.')}</p>
       <label className="relative mt-5 block">
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-        <input className="input pl-11" placeholder="Studio oder Stadtteil, z. B. „Iron“" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <input className="input pl-11" placeholder={tr('Studio oder Stadtteil, z. B. „Iron“')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       </label>
       <ul className="mt-3 space-y-2">
         {(q.trim().length >= 2 ? hits : (mine ?? [])).map((g) => (
@@ -168,10 +168,10 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
             </button>
           </li>
         ))}
-        {q.trim().length >= 2 && hits.length === 0 && <li className="px-1 text-sm text-slate-500">Nichts gefunden – du kannst dein Gym später im Tab „Plan“ anlegen.</li>}
+        {q.trim().length >= 2 && hits.length === 0 && <li className="px-1 text-sm text-slate-500">{tr('Nichts gefunden – du kannst dein Gym später im Tab „Plan“ anlegen.')}</li>}
       </ul>
       <button type="button" onClick={onSkip} className="mt-auto py-4 text-sm font-semibold text-slate-400">
-        Überspringen – ohne Gym weiter
+        {tr('Überspringen – ohne Gym weiter')}
       </button>
     </div>
   );
@@ -213,13 +213,16 @@ function Choice<T extends string | number>({
 
 function DayCard({ name, first, items, dayId, exercises }: { name: string; first: boolean; items: DayPreviewItem[]; dayId: string; exercises: Map<string, Exercise> }) {
   // ohne Gym: Übungen direkt aus dem Plan
-  const fallback = useLiveQuery(async () => (items.length ? [] : (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order)), [dayId, items.length]);
+  const fallback = useLiveQuery(
+    async () => (items.length ? [] : (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order)),
+    [dayId, items.length],
+  );
   const ids = items.length ? items.filter((i) => !i.skipped).map((i) => i.exerciseId) : (fallback ?? []).map((p) => p.exerciseId);
   return (
     <section className="rounded-2xl bg-slate-900 p-3">
       <h2 className="mb-1 flex items-center gap-2 font-bold">
         {name}
-        {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">als Erstes</span>}
+        {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{tr('als Erstes')}</span>}
       </h2>
       <ul className="space-y-1.5">
         {ids.map((id, i) => {

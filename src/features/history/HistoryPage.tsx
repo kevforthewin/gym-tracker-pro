@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { SPLIT_COLOR } from '../progress/progressData';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -14,12 +16,12 @@ import { isoOf } from '../../domain/dashboard';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 
 const SPLIT_DOT = SPLIT_COLOR;
-const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function dayLabel(ts: number) {
   const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
-  return d === 0 ? 'Heute' : d === 1 ? 'Gestern' : DAY.format(ts);
+  return d === 0 ? tr('Heute') : d === 1 ? tr('Gestern') : DAY.format(ts);
 }
 
 export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
@@ -71,22 +73,22 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <>
-      {!embedded && <PageHeader title="Verlauf" />}
+      {!embedded && <PageHeader title={tr('Verlauf')} />}
       <div className="mb-3 flex items-center justify-between">
-        <IconButton label="Vorheriger Monat" onClick={() => shift(-1)}>
+        <IconButton label={tr('Vorheriger Monat')} onClick={() => shift(-1)}>
           <ChevronLeft size={20} />
         </IconButton>
         <h2 className="text-lg font-bold">{MONTH.format(from)}</h2>
-        <IconButton label="Nächster Monat" onClick={() => !isCurrent && shift(1)} className={isCurrent ? 'opacity-30' : ''}>
+        <IconButton label={tr('Nächster Monat')} onClick={() => !isCurrent && shift(1)} className={isCurrent ? 'opacity-30' : ''}>
           <ChevronRight size={20} />
         </IconButton>
       </div>
 
       <section className="rounded-card bg-slate-900">
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
-          <Stat label="Trainings" value={String(inMonth.length)} />
-          <Stat label="Sätze" value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat label="Volumen" value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
+          <Stat label={tr('Trainings')} value={String(inMonth.length)} />
+          <Stat label={tr('Sätze')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
+          <Stat label={tr('Volumen')} value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
         </dl>
         <div className="px-4 py-3">
           <div className="flex gap-[3px]">
@@ -110,7 +112,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
           {cardioMonth.length > 0 && (
             <p className="mt-2 text-xs text-slate-400">
               <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-best/70" />
-              Cardio: {cardioMonth.length}× · {cardioMin} min
+              {tr('Cardio:')} {cardioMonth.length}× · {cardioMin} {tr('min')}
             </p>
           )}
         </div>
@@ -118,7 +120,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
 
       {stats && items.length === 0 && (
         <div className="mt-5">
-          <EmptyState title="Keine Trainings in diesem Monat." />
+          <EmptyState title={tr('Keine Trainings in diesem Monat.')} />
         </div>
       )}
 
@@ -135,11 +137,11 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                     <div>
                       <p className="text-lg font-bold">{s.dayName}</p>
                       <p className="text-sm text-slate-500">
-                        {s.gymName} · {new Date(s.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · {s.sets} Sätze
+                        {tr('{0} · {1} · {2} Sätze', [s.gymName, new Date(s.startedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }), s.sets])}
                       </p>
                     </div>
                     <p className="text-right text-lg font-bold tabular-nums">
-                      {s.volume.toLocaleString('de-DE')}
+                      {s.volume.toLocaleString(LOCALE)}
                       <span className="block text-xs font-normal text-slate-500">kg</span>
                     </p>
                   </div>
@@ -151,10 +153,10 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                       </span>
                     ))}
                     {s.prs > 0 && <span className="chip border border-best/60 text-best">✦ {s.prs}</span>}
-                    {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">läuft</span>}
+                    {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
                     {cardioBySession.get(s.id)?.map((x) => (
                       <span key={x.id} className="chip gap-1 bg-best/15 text-best">
-                        <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} min
+                        <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} {tr('min')}
                       </span>
                     ))}
                   </div>

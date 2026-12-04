@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { LOCALE } from '../i18n';
 import { e1rm, sessionMetrics } from './metrics';
 import { repsAtTop, topWeight, type SessionHistory, type Target } from './progression';
 
@@ -80,7 +82,7 @@ export interface StatusOverview {
   prs: StatusItem[];
 }
 
-const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const fmt = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 
 /** Stagnation: letzte 2 Sessions gleiches Top-Gewicht und keine Rep-Steigerung. */
 export function isStalled(history: SessionHistory[]): boolean {
@@ -103,16 +105,14 @@ export function buildStatus(items: StationStatusInput[], now = Date.now(), prWin
         detail: `→ ${fmt(it.target.sets[0]?.weightKg ?? 0)} kg`,
         date: last.date,
       });
-    else if (isStalled(it.history))
-      res.stalled.push({ stationId: it.stationId, label: it.label, detail: 'seit 2 Trainings keine Steigerung', date: last.date });
+    else if (isStalled(it.history)) res.stalled.push({ stationId: it.stationId, label: it.label, detail: tr('seit 2 Trainings keine Steigerung'), date: last.date });
 
     // Bestwert (e1RM) im Zeitfenster?
     const series = it.history.map((h) => sessionMetrics(h.date, h.sets));
     let best = 0;
     for (const m of series) {
       if (m.bestE1rm > best) {
-        if (best > 0 && m.date >= now - prWindowDays * 86400000)
-          res.prs.push({ stationId: it.stationId, label: it.label, detail: `e1RM ${fmt(m.bestE1rm)} kg`, date: m.date });
+        if (best > 0 && m.date >= now - prWindowDays * 86400000) res.prs.push({ stationId: it.stationId, label: it.label, detail: `e1RM ${fmt(m.bestE1rm)} kg`, date: m.date });
         best = m.bestE1rm;
       }
     }
@@ -140,10 +140,7 @@ export function compareSides(base: string, left: SessionHistory | undefined, rig
   if (!left || !right) return null;
   // Gleiches Top-Gewicht -> Wdh. vergleichen (aussagekräftiger), sonst bestes e1RM.
   const sameWeight = topWeight(left.sets) === topWeight(right.sets);
-  const score = (h: SessionHistory) =>
-    sameWeight || topWeight(h.sets) === 0
-      ? repsAtTop(h.sets)
-      : Math.max(...h.sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0)));
+  const score = (h: SessionHistory) => (sameWeight || topWeight(h.sets) === 0 ? repsAtTop(h.sets) : Math.max(...h.sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0))));
   const l = score(left);
   const r = score(right);
   if (!l || !r) return null;

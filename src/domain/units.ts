@@ -1,5 +1,5 @@
-export const fmtNumber = (n: number, digits = 2) =>
-  n.toLocaleString('de-DE', { maximumFractionDigits: digits });
+import { LOCALE } from '../i18n';
+export const fmtNumber = (n: number, digits = 2) => n.toLocaleString(LOCALE, { maximumFractionDigits: digits });
 
 export const fmtKg = (kg?: number) => (kg === undefined ? '–' : `${fmtNumber(kg)} kg`);
 
@@ -22,14 +22,11 @@ export function parseDuration(input: string): number | undefined {
   return parts.reduce((acc, p) => acc * 60 + p, 0);
 }
 
-export const fmtDistance = (m?: number) =>
-  m === undefined ? '–' : m >= 1000 ? `${fmtNumber(m / 1000)} km` : `${fmtNumber(m, 0)} m`;
+export const fmtDistance = (m?: number) => (m === undefined ? '–' : m >= 1000 ? `${fmtNumber(m / 1000)} km` : `${fmtNumber(m, 0)} m`);
 
-export const fmtDate = (ts: number) =>
-  new Date(ts).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' });
+export const fmtDate = (ts: number) => new Date(ts).toLocaleDateString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' });
 
-export const fmtShortDate = (ts: number) =>
-  new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+export const fmtShortDate = (ts: number) => new Date(ts).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
 
 export const parseNum = (v: string): number | undefined => {
   const n = Number(v.replace(',', '.'));

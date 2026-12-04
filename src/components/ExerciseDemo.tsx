@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** Animierte Übungsfigur (SVG): bewegt sich zwischen Start- und Endposition, Zielmuskel orange. */
 import { useEffect, useRef, useState } from 'react';
 import { cycle, isFront, joints, poseAt, type AnyMovement, type Gear, type Joints, type Movement } from '../domain/movement';
@@ -68,7 +69,7 @@ function GearBack({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
     }
     case 'chestPad': {
       const n = backNormal(j0.pelvis, j0.neck);
-      const c: P = [(j0.pelvis[0] * 0.45 + j0.neck[0] * 0.55) - n[0] * 15, (j0.pelvis[1] * 0.45 + j0.neck[1] * 0.55) - n[1] * 15];
+      const c: P = [j0.pelvis[0] * 0.45 + j0.neck[0] * 0.55 - n[0] * 15, j0.pelvis[1] * 0.45 + j0.neck[1] * 0.55 - n[1] * 15];
       return (
         <g>
           <rect x={c[0] - 4} y={c[1] - 12} width={8} height={24} rx={4} fill={PAD} />
@@ -157,13 +158,13 @@ function GearFront({ g, j, j0 }: { g: Gear; j: Joints; j0: Joints }) {
       const awayFromBody = g.from[0] > j.hand[0] ? 3 : -3;
       return (
         <g>
-          {g.tower !== false && <rect x={g.from[0] + awayFromBody - 3} y={Math.min(g.from[1], 20) - 6} width={6} height={190 - Math.min(g.from[1], 20) + 6} rx={2} fill="#2c2c2e" />}
+          {g.tower !== false && (
+            <rect x={g.from[0] + awayFromBody - 3} y={Math.min(g.from[1], 20) - 6} width={6} height={190 - Math.min(g.from[1], 20) + 6} rx={2} fill="#2c2c2e" />
+          )}
           <circle cx={g.from[0]} cy={g.from[1]} r={4.5} fill={EQUIP} />
           <line x1={g.from[0]} y1={g.from[1]} x2={j.hand[0]} y2={j.hand[1]} stroke={METAL} strokeWidth={1.4} />
           {g.bar && <rect x={j.hand[0] - 12} y={j.hand[1] - 2} width={24} height={4} rx={2} fill={METAL} />}
-          {g.rope && (
-            <path d={`M${j.hand[0] - 2},${j.hand[1] - 6} q4,6 0,12`} fill="none" stroke="#c9a227" strokeWidth={2.4} strokeLinecap="round" />
-          )}
+          {g.rope && <path d={`M${j.hand[0] - 2},${j.hand[1] - 6} q4,6 0,12`} fill="none" stroke="#c9a227" strokeWidth={2.4} strokeLinecap="round" />}
         </g>
       );
     }
@@ -254,19 +255,23 @@ export function ExerciseDemo({ movement, size = 220, progress }: { movement: Any
   const j = joints(poseAt(movement, k));
   const vb = viewBoxFor(movement);
   return (
-    <svg viewBox={vb} width={size} height={size} role="img" aria-label={`Animation: ${movement.title}`} className="mx-auto block">
+    <svg viewBox={vb} width={size} height={size} role="img" aria-label={tr('Animation: {0}', [movement.title])} className="mx-auto block">
       <line x1={-200} y1={190} x2={400} y2={190} stroke={EQUIP} strokeWidth={2} />
-      {movement.gear.filter((g) => BACK_KINDS.has(g.k)).map((g, i) => (
-        <GearBack key={i} g={g} j={j} j0={j0} />
-      ))}
+      {movement.gear
+        .filter((g) => BACK_KINDS.has(g.k))
+        .map((g, i) => (
+          <GearBack key={i} g={g} j={j} j0={j0} />
+        ))}
       {/* Startposition als Schatten zur Orientierung */}
       <g opacity={0.22}>
         <AnatomyFigure j={j0} primary={[]} ghost />
       </g>
       <AnatomyFigure j={j} primary={movement.highlight} secondary={movement.secondary} />
-      {movement.gear.filter((g) => !BACK_KINDS.has(g.k)).map((g, i) => (
-        <GearFront key={i} g={g} j={j} j0={j0} />
-      ))}
+      {movement.gear
+        .filter((g) => !BACK_KINDS.has(g.k))
+        .map((g, i) => (
+          <GearFront key={i} g={g} j={j} j0={j0} />
+        ))}
       {movement.id === 'pulldown' && <PulldownGuides j={j} j0={j0} end={joints(movement.end)} />}
     </svg>
   );
@@ -346,7 +351,15 @@ function FrontGearBack({ g, j }: { g: FrontGear; j: FrontJoints }) {
       return <rect x={56} y={y - 2.5} width={88} height={5} rx={2.5} fill={METAL} />;
     }
     case 'cablesSide': {
-      const top: P[] = g.high ? [[178, 18], [22, 18]] : [[178, 120], [22, 120]];
+      const top: P[] = g.high
+        ? [
+            [178, 18],
+            [22, 18],
+          ]
+        : [
+            [178, 120],
+            [22, 120],
+          ];
       return (
         <g>
           {top.map((t, i) => (
@@ -403,7 +416,10 @@ function FrontScene({ m, k, size }: { m: FrontMovement; k: number; size: number 
   const j0 = frontJoints(m.start, m.seated);
   const j = frontJoints(lerpFront(m.start, m.end, k), m.seated);
   // Ausschnitt über die ganze Bewegung
-  const pts: P[] = [[100, 22], [100, 200]];
+  const pts: P[] = [
+    [100, 22],
+    [100, 200],
+  ];
   for (const t of [0, 0.5, 1]) {
     const x = frontJoints(lerpFront(m.start, m.end, t), m.seated);
     pts.push(x.hand, x.mirror(x.hand), x.elbow, x.mirror(x.elbow), x.head, x.knee, x.mirror(x.knee));
@@ -421,18 +437,29 @@ function FrontScene({ m, k, size }: { m: FrontMovement; k: number; size: number 
   const sz = Math.max(x1 - x0, y1 - y0);
   const vb = `${((x0 + x1) / 2 - sz / 2).toFixed(1)} ${(y1 - sz).toFixed(1)} ${sz.toFixed(1)} ${sz.toFixed(1)}`;
   return (
-    <svg viewBox={vb} width={size} height={size} role="img" aria-label={`Animation: ${m.title} (${m.view === 'front' ? 'von vorne' : 'von hinten'})`} className="mx-auto block">
+    <svg
+      viewBox={vb}
+      width={size}
+      height={size}
+      role="img"
+      aria-label={tr('Animation: {0} ({1})', [m.title, m.view === 'front' ? 'von vorne' : 'von hinten'])}
+      className="mx-auto block"
+    >
       <line x1={-200} y1={198} x2={400} y2={198} stroke={EQUIP} strokeWidth={2} />
-      {m.gear.filter((g) => FRONT_BACK_KINDS.has(g.k)).map((g, i) => (
-        <FrontGearBack key={i} g={g} j={j} />
-      ))}
+      {m.gear
+        .filter((g) => FRONT_BACK_KINDS.has(g.k))
+        .map((g, i) => (
+          <FrontGearBack key={i} g={g} j={j} />
+        ))}
       <g opacity={0.22}>
         <FrontFigure j={j0} view={m.view} primary={[]} ghost />
       </g>
       <FrontFigure j={j} view={m.view} primary={m.highlight} secondary={m.secondary} />
-      {m.gear.filter((g) => !FRONT_BACK_KINDS.has(g.k)).map((g, i) => (
-        <FrontGearFront key={i} g={g} j={j} />
-      ))}
+      {m.gear
+        .filter((g) => !FRONT_BACK_KINDS.has(g.k))
+        .map((g, i) => (
+          <FrontGearFront key={i} g={g} j={j} />
+        ))}
       {void y0}
     </svg>
   );

@@ -1,3 +1,4 @@
+import { tr, trName } from '../i18n';
 /**
  * Körperschema mit hervorgehobener Muskelgruppe (eigene Zeichnung, kein Emoji).
  * Je nach Muskel wird die Vorder- oder Rückansicht gezeigt.
@@ -143,7 +144,7 @@ export function MuscleIcon({ muscle, secondary = [], size = 36, className = '' }
   );
   const on: On = (r) => ({ fill: m.regions.includes(r) ? HIGHLIGHT : sec.has(r) ? SECONDARY : BASE });
   return (
-    <svg viewBox="0 0 40 64" width={(size * 40) / 64} height={size} className={className} aria-label={muscle ?? 'Übung'} role="img">
+    <svg viewBox="0 0 40 64" width={(size * 40) / 64} height={size} className={className} aria-label={muscle ? trName(muscle) : tr('Übung')} role="img">
       <Silhouette />
       {m.view === 'front' ? <Front on={on} /> : <Back on={on} />}
     </svg>
@@ -212,16 +213,16 @@ export function BodyMap({
         style: { cursor: 'pointer' },
         onClick: () => onSelect(muscle),
         role: 'button',
-        'aria-label': muscle,
+        'aria-label': trName(muscle),
       };
     };
     return (
       <figure className="flex flex-col items-center">
-        <svg viewBox="-1 -1 42 66" height={height} width={(height * 42) / 66} role="group" aria-label={v === 'front' ? 'Vorderseite' : 'Rückseite'}>
+        <svg viewBox="-1 -1 42 66" height={height} width={(height * 42) / 66} role="group" aria-label={v === 'front' ? tr('Vorderseite') : tr('Rückseite')}>
           <Silhouette />
           {v === 'front' ? <Front on={on} /> : <Back on={on} />}
         </svg>
-        <figcaption className="mt-1 text-[11px] text-slate-500">{v === 'front' ? 'Vorne' : 'Hinten'}</figcaption>
+        <figcaption className="mt-1 text-[11px] text-slate-500">{v === 'front' ? tr('Vorne') : tr('Hinten')}</figcaption>
       </figure>
     );
   };

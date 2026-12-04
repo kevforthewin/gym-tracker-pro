@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Welche Übungen eines Trainings werden ausgeblendet (unten eingeklappt)?
  * - manuell „heute nicht“
@@ -47,4 +48,5 @@ export function hiddenUnits(units: VisUnit[], skipped: string[] = [], shown: str
   return out;
 }
 
-export const REASON_TEXT = (r: HiddenReason) => (r.type === 'skipped' ? 'heute nicht' : r.type === 'duplicate' ? 'gleiche Übung steht schon oben' : 'in diesem Gym nicht im Plan');
+export const REASON_TEXT = (r: HiddenReason) =>
+  r.type === 'skipped' ? tr('heute nicht') : r.type === 'duplicate' ? tr('gleiche Übung steht schon oben') : tr('in diesem Gym nicht im Plan');

@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 /**
  * Tab „Plan“: aktiver Trainingsplan mit seinen Tagen auf einen Blick, Pläne wechseln/anlegen,
  * Wochenziel und die eigenen Gyms.
@@ -64,19 +65,19 @@ export function PlanHubPage() {
 
   return (
     <>
-      <PageHeader title="Plan" />
+      <PageHeader title={tr('Plan')} />
       <div className="space-y-4">
         <section>
-          {plans.length > 0 && <SectionHeader title="Aktiver Plan" action="Plan" onAction={() => setPicker(true)} />}
+          {plans.length > 0 && <SectionHeader title={tr('Aktiver Plan')} action={tr('Plan')} onAction={() => setPicker(true)} />}
           {!active ? (
             <Card className="text-center">
-              <h2 className="text-lg font-bold">Noch kein Trainingsplan</h2>
-              <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.</p>
+              <h2 className="text-lg font-bold">{tr('Noch kein Trainingsplan')}</h2>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">{tr('Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.')}</p>
               <Link to="/setup" className="mt-4 block w-full rounded-full bg-white py-3 font-semibold text-black">
-                Plan einrichten
+                {tr('Plan einrichten')}
               </Link>
               <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setPicker(true)}>
-                Lieber selbst zusammenstellen
+                {tr('Lieber selbst zusammenstellen')}
               </button>
             </Card>
           ) : (
@@ -85,12 +86,12 @@ export function PlanHubPage() {
                 <div className="min-w-0">
                   <h2 className="truncate text-xl font-bold">{active.name}</h2>
                   <p className="text-sm text-slate-500">
-                    {activeDays.length} {activeDays.length === 1 ? 'Trainingstag' : 'Trainingstage'}
-                    {active.deloadEvery ? ` · Deload alle ${active.deloadEvery} Wochen` : ''}
+                    {activeDays.length} {activeDays.length === 1 ? tr('Trainingstag') : tr('Trainingstage')}
+                    {active.deloadEvery ? tr(' · Deload alle {0} Wochen', [active.deloadEvery]) : ''}
                   </p>
                 </div>
                 <Link to={`/plan/${active.id}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
-                  Bearbeiten
+                  {tr('Bearbeiten')}
                 </Link>
               </div>
 
@@ -101,11 +102,11 @@ export function PlanHubPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold">
                           {day.name}
-                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">als Nächstes</span>}
+                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">{tr('als Nächstes')}</span>}
                         </span>
                         <span className="block truncate text-xs text-slate-500">
-                          {count} {count === 1 ? 'Übung' : 'Übungen'}
-                          {top.length > 0 && ` · ${top.join(', ')}`}
+                          {count} {count === 1 ? tr('Übung') : tr('Übungen')}
+                          {top.length > 0 && ` · ${top.map((m) => trName(m)).join(', ')}`}
                         </span>
                       </span>
                       <ChevronRight size={18} className="shrink-0 text-slate-600" />
@@ -114,29 +115,29 @@ export function PlanHubPage() {
                 ))}
                 {activeDays.length === 0 && (
                   <li className="py-3 text-sm text-slate-500">
-                    Noch keine Trainingstage –{' '}
+                    {tr('Noch keine Trainingstage –')}{' '}
                     <Link to={`/plan/${active.id}`} className="font-semibold text-white underline underline-offset-2">
-                      jetzt anlegen
+                      {tr('jetzt anlegen')}
                     </Link>
                   </li>
                 )}
               </ul>
 
               <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
-                <span className="text-slate-300">Wochenziel</span>
+                <span className="text-slate-300">{tr('Wochenziel')}</span>
                 <span className="flex items-center gap-2">
                   <button
                     type="button"
-                    aria-label="Wochenziel verringern"
+                    aria-label={tr('Wochenziel verringern')}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
                     onClick={() => setMeta('weeklyGoal', Math.max(1, goal - 1))}
                   >
                     <Minus size={15} />
                   </button>
-                  <span className="whitespace-nowrap px-1 text-center font-semibold tabular-nums">{goal}× pro Woche</span>
+                  <span className="whitespace-nowrap px-1 text-center font-semibold tabular-nums">{tr('{0}× pro Woche', [goal])}</span>
                   <button
                     type="button"
-                    aria-label="Wochenziel erhöhen"
+                    aria-label={tr('Wochenziel erhöhen')}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800"
                     onClick={() => setMeta('weeklyGoal', Math.min(7, goal + 1))}
                   >
@@ -156,25 +157,25 @@ export function PlanHubPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-sm font-semibold">
-              <Rotate3d size={14} className="text-orange-300" /> Technik in 3D
+              <Rotate3d size={14} className="text-orange-300" /> {tr('Technik in 3D')}
             </span>
-            <span className="block truncate text-xs text-slate-500">Jede Übung als drehbare Figur</span>
+            <span className="block truncate text-xs text-slate-500">{tr('Jede Übung als drehbare Figur')}</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-slate-600" />
         </Link>
 
         {others.length > 0 && (
           <section>
-            <SectionHeader title="Weitere Pläne" />
+            <SectionHeader title={tr('Weitere Pläne')} />
             <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">
               {others.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-4 py-2.5">
                   <Link to={`/plan/${p.id}`} className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.name}</span>
-                    <span className="text-xs text-slate-500">{data.dayCount.get(p.id) ?? 0} Tage</span>
+                    <span className="text-xs text-slate-500">{tr('{0} Tage', [data.dayCount.get(p.id) ?? 0])}</span>
                   </Link>
                   <button type="button" className="chip bg-slate-800 px-3 py-1.5 text-sm text-slate-200" onClick={() => setActivePlan(p.id)}>
-                    <Check size={14} /> Aktivieren
+                    <Check size={14} /> {tr('Aktivieren')}
                   </button>
                 </li>
               ))}
@@ -199,12 +200,12 @@ function GymsSection() {
   const [adding, setAdding] = useState(false);
   return (
     <section>
-      <SectionHeader title="Deine Gyms" action="Gym" onAction={() => setAdding(true)} />
+      <SectionHeader title={tr('Deine Gyms')} action={tr('Gym')} onAction={() => setAdding(true)} />
       {gyms && gyms.length === 0 ? (
         <Card>
-          <p className="text-sm text-slate-400">Füge die Studios hinzu, in denen du trainierst – inklusive Geräteliste anderer Nutzer.</p>
+          <p className="text-sm text-slate-400">{tr('Füge die Studios hinzu, in denen du trainierst – inklusive Geräteliste anderer Nutzer.')}</p>
           <Button className="mt-3 w-full" onClick={() => setAdding(true)}>
-            Gym hinzufügen
+            {tr('Gym hinzufügen')}
           </Button>
         </Card>
       ) : (
@@ -218,7 +219,7 @@ function GymsSection() {
                     <span className="block truncate text-xs text-slate-500">{[g.chain, g.district ?? g.city].filter(Boolean).join(' · ')}</span>
                   )}
                 </span>
-                <span className="shrink-0 text-sm text-slate-500">{counts?.get(g.id) ?? 0} Geräte</span>
+                <span className="shrink-0 text-sm text-slate-500">{tr('{0} Geräte', [counts?.get(g.id) ?? 0])}</span>
                 <ChevronRight size={18} className="shrink-0 text-slate-600" />
               </Link>
             </li>

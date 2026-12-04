@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { GOOD, GREY, PEACH } from '../../domain/palette';
 /** Fortschritt → Überblick: Konsistenz, Kraft-Highlights, Fortschritt der letzten 4 Wochen, Körper; Volumen eingeklappt. */
 import { useMemo, useState } from 'react';
@@ -13,7 +15,7 @@ import { fmtNumber } from '../../domain/units';
 import { CARDIO_COLOR, SPLIT_COLOR, type ProgressData } from './progressData';
 
 export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
-  if (!data.sessions.length) return <EmptyState title="Noch keine Trainings – starte dein erstes auf „Training“." />;
+  if (!data.sessions.length) return <EmptyState title={tr('Noch keine Trainings – starte dein erstes auf „Training“.')} />;
   return (
     <div className="space-y-4">
       <ConsistencyCard data={data} />
@@ -36,7 +38,7 @@ function MoreVolume({ data }: { data: ProgressData }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        Mehr: Sätze je Muskel <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Sätze je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <VolumeTab data={data} />}
     </div>
@@ -47,7 +49,7 @@ function MoreVolume({ data }: { data: ProgressData }) {
 
 const WEEKS = 6;
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const DATE_FMT = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const DATE_FMT = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function cellStyle(c: DayCell): React.CSSProperties {
   const colors = c.splits.map((s) => SPLIT_COLOR[s]);
@@ -68,21 +70,21 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
   return (
     <Card>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Konsistenz</h2>
+        <h2 className="text-lg font-bold">{tr('Konsistenz')}</h2>
         <Link to="/plan" className="text-xs text-slate-400">
-          Ziel <span className="font-bold text-white">{c.goal}</span> / Woche
+          {tr('Ziel')} <span className="font-bold text-white">{c.goal}</span> {tr('/ Woche')}
         </Link>
       </div>
 
       <dl className="mt-3 grid grid-cols-3 text-center">
-        <Stat label="letzte 7 Tage" value={`${c.last7}/${c.goal}`} good={c.last7 >= c.goal} />
+        <Stat label={tr('letzte 7 Tage')} value={`${c.last7}/${c.goal}`} good={c.last7 >= c.goal} />
         <Stat
-          label="Ø pro Woche (4 W.)"
+          label={tr('Ø pro Woche (4 W.)')}
           value={fmtNumber(c.avg4w, 1)}
           good={c.avg4w >= c.goal}
           sub={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '↑' : '↓'} vorher ${fmtNumber(c.avg4wPrev, 1)}` : undefined}
         />
-        <Stat label={c.inGoalWeeks === 1 ? 'Woche im Ziel' : 'Wochen im Ziel'} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
+        <Stat label={c.inGoalWeeks === 1 ? tr('Woche im Ziel') : tr('Wochen im Ziel')} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
       </dl>
 
       <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
@@ -125,7 +127,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
       {sel && (
         <div className="mt-3 rounded-2xl bg-slate-800/60 px-3 py-2 text-sm">
           <p className="font-semibold">{DATE_FMT.format(sel.ts)}</p>
-          {sel.sessionIds.length === 0 && !sel.cardioMin && <p className="text-slate-500">Kein Training</p>}
+          {sel.sessionIds.length === 0 && !sel.cardioMin && <p className="text-slate-500">{tr('Kein Training')}</p>}
           {sel.sessionIds.map((id) => {
             const info = data.sessionInfo.get(id);
             return (
@@ -135,7 +137,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
               </Link>
             );
           })}
-          {sel.cardioMin > 0 && <p className="text-slate-400">Cardio {fmtNumber(sel.cardioMin, 0)} min</p>}
+          {sel.cardioMin > 0 && <p className="text-slate-400">{tr('Cardio {0} min', [fmtNumber(sel.cardioMin, 0)])}</p>}
         </div>
       )}
 
@@ -149,7 +151,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
         {anyCardio && (
           <li className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
-            Cardio
+            {tr('Cardio')}
           </li>
         )}
       </ul>
@@ -211,8 +213,8 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Kraft-Highlights</h2>
-        <span className="text-xs text-slate-500">12 Wochen</span>
+        <h2 className="text-lg font-bold">{tr('Kraft-Highlights')}</h2>
+        <span className="text-xs text-slate-500">{tr('12 Wochen')}</span>
       </div>
       {shown.length > 1 && (
         <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
@@ -225,7 +227,7 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
         </ul>
       )}
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.</p>
+        <p className="mt-2 text-sm text-slate-500">{tr('Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.')}</p>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {items.map((h) => {
@@ -245,7 +247,7 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
           })}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-500">Deine meisttrainierten Übungen · geschätztes Maximalgewicht (1RM) pro Training.</p>
+      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · geschätztes Maximalgewicht (1RM) pro Training.')}</p>
     </Card>
   );
 }
@@ -267,18 +269,18 @@ function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerc
   const [open, setOpen] = useState<Bucket | null>(null);
   const total = r.up.length + r.flat.length + r.down.length;
   const tiles = [
-    { key: 'up' as const, label: 'stärker', Icon: TrendingUp, color: GOOD, list: r.up },
+    { key: 'up' as const, label: tr('stärker'), Icon: TrendingUp, color: GOOD, list: r.up },
     { key: 'flat' as const, label: 'gehalten', Icon: ArrowRight, color: GREY, list: r.flat },
-    { key: 'down' as const, label: 'schwächer', Icon: TrendingDown, color: PEACH, list: r.down },
+    { key: 'down' as const, label: tr('schwächer'), Icon: TrendingDown, color: PEACH, list: r.down },
   ];
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Fortschritt</h2>
-        <span className="text-xs text-slate-500">letzte 4 Wochen vs. davor</span>
+        <h2 className="text-lg font-bold">{tr('Fortschritt')}</h2>
+        <span className="text-xs text-slate-500">{tr('letzte 4 Wochen vs. davor')}</span>
       </div>
       {total === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">Es braucht Trainings in beiden Zeiträumen.</p>
+        <p className="mt-2 text-sm text-slate-500">{tr('Es braucht Trainings in beiden Zeiträumen.')}</p>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2">

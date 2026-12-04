@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react';
 import { ChevronLeft, Plus, X } from 'lucide-react';
 
@@ -49,7 +50,7 @@ export function PageHeader({ title, subtitle, right, back }: { title: string; su
       {/* mit Zurück: Aktionen in der Zeile darüber; ohne: neben dem Titel – keine leere Zeile oben */}
       {back && (
         <div className="flex min-h-10 items-center justify-between gap-2">
-          <IconButton label="Zurück" onClick={back}>
+          <IconButton label={tr('Zurück')} onClick={back}>
             <ChevronLeft size={22} strokeWidth={2} />
           </IconButton>
           <div className="flex items-center gap-2">{right}</div>
@@ -106,7 +107,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">{title}</h2>
-          <IconButton label="Schließen" onClick={onClose} className="h-8 w-8 text-sm">
+          <IconButton label={tr('Schließen')} onClick={onClose} className="h-8 w-8 text-sm">
             <X size={16} strokeWidth={2.2} />
           </IconButton>
         </div>
@@ -165,7 +166,7 @@ export function Stepper({
           />
           {suffix && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">{suffix}</span>}
         </div>
-        <button type="button" className="w-12 text-2xl text-slate-300 active:bg-slate-700" onClick={() => bump(step)} aria-label={`${label} erhöhen`}>
+        <button type="button" className="w-12 text-2xl text-slate-300 active:bg-slate-700" onClick={() => bump(step)} aria-label={tr('{0} erhöhen', [label])}>
           +
         </button>
       </div>
@@ -214,6 +215,6 @@ export function StatRow({ items }: { items: { label: string; value: ReactNode }[
 }
 
 /** Gelbes „Neuer Bestwert“-Abzeichen */
-export function BestBadge({ label = 'Neuer Bestwert' }: { label?: string }) {
+export function BestBadge({ label = tr('Neuer Bestwert') }: { label?: string }) {
   return <span className="chip bg-best px-1.5 py-0 text-[10px] uppercase tracking-wide text-black">✦ {label}</span>;
 }

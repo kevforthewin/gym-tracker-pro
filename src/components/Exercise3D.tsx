@@ -110,7 +110,8 @@ export default function Exercise3D({
         const box = new THREE.Box3();
         for (const k of [0, 0.5, 1]) {
           pose(k);
-          for (const n of ['head', 'pelvis', 'kneeR', 'kneeL', 'ankleR', 'ankleL', 'elbowR', 'elbowL'] as const) box.expandByPoint(body.joints[n].getWorldPosition(new THREE.Vector3()));
+          for (const n of ['head', 'pelvis', 'kneeR', 'kneeL', 'ankleR', 'ankleL', 'elbowR', 'elbowL'] as const)
+            box.expandByPoint(body.joints[n].getWorldPosition(new THREE.Vector3()));
           box.expandByPoint(body.grip.R.getWorldPosition(new THREE.Vector3()));
           box.expandByPoint(body.grip.L.getWorldPosition(new THREE.Vector3()));
         }
@@ -119,7 +120,7 @@ export default function Exercise3D({
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
         const radius = 0.5 * Math.max(size.y, Math.hypot(size.x, size.z)) + 0.15;
-        const dist = distance ?? Math.max(1.6, radius / Math.tan(THREE.MathUtils.degToRad(32 / 2)) * fit);
+        const dist = distance ?? Math.max(1.6, (radius / Math.tan(THREE.MathUtils.degToRad(32 / 2))) * fit);
         const az = THREE.MathUtils.degToRad(azimuth ?? spec.cfg.az ?? 35);
         const elev = THREE.MathUtils.degToRad(10);
         controls.target.copy(center);
@@ -129,7 +130,7 @@ export default function Exercise3D({
         const t0 = performance.now();
         const frame = (t: number) => {
           // Endlosbewegung (Cardio) läuft im Kreis, sonst hin und zurück
-          const k = progress ?? (spec.loop ? (((t - t0) / (spec.cfg.period ?? 1500)) % 1) : cycle((t - t0) / PERIOD));
+          const k = progress ?? (spec.loop ? ((t - t0) / (spec.cfg.period ?? 1500)) % 1 : cycle((t - t0) / PERIOD));
           pose(k);
           gear.update();
           controls.update();

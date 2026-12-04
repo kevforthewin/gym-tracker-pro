@@ -1,3 +1,4 @@
+import { tr, trName } from '../i18n';
 /**
  * Lange Listen nach Muskelgruppe gliedern: eingeklappte Gruppen mit Anzahl, die zum Trainingstag passenden oben.
  * Wird von der Übungsauswahl, der Geräteliste im Gym und „Übung hinzufügen“ im Training genutzt.
@@ -21,7 +22,7 @@ export interface AccordionSection {
 export function MuscleAccordion({
   sections,
   prefer,
-  unit = ['Übung', 'Übungen'],
+  unit = [tr('Übung'), tr('Übungen')],
   defaultOpen = false,
 }: {
   sections: AccordionSection[];
@@ -38,7 +39,7 @@ export function MuscleAccordion({
       <button type="button" className="flex w-full items-center gap-3 py-2 text-left" onClick={() => toggle(s.muscle)} aria-expanded={isOpen(s.muscle)}>
         <MuscleTile muscle={s.muscle} />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{s.muscle}</span>
+          <span className="block font-semibold">{trName(s.muscle)}</span>
           <span className="block text-xs text-slate-500">
             {s.count} {s.count === 1 ? unit[0] : unit[1]}
           </span>
@@ -55,13 +56,13 @@ export function MuscleAccordion({
     <>
       {top.length > 0 && (
         <section className="mb-3">
-          <h3 className="label">Passend zu {SPLIT_LABEL[prefer!]}</h3>
+          <h3 className="label">{tr('Passend zu {0}', [SPLIT_LABEL[prefer!]])}</h3>
           <ul>{top.map(header)}</ul>
         </section>
       )}
       {rest.length > 0 && (
         <section className="mb-3">
-          <h3 className="label">{top.length ? 'Weitere Muskeln' : 'Muskeln'}</h3>
+          <h3 className="label">{top.length ? tr('Weitere Muskeln') : tr('Muskeln')}</h3>
           <ul>{rest.map(header)}</ul>
         </section>
       )}

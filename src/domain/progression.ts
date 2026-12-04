@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { LOCALE } from '../i18n';
 import type { ExerciseType } from '../model/types';
 
 /** Ein Arbeitssatz (ohne Warmup) – DB-unabhängig. */
@@ -87,7 +89,7 @@ export function floorToIncrement(value: number, increment: number): number {
   return fix(Math.floor(fix(value / increment)) * increment);
 }
 
-const fmtKg = (kg: number) => `${kg.toLocaleString('de-DE')} kg`;
+const fmtKg = (kg: number) => `${kg.toLocaleString(LOCALE)} kg`;
 
 export function topWeight(sets: WorkSet[]): number {
   return sets.reduce((m, s) => Math.max(m, s.weightKg ?? 0), 0);
@@ -121,7 +123,10 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     const w = input.startWeight ?? (type === 'bodyweight' ? 0 : undefined);
     return {
       reason: 'first',
-      message: w === undefined ? `Erstes Training: Gewicht so wählen, dass ${p.repMin}–${p.repMax} Wdh. sauber gehen.` : `Erstes Training: ${p.sets}×${p.repMin} mit ${fmtKg(w)}.`,
+      message:
+        w === undefined
+          ? tr('Erstes Training: Gewicht so wählen, dass {0}–{1} Wdh. sauber gehen.', [p.repMin, p.repMax])
+          : tr('Erstes Training: {0}×{1} mit {2}.', [p.sets, p.repMin, fmtKg(w)]),
       sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
     };
   }
@@ -140,7 +145,9 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     const bw = type === 'bodyweight' && top === 0;
     return {
       reason: 'increase',
-      message: bw ? `${p.sets}×${p.repMax} geschafft – jetzt mit ${fmtKg(next)} Zusatzgewicht.` : `${p.sets}×${p.repMax} geschafft – +${fmtKg(jump)} auf ${fmtKg(next)}.`,
+      message: bw
+        ? tr('{0}×{1} geschafft – jetzt mit {2} Zusatzgewicht.', [p.sets, p.repMax, fmtKg(next)])
+        : tr('{0}×{1} geschafft – +{2} auf {3}.', [p.sets, p.repMax, fmtKg(jump), fmtKg(next)]),
       sets: repeat(p.sets, () => ({ weightKg: next, reps: p.repMin })),
     };
   }
@@ -156,7 +163,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
       const w = deload < top ? deload : stepDown(top, inc(top), steps);
       return {
         reason: 'deload',
-        message: `${STAGNATION_SESSIONS}× keine Steigerung bei ${fmtKg(top)} – Deload auf ${fmtKg(w)} und neu aufbauen.`,
+        message: tr('{0}× keine Steigerung bei {1} – Deload auf {2} und neu aufbauen.', [STAGNATION_SESSIONS, fmtKg(top), fmtKg(w)]),
         sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
       };
     }
@@ -176,8 +183,8 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     reason: 'repeat',
     message:
       top === 0 && type === 'bodyweight'
-        ? `Körpergewicht, insgesamt 1–2 Wdh. mehr (bis ${p.repMax} je Satz).`
-        : `Gleiches Gewicht (${fmtKg(top)}), insgesamt 1–2 Wdh. mehr (bis ${p.repMax} je Satz).`,
+        ? tr('Körpergewicht, insgesamt 1–2 Wdh. mehr (bis {0} je Satz).', [p.repMax])
+        : tr('Gleiches Gewicht ({0}), insgesamt 1–2 Wdh. mehr (bis {1} je Satz).', [fmtKg(top), p.repMax]),
     sets,
   };
 }
@@ -200,7 +207,7 @@ function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target 
   if (!last) {
     return {
       reason: 'first',
-      message: 'Erstes Training: Basiswert setzen.',
+      message: tr('Erstes Training: Basiswert setzen.'),
       sets: repeat(p.sets, () => ({ ...planned })),
     };
   }
@@ -214,7 +221,7 @@ function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target 
   if (missedPlan) {
     return {
       reason: 'repeat',
-      message: 'Planziel noch nicht erreicht – gleiches Ziel nochmal.',
+      message: tr('Planziel noch nicht erreicht – gleiches Ziel nochmal.'),
       sets: repeat(p.sets, () => ({ ...planned })),
     };
   }

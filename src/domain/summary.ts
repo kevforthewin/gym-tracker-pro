@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { LOCALE } from '../i18n';
 /**
  * Zusammenfassung eines Trainings – reine Funktionen.
  */
@@ -39,7 +41,7 @@ export interface SessionSummary {
   first: ExerciseSummary[];
 }
 
-const fmt = (n: number, d = 1) => n.toLocaleString('de-DE', { maximumFractionDigits: d });
+const fmt = (n: number, d = 1) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
 const bestE1rm = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0)));
 const maxReps = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => s.reps ?? 0));
 const maxDuration = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => s.durationSec ?? 0));
@@ -97,7 +99,7 @@ export function summarizeSession(items: SummaryExerciseInput[]): SessionSummary 
     const best = bestSetLabel(it.type, it.sets);
     const prev = it.history.filter((h) => h.length);
     if (!prev.length) {
-      res.first.push({ stationId: it.stationId, label: it.label, change: 'first', detail: 'erstes Training', best });
+      res.first.push({ stationId: it.stationId, label: it.label, change: 'first', detail: tr('erstes Training'), best });
       continue;
     }
     const cmp = compareToLast(it.type, it.sets, prev[prev.length - 1]);

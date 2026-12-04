@@ -73,16 +73,19 @@ function belly(a: P, b: P, front: 1 | -1, side: 1 | -1, pr: Profile, t1: number,
 
 function Muscle({ m, role, far }: { m: { shape: P[]; fibers: [P, P][] }; role: 'primary' | 'secondary' | 'none'; far?: boolean }) {
   // nicht beteiligte Muskeln nur als feine Kontur – so bleibt der Blick beim arbeitenden Muskel
-  if (role === 'none')
-    return <path d={path(m.shape)} fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth={0.6} strokeLinejoin="round" />;
+  if (role === 'none') return <path d={path(m.shape)} fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth={0.6} strokeLinejoin="round" />;
   const fill = far ? MUSCLE.far : role === 'primary' ? 'url(#hl-primary)' : ACCENT.secondary;
   return (
     <g>
-      <path d={path(m.shape)} fill={fill} stroke={role === 'primary' ? '#b33f10' : SKIN.line} strokeWidth={0.7} strokeLinejoin="round" filter={role === 'primary' ? 'url(#glow)' : undefined} />
-      {!far &&
-        m.fibers.map(([p, q], i) => (
-          <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="rgba(80,20,0,0.35)" strokeWidth={0.6} strokeLinecap="round" />
-        ))}
+      <path
+        d={path(m.shape)}
+        fill={fill}
+        stroke={role === 'primary' ? '#b33f10' : SKIN.line}
+        strokeWidth={0.7}
+        strokeLinejoin="round"
+        filter={role === 'primary' ? 'url(#glow)' : undefined}
+      />
+      {!far && m.fibers.map(([p, q], i) => <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="rgba(80,20,0,0.35)" strokeWidth={0.6} strokeLinecap="round" />)}
     </g>
   );
 }
@@ -206,7 +209,14 @@ export function AnatomyFigure({ j, primary, secondary = [], ghost }: { j: Joints
           const b0 = off(headC, f, 7.8);
           const tip = off(off(b0, f, 2.6), up, -1.6);
           const b1 = off(b0, up, -3.2);
-          return <path d={`M${b0[0].toFixed(1)},${b0[1].toFixed(1)} L${tip[0].toFixed(1)},${tip[1].toFixed(1)} L${b1[0].toFixed(1)},${b1[1].toFixed(1)}`} fill={skin} stroke={SKIN.line} strokeWidth={0.7} />;
+          return (
+            <path
+              d={`M${b0[0].toFixed(1)},${b0[1].toFixed(1)} L${tip[0].toFixed(1)},${tip[1].toFixed(1)} L${b1[0].toFixed(1)},${b1[1].toFixed(1)}`}
+              fill={skin}
+              stroke={SKIN.line}
+              strokeWidth={0.7}
+            />
+          );
         })()}
 
       {/* Arm */}

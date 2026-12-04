@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** Pläne aus Vorlagen anlegen und Plätze im Gym auflösen. */
 import { repsFor, resolveSlot, slotById, TEMPLATES } from '../domain/slots';
 import { planDuplicates } from '../domain/planDedupe';
@@ -9,10 +10,10 @@ import type { SharedPlan } from '../domain/planShare';
 
 export async function createPlanFromTemplate(templateId: string, frequency?: number) {
   const t = TEMPLATES.find((x) => x.id === templateId);
-  if (!t) throw new Error('Vorlage nicht gefunden');
+  if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
   const plans = await all('plans');
-  const name = t.frequencies.length > 1 ? `${t.name} (${freq}×/Woche)` : t.name;
+  const name = t.frequencies.length > 1 ? tr('{0} ({1}×/Woche)', [t.name, freq]) : t.name;
   const plan = await save('plans', { name, order: plans.length });
   for (const [i, d] of t.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
@@ -109,7 +110,7 @@ export async function exportPlan(planId: string): Promise<SharedPlan> {
     all('exercises'),
     getMeta<number>('weeklyGoal'),
   ]);
-  if (!plan) throw new Error('Plan nicht gefunden');
+  if (!plan) throw new Error(tr('Plan nicht gefunden'));
   const myDays = days.filter((d) => d.planId === planId).sort((a, b) => a.order - b.order);
   const used = new Set<string>();
   const out: SharedPlan = {

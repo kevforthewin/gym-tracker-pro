@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Bewegungsplätze und Plan-Vorlagen.
  *
@@ -16,26 +17,26 @@ export interface Slot {
 }
 
 export const SLOTS: Slot[] = [
-  { id: 'horizontal-push', label: 'Horizontal drücken', compound: true, alternatives: ['chest-press', 'bench-press', 'db-bench-press'] },
-  { id: 'incline-push', label: 'Schräg drücken', compound: true, alternatives: ['incline-chest-press', 'db-incline-press', 'incline-bench-press'] },
-  { id: 'vertical-push', label: 'Vertikal drücken', compound: true, alternatives: ['shoulder-press', 'db-shoulder-press'] },
-  { id: 'vertical-pull', label: 'Vertikal ziehen', compound: true, alternatives: ['lat-pulldown', 'pullup', 'assisted-pullup'] },
-  { id: 'horizontal-pull', label: 'Horizontal ziehen', compound: true, alternatives: ['seated-row', 'cable-row', 't-bar-row', 'high-row', 'db-row'] },
-  { id: 'squat', label: 'Kniebeuge-Muster', compound: true, alternatives: ['leg-press', 'hack-squat', 'pendulum-squat', 'belt-squat', 'squat'] },
-  { id: 'hinge', label: 'Hüfte strecken', compound: true, alternatives: ['romanian-deadlift', 'hip-thrust', 'back-extension'] },
-  { id: 'chest-iso', label: 'Brust isoliert', compound: false, alternatives: ['butterfly', 'cable-fly'] },
-  { id: 'lateral-raise', label: 'Seitheben', compound: false, alternatives: ['lateral-raise-machine', 'cable-lateral-raise', 'db-lateral-raise'] },
-  { id: 'rear-delt', label: 'Hintere Schulter', compound: false, alternatives: ['reverse-fly', 'face-pull'] },
-  { id: 'biceps', label: 'Bizeps', compound: false, alternatives: ['biceps-curl-machine', 'cable-curl', 'db-curl', 'ez-curl'] },
-  { id: 'biceps-2', label: 'Bizeps (Variante)', compound: false, alternatives: ['hammer-curl', 'cable-curl', 'db-curl'] },
-  { id: 'triceps', label: 'Trizeps', compound: false, alternatives: ['triceps-press', 'triceps-pushdown', 'dip-machine'] },
-  { id: 'triceps-2', label: 'Trizeps (Variante)', compound: false, alternatives: ['overhead-triceps', 'triceps-pushdown', 'dips'] },
-  { id: 'leg-extension', label: 'Beinstrecker', compound: false, alternatives: ['leg-extension'] },
-  { id: 'leg-curl', label: 'Beinbeuger', compound: false, alternatives: ['leg-curl-seated', 'leg-curl-lying'] },
-  { id: 'calves', label: 'Waden', compound: false, alternatives: ['calf-raise', 'seated-calf-raise'] },
-  { id: 'adductors', label: 'Adduktoren', compound: false, alternatives: ['adductor'] },
-  { id: 'abs', label: 'Bauch', compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise'] },
-  { id: 'shrug', label: 'Nacken', compound: false, alternatives: ['shrug-machine', 'shrug'] },
+  { id: 'horizontal-push', label: tr('Horizontal drücken'), compound: true, alternatives: ['chest-press', 'bench-press', 'db-bench-press'] },
+  { id: 'incline-push', label: tr('Schräg drücken'), compound: true, alternatives: ['incline-chest-press', 'db-incline-press', 'incline-bench-press'] },
+  { id: 'vertical-push', label: tr('Vertikal drücken'), compound: true, alternatives: ['shoulder-press', 'db-shoulder-press'] },
+  { id: 'vertical-pull', label: tr('Vertikal ziehen'), compound: true, alternatives: ['lat-pulldown', 'pullup', 'assisted-pullup'] },
+  { id: 'horizontal-pull', label: tr('Horizontal ziehen'), compound: true, alternatives: ['seated-row', 'cable-row', 't-bar-row', 'high-row', 'db-row'] },
+  { id: 'squat', label: tr('Kniebeuge-Muster'), compound: true, alternatives: ['leg-press', 'hack-squat', 'pendulum-squat', 'belt-squat', 'squat'] },
+  { id: 'hinge', label: tr('Hüfte strecken'), compound: true, alternatives: ['romanian-deadlift', 'hip-thrust', 'back-extension'] },
+  { id: 'chest-iso', label: tr('Brust isoliert'), compound: false, alternatives: ['butterfly', 'cable-fly'] },
+  { id: 'lateral-raise', label: tr('Seitheben'), compound: false, alternatives: ['lateral-raise-machine', 'cable-lateral-raise', 'db-lateral-raise'] },
+  { id: 'rear-delt', label: tr('Hintere Schulter'), compound: false, alternatives: ['reverse-fly', 'face-pull'] },
+  { id: 'biceps', label: tr('Bizeps'), compound: false, alternatives: ['biceps-curl-machine', 'cable-curl', 'db-curl', 'ez-curl'] },
+  { id: 'biceps-2', label: tr('Bizeps (Variante)'), compound: false, alternatives: ['hammer-curl', 'cable-curl', 'db-curl'] },
+  { id: 'triceps', label: tr('Trizeps'), compound: false, alternatives: ['triceps-press', 'triceps-pushdown', 'dip-machine'] },
+  { id: 'triceps-2', label: tr('Trizeps (Variante)'), compound: false, alternatives: ['overhead-triceps', 'triceps-pushdown', 'dips'] },
+  { id: 'leg-extension', label: tr('Beinstrecker'), compound: false, alternatives: ['leg-extension'] },
+  { id: 'leg-curl', label: tr('Beinbeuger'), compound: false, alternatives: ['leg-curl-seated', 'leg-curl-lying'] },
+  { id: 'calves', label: tr('Waden'), compound: false, alternatives: ['calf-raise', 'seated-calf-raise'] },
+  { id: 'adductors', label: tr('Adduktoren'), compound: false, alternatives: ['adductor'] },
+  { id: 'abs', label: tr('Bauch'), compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise'] },
+  { id: 'shrug', label: tr('Nacken'), compound: false, alternatives: ['shrug-machine', 'shrug'] },
 ];
 
 export const slotById = (id?: string) => SLOTS.find((s) => s.id === id);
@@ -53,20 +54,20 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
-    name: 'Upper / Lower',
-    description: 'Oberkörper und Unterkörper im Wechsel, je zwei Varianten.',
+    name: tr('Upper / Lower'),
+    description: tr('Oberkörper und Unterkörper im Wechsel, je zwei Varianten.'),
     frequencies: [4],
     days: [
-      { name: 'Upper A', slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
-      { name: 'Lower A', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
-      { name: 'Upper B', slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
-      { name: 'Lower B', slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
+      { name: tr('Upper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
+      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
+      { name: tr('Upper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
+      { name: tr('Lower B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
     ],
   },
   {
     id: 'ppl',
-    name: 'Push / Pull / Legs',
-    description: 'Drücken, Ziehen, Beine – einmal oder zweimal pro Woche durch.',
+    name: tr('Push / Pull / Legs'),
+    description: tr('Drücken, Ziehen, Beine – einmal oder zweimal pro Woche durch.'),
     frequencies: [3, 6],
     days: [
       { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
@@ -76,22 +77,22 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'full-body',
-    name: 'Ganzkörper',
-    description: 'Zwei Ganzkörper-Einheiten im Wechsel – ideal bei wenig Zeit.',
+    name: tr('Ganzkörper'),
+    description: tr('Zwei Ganzkörper-Einheiten im Wechsel – ideal bei wenig Zeit.'),
     frequencies: [3, 2],
     days: [
-      { name: 'Ganzkörper A', slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'abs'] },
-      { name: 'Ganzkörper B', slots: ['hinge', 'vertical-push', 'horizontal-pull', 'leg-extension', 'biceps', 'triceps'] },
+      { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'abs'] },
+      { name: tr('Ganzkörper B'), slots: ['hinge', 'vertical-push', 'horizontal-pull', 'leg-extension', 'biceps', 'triceps'] },
     ],
   },
   {
     id: 'bro-split',
     name: 'Bro-Split',
-    description: 'Jeder Muskelbereich hat seinen eigenen Tag.',
+    description: tr('Jeder Muskelbereich hat seinen eigenen Tag.'),
     frequencies: [5],
     days: [
       { name: 'Brust', slots: ['horizontal-push', 'incline-push', 'chest-iso', 'triceps'] },
-      { name: 'Rücken', slots: ['vertical-pull', 'horizontal-pull', 'hinge', 'rear-delt'] },
+      { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'hinge', 'rear-delt'] },
       { name: 'Schultern', slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'shrug'] },
       { name: 'Beine', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves'] },
       { name: 'Arme', slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs'] },
@@ -107,7 +108,5 @@ export const TEMPLATES: Template[] = [
  */
 export function resolveSlot(slot: Slot, available: Set<string>, freeWeight: Set<string>, lastUsed?: string): string {
   if (lastUsed && slot.alternatives.includes(lastUsed) && (available.has(lastUsed) || freeWeight.has(lastUsed))) return lastUsed;
-  return (
-    slot.alternatives.find((a) => available.has(a)) ?? slot.alternatives.find((a) => freeWeight.has(a)) ?? slot.alternatives[0]
-  );
+  return slot.alternatives.find((a) => available.has(a)) ?? slot.alternatives.find((a) => freeWeight.has(a)) ?? slot.alternatives[0];
 }

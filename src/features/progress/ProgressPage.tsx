@@ -1,3 +1,5 @@
+import { tr, trName } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { SERIES, TOOLTIP_STYLE } from '../../domain/palette';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -26,7 +28,7 @@ export default function ProgressPage() {
   if (exId && ex)
     return (
       <>
-        <PageHeader title={ex.name} subtitle={SPLIT_LABEL[ex.split]} back={() => setParams({})} />
+        <PageHeader title={trName(ex.name)} subtitle={SPLIT_LABEL[ex.split]} back={() => setParams({})} />
         <ExerciseProgress exercise={ex} />
       </>
     );
@@ -65,15 +67,15 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
   const data = useProgressData();
   return (
     <>
-      <PageHeader title="Fortschritt" />
+      <PageHeader title={tr('Fortschritt')} />
       <div className="mb-4">
         <Segmented
           value={tab}
           onChange={choose}
           options={[
-            { value: 'overview', label: 'Überblick' },
-            { value: 'exercises', label: 'Übungen' },
-            { value: 'history', label: 'Verlauf' },
+            { value: 'overview', label: tr('Überblick') },
+            { value: 'exercises', label: tr('Übungen') },
+            { value: 'history', label: tr('Verlauf') },
           ]}
         />
       </div>
@@ -116,8 +118,8 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
       for (const s of list) bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s]);
       return {
         key: k,
-        label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : 'Freihantel · alle Gyms',
-        sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : '',
+        label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : tr('Freihantel · alle Gyms'),
+        sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? trName(m.exercise.name) : '',
         modelId: m ? keys.get(m.id) : undefined,
         points: [...bySession.values()].map((l) => ({ date: Math.min(...l.map((s) => s.date)), value: score(l) })).sort((a, b) => a.date - b.date),
       };
@@ -126,8 +128,8 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
   }, [exercise.id]);
 
   const [focus, setFocus] = useState<string>('all');
-  const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? 'Wdh.' : 'kg';
-  const metric = exercise.type === 'time_distance' ? 'Bestwert (km bzw. min)' : exercise.type === 'bodyweight' ? 'Max. Wiederholungen' : 'Geschätztes 1RM (kg)';
+  const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? tr('Wdh.') : 'kg';
+  const metric = exercise.type === 'time_distance' ? tr('Bestwert (km bzw. min)') : exercise.type === 'bodyweight' ? tr('Max. Wiederholungen') : tr('Geschätztes 1RM (kg)');
 
   const visible = useMemo(() => {
     if (!data) return [];
@@ -167,7 +169,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
               domain={['auto', 'auto']}
             />
             <Tooltip
-              labelFormatter={(d: number) => new Date(d).toLocaleDateString('de-DE')}
+              labelFormatter={(d: number) => new Date(d).toLocaleDateString(LOCALE)}
               formatter={(v: number, name: string) => [`${fmtNumber(v, 1)} ${unit}`, name]}
               contentStyle={TOOLTIP_STYLE}
             />
@@ -191,7 +193,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
         {data.length > 1 && (
           <li>
             <button type="button" className={`w-full rounded-md px-2 py-1.5 text-left ${focus === 'all' ? 'bg-slate-700' : ''}`} onClick={() => setFocus('all')}>
-              Alle Geräte
+              {tr('Alle Geräte')}
             </button>
           </li>
         )}
@@ -214,7 +216,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
           </li>
         ))}
       </ul>
-      {focus !== 'all' && visible.length > 1 && <p className="mt-2 text-xs text-slate-500">Gestrichelt: dieselbe Maschine in anderen Gyms.</p>}
+      {focus !== 'all' && visible.length > 1 && <p className="mt-2 text-xs text-slate-500">{tr('Gestrichelt: dieselbe Maschine in anderen Gyms.')}</p>}
     </Card>
   );
 }

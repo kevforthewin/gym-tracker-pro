@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { BRAND_SOFT, GOOD, WHITE } from '../../domain/palette';
 /**
  * Wochenvolumen des Plans als Körperkarte: jede Muskelgruppe ist nach Abdeckung eingefärbt
@@ -54,10 +55,10 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Wochenvolumen</h2>
-        <span className="text-xs text-slate-500">bei {perWeek}× pro Woche</span>
+        <h2 className="text-lg font-bold">{tr('Wochenvolumen')}</h2>
+        <span className="text-xs text-slate-500">{tr('bei {0}× pro Woche', [perWeek])}</span>
       </div>
-      <p className="mt-0.5 text-xs text-slate-500">Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.</p>
+      <p className="mt-0.5 text-xs text-slate-500">{tr('Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.')}</p>
 
       <div className="mt-3">
         <BodyMap colorOf={(m) => COLOR[tone(byMuscle.get(m))]} selected={selected} onSelect={(m) => setSelected(m === selected ? undefined : m)} />
@@ -78,7 +79,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
           <div className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
             {missing.length > 0 && (
               <p>
-                Nicht trainiert:{' '}
+                {tr('Nicht trainiert:')}{' '}
                 {missing.map((v, i) => (
                   <span key={v.muscle}>
                     {i > 0 && ', '}
@@ -91,7 +92,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
             )}
             {low.length > 0 && (
               <p>
-                Wenig Volumen:{' '}
+                {tr('Wenig Volumen:')}{' '}
                 {low.map((v, i) => (
                   <span key={v.muscle}>
                     {i > 0 && ', '}
@@ -109,8 +110,12 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
       {list && (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            Arbeitssätze pro Woche. Empfohlen: {VOLUME_RANGE.min}–{VOLUME_RANGE.max}, kleine Muskeln (Bauch, Waden …) {MINOR_RANGE.min}–{MINOR_RANGE.max}. Mittrainierte Muskeln
-            zählen halb.
+            {tr('Arbeitssätze pro Woche. Empfohlen: {0}–{1}, kleine Muskeln (Bauch, Waden …) {2}–{3}. Mittrainierte Muskeln zählen halb.', [
+              VOLUME_RANGE.min,
+              VOLUME_RANGE.max,
+              MINOR_RANGE.min,
+              MINOR_RANGE.max,
+            ])}
           </p>
           <ul className="mt-2 space-y-1.5">
             {volume.map((v) => (
@@ -120,7 +125,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
         </>
       )}
       <button type="button" className="mt-2 w-full py-1 text-xs text-slate-400" onClick={() => setList(!list)}>
-        {list ? 'Liste ausblenden' : 'Als Liste zeigen'}
+        {list ? tr('Liste ausblenden') : tr('Als Liste zeigen')}
       </button>
     </Card>
   );
@@ -163,22 +168,19 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
           <h3 className="font-bold">{v.muscle}</h3>
           <p className="text-sm">
             <span className="font-semibold tabular-nums" style={{ color: COLOR[k] }}>
-              {fmtNumber(v.sets, 1)} Sätze
+              {tr('{0} Sätze', [fmtNumber(v.sets, 1)])}
             </span>
-            <span className="text-slate-400">
-              {' '}
-              pro Woche · empfohlen {v.min}–{v.max}
-            </span>
+            <span className="text-slate-400"> {tr('pro Woche · empfohlen {0}–{1}', [v.min, v.max])}</span>
           </p>
         </div>
         <button type="button" onClick={onClose} className="text-xs text-slate-400">
-          Schließen
+          {tr('Schließen')}
         </button>
       </div>
-      {k === 'high' && <p className="mt-1 text-xs text-slate-400">Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.</p>}
-      {(k === 'none' || k === 'low') && v.minor && <p className="mt-1 text-xs text-slate-400">Kleiner Muskel – wird von Grundübungen oft schon gut mittrainiert.</p>}
+      {k === 'high' && <p className="mt-1 text-xs text-slate-400">{tr('Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.')}</p>}
+      {(k === 'none' || k === 'low') && v.minor && <p className="mt-1 text-xs text-slate-400">{tr('Kleiner Muskel – wird von Grundübungen oft schon gut mittrainiert.')}</p>}
 
-      <p className="label mt-3">Übungen für {v.muscle}</p>
+      <p className="label mt-3">{tr('Übungen für {0}', [v.muscle])}</p>
       <ul className="divide-y divide-slate-700/60">
         {options.map((e) => {
           const plannedOn = inPlan.get(e.id);
@@ -189,16 +191,16 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
                 <MuscleTile muscle={e.muscleGroup} exerciseId={e.id} className="h-9 w-9" />
                 <div className="min-w-0 flex-1">
                   <ExerciseName name={e.name} className="text-sm font-medium" />
-                  {plannedOn && <p className="text-xs text-slate-500">im Plan: {[...new Set(plannedOn)].join(', ')}</p>}
+                  {plannedOn && <p className="text-xs text-slate-500">{tr('im Plan: {0}', [[...new Set(plannedOn)].join(', ')])}</p>}
                 </div>
                 {justAdded ? (
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-black" aria-label="Hinzugefügt">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-black" aria-label={tr('Hinzugefügt')}>
                     <Check size={18} strokeWidth={3} />
                   </span>
                 ) : (
                   <button
                     type="button"
-                    aria-label={`${e.name} zum Plan hinzufügen`}
+                    aria-label={tr('{0} zum Plan hinzufügen', [e.name])}
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 active:bg-slate-500"
                     onClick={() => (days.length === 1 ? add(e.id, days[0].id) : setPick(pick === e.id ? undefined : e.id))}
                   >
@@ -208,7 +210,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
               </div>
               {pick === e.id && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-11">
-                  <span className="text-xs text-slate-400">Zu Tag:</span>
+                  <span className="text-xs text-slate-400">{tr('Zu Tag:')}</span>
                   {days.map((d) => (
                     <button key={d.id} type="button" className="chip bg-white px-3 py-1 text-sm text-black" onClick={() => add(e.id, d.id)}>
                       {d.name}
@@ -219,7 +221,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
             </li>
           );
         })}
-        {options.length === 0 && <li className="py-2 text-sm text-slate-500">Keine passenden Übungen gefunden.</li>}
+        {options.length === 0 && <li className="py-2 text-sm text-slate-500">{tr('Keine passenden Übungen gefunden.')}</li>}
       </ul>
     </div>
   );

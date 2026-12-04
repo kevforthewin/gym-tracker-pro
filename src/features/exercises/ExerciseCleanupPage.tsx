@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * „Übungen aufräumen“: eigene Varianten (meist aus dem Import) mit der passenden Katalog-Übung zusammenführen.
  * Verlauf, Geräte und Plan-Einträge ziehen mit um. Erreichbar aus der Übungsauswahl und dem Profil.
@@ -37,9 +38,7 @@ export function CleanupHint() {
   return (
     <Link to="/exercises/cleanup" className="mb-3 flex items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
       <Copy size={16} className="shrink-0 text-amber-300" />
-      <span className="flex-1">
-        {n} {n === 1 ? 'Übung ist' : 'Übungen sind'} doppelt – aufräumen
-      </span>
+      <span className="flex-1">{tr('{0} {1} doppelt – aufräumen', [n, n === 1 ? tr('Übung ist') : tr('Übungen sind')])}</span>
       <span className="text-amber-300">›</span>
     </Link>
   );
@@ -72,8 +71,8 @@ export function ExerciseCleanupPage() {
     const todo = data.suggestions.filter((s) => targetOf(s).kind !== 'keep');
     if (!todo.length) return;
     if (
-      !(await askConfirm(`${todo.length} ${todo.length === 1 ? 'Gruppe' : 'Gruppen'} zusammenführen? Dein Verlauf bleibt vollständig erhalten.`, {
-        ok: 'Zusammenführen',
+      !(await askConfirm(tr('{0} {1} zusammenführen? Dein Verlauf bleibt vollständig erhalten.', [todo.length, todo.length === 1 ? tr('Gruppe') : tr('Gruppen')]), {
+        ok: tr('Zusammenführen'),
         danger: false,
       }))
     )
@@ -89,17 +88,18 @@ export function ExerciseCleanupPage() {
 
   return (
     <>
-      <PageHeader title="Übungen aufräumen" back={() => nav(-1)} />
+      <PageHeader title={tr('Übungen aufräumen')} back={() => nav(-1)} />
       {!data ? null : data.suggestions.length === 0 ? (
         <Card className="flex items-center gap-3">
           <Check size={20} className="shrink-0 text-emerald-400" />
-          <span className="text-sm">{done ? `${done} Übungen zusammengeführt. ` : ''}Keine doppelten Übungen mehr.</span>
+          <span className="text-sm">{tr('{0}Keine doppelten Übungen mehr.', [done ? tr('{0} Übungen zusammengeführt. ', [done]) : ''])}</span>
         </Card>
       ) : (
         <div className="space-y-3 pb-28">
           <p className="text-sm text-slate-400">
-            Diese Übungen stammen aus deinem Import und entsprechen einer Übung aus dem Katalog. Beim Zusammenführen ziehen Verlauf, Geräte und Pläne mit um – es geht nichts
-            verloren.
+            {tr(
+              'Diese Übungen stammen aus deinem Import und entsprechen einer Übung aus dem Katalog. Beim Zusammenführen ziehen Verlauf, Geräte und Pläne mit um – es geht nichts verloren.',
+            )}
           </p>
           {data.suggestions.map((s) => {
             const t = targetOf(s);
@@ -109,18 +109,20 @@ export function ExerciseCleanupPage() {
                   {s.from.map((e) => (
                     <li key={e.id} className="flex items-baseline justify-between gap-3">
                       <ExerciseName name={e.name} className="text-sm font-medium" />
-                      <span className="shrink-0 text-xs text-slate-500">{data.count.get(e.id) ?? 0} Sätze</span>
+                      <span className="shrink-0 text-xs text-slate-500">{tr('{0} Sätze', [data.count.get(e.id) ?? 0])}</span>
                     </li>
                   ))}
                 </ul>
                 <ArrowDown size={16} className="text-slate-500" />
                 <select className="input" value={value(t)} onChange={(e) => setChoice({ ...choice, [s.key]: e.target.value })}>
                   <option value="catalog">{catalogName.get(s.catalogId)}</option>
-                  {s.ownName && <option value="own">Eine eigene Übung: {s.ownName}</option>}
-                  <option value="keep">Nicht zusammenführen</option>
+                  {s.ownName && <option value="own">{tr('Eine eigene Übung: {0}', [s.ownName])}</option>}
+                  <option value="keep">{tr('Nicht zusammenführen')}</option>
                 </select>
                 {s.ownName && t.kind === 'catalog' && (
-                  <p className="text-xs text-slate-500">Einseitig trainiert? Dann ist „Eine eigene Übung“ besser – einseitige Gewichte sind nicht mit beidseitigen vergleichbar.</p>
+                  <p className="text-xs text-slate-500">
+                    {tr('Einseitig trainiert? Dann ist „Eine eigene Übung“ besser – einseitige Gewichte sind nicht mit beidseitigen vergleichbar.')}
+                  </p>
                 )}
                 {t.kind !== 'keep' && (
                   <Button
@@ -137,7 +139,7 @@ export function ExerciseCleanupPage() {
                       }
                     }}
                   >
-                    Zusammenführen
+                    {tr('Zusammenführen')}
                   </Button>
                 )}
               </Card>
@@ -145,7 +147,7 @@ export function ExerciseCleanupPage() {
           })}
           <div className="fixed inset-x-0 bottom-0 z-20 bg-black/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
             <Button className="mx-auto block w-full max-w-lg" disabled={busy} onClick={mergeAll}>
-              {busy ? 'Wird zusammengeführt …' : 'Alle zusammenführen'}
+              {busy ? tr('Wird zusammengeführt …') : tr('Alle zusammenführen')}
             </Button>
           </div>
         </div>

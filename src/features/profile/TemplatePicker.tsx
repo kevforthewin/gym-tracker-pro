@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
@@ -19,15 +20,15 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
   };
   const empty = async () => {
     // Name lässt sich im Plan über „Name ändern“ anpassen
-    const plan = await save('plans', { name: 'Mein Plan', order: (await all('plans')).length });
+    const plan = await save('plans', { name: tr('Mein Plan'), order: (await all('plans')).length });
     onClose();
     nav(`/plan/${plan.id}`);
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Neuer Plan">
+    <Modal open={open} onClose={onClose} title={tr('Neuer Plan')}>
       <p className="mb-3 text-sm text-slate-400">
-        Vorlagen enthalten Bewegungen statt fester Geräte. Im Gym wird automatisch die passende Übung gewählt – je nachdem, was dort steht.
+        {tr('Vorlagen enthalten Bewegungen statt fester Geräte. Im Gym wird automatisch die passende Übung gewählt – je nachdem, was dort steht.')}
       </p>
       <div className="space-y-2">
         {TEMPLATES.map((t) => {
@@ -40,7 +41,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                   <span className="block font-semibold">{t.name}</span>
                   <span className="block text-xs text-slate-400">{t.description}</span>
                 </span>
-                <span className="chip ml-2 shrink-0 bg-slate-700 text-slate-200">{t.frequencies.join(' / ')}× pro Woche</span>
+                <span className="chip ml-2 shrink-0 bg-slate-700 text-slate-200">{tr('{0}× pro Woche', [t.frequencies.join(' / ')])}</span>
               </button>
               {expanded && (
                 <div className="mt-3 space-y-3">
@@ -59,15 +60,15 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                           onClick={() => setFreq({ ...freq, [t.id]: x })}
                           className={`flex-1 rounded-full py-2 text-sm font-semibold ${f === x ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
                         >
-                          {x}× pro Woche
+                          {tr('{0}× pro Woche', [x])}
                         </button>
                       ))}
                     </div>
                   )}
                   <Button className="w-full" onClick={() => take(t.id)}>
-                    Übernehmen
+                    {tr('Übernehmen')}
                   </Button>
-                  <p className="text-[11px] text-slate-500">Setzt dein Wochenziel auf {f}×. Danach kannst du alles anpassen.</p>
+                  <p className="text-[11px] text-slate-500">{tr('Setzt dein Wochenziel auf {0}×. Danach kannst du alles anpassen.', [f])}</p>
                 </div>
               )}
             </div>
@@ -75,7 +76,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
         })}
         <PastePlan onDone={onClose} />
         <Button variant="ghost" className="w-full" onClick={empty}>
-          Leeren Plan anlegen
+          {tr('Leeren Plan anlegen')}
         </Button>
       </div>
     </Modal>
@@ -93,19 +94,19 @@ function PastePlan({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState('');
   const go = (raw: string) => {
     const m = raw.match(/[?&]d=([A-Za-z0-9_-]+)/);
-    if (!m) return setErr('Das ist kein Plan-Link.');
+    if (!m) return setErr(tr('Das ist kein Plan-Link.'));
     onDone();
     nav(`/plan-import?d=${m[1]}`);
   };
   if (!open)
     return (
       <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
-        Geteilten Plan einfügen
+        {tr('Geteilten Plan einfügen')}
       </Button>
     );
   return (
     <div className="space-y-2 rounded-2xl bg-slate-800/60 p-3">
-      <p className="text-sm text-slate-300">Plan-Link einfügen, den dir jemand geschickt hat:</p>
+      <p className="text-sm text-slate-300">{tr('Plan-Link einfügen, den dir jemand geschickt hat:')}</p>
       <textarea className="input" rows={3} value={text} onChange={(e) => (setText(e.target.value), setErr(''))} placeholder="https://…/#/plan-import?d=…" />
       {err && <p className="text-sm text-red-400">{err}</p>}
       <div className="flex gap-2">
@@ -118,14 +119,14 @@ function PastePlan({ onDone }: { onDone: () => void }) {
               setText(t);
               go(t);
             } catch {
-              setErr('Einfügen nicht erlaubt – bitte lange ins Feld tippen und „Einsetzen“ wählen.');
+              setErr(tr('Einfügen nicht erlaubt – bitte lange ins Feld tippen und „Einsetzen“ wählen.'));
             }
           }}
         >
-          Aus Zwischenablage
+          {tr('Aus Zwischenablage')}
         </Button>
         <Button className="flex-1" disabled={!text.trim()} onClick={() => go(text)}>
-          Übernehmen
+          {tr('Übernehmen')}
         </Button>
       </div>
     </div>

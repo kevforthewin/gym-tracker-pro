@@ -1,3 +1,5 @@
+import { langSetting, setLang, tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { askConfirm } from '../../components/confirm';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -28,7 +30,7 @@ export function ProfilePage() {
     try {
       setMsg(await importBackupFile(JSON.parse(await f.text())));
     } catch (e) {
-      setMsg(`Fehler: ${(e as Error).message}`);
+      setMsg(tr('Fehler: {0}', [(e as Error).message]));
     }
   };
 
@@ -45,16 +47,16 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="Profil" />
+      <PageHeader title={tr('Profil')} />
       <div className="space-y-4">
         <Account />
 
         <Card className="space-y-2">
-          <h2 className="font-semibold">Daten</h2>
+          <h2 className="font-semibold">{tr('Daten')}</h2>
           <Duplicates />
           <CleanupHint />
           <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
-            Sicherung einlesen
+            {tr('Sicherung einlesen')}
           </Button>
           <input
             ref={file}
@@ -67,39 +69,49 @@ export function ProfilePage() {
               e.target.value = '';
             }}
           />
-          <p className="text-xs text-slate-500">HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.</p>
+          <p className="text-xs text-slate-500">
+            {tr('HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder Backup der bisherigen App. Vorhandene Daten bleiben erhalten.')}
+          </p>
           {msg && <p className="text-sm text-slate-300">{msg}</p>}
           <Button variant="secondary" className="w-full" onClick={exportJson}>
-            Alle Daten exportieren (JSON)
+            {tr('Alle Daten exportieren (JSON)')}
           </Button>
         </Card>
 
         <Feedback />
 
         <Card className="space-y-2">
-          <h2 className="font-semibold">Hilfe</h2>
+          <h2 className="font-semibold">{tr('Hilfe')}</h2>
+          <label className="flex items-center justify-between gap-3 py-1 text-sm">
+            <span>{tr('Sprache')}</span>
+            <select className="input max-w-44" value={langSetting()} onChange={(e) => setLang(e.target.value as 'auto' | 'de' | 'en')}>
+              <option value="auto">{tr('Automatisch')}</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </label>
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
-            Rundgang ansehen
+            {tr('Rundgang ansehen')}
           </Button>
           {(demo || !hasOwnData) && (
             <Button
               variant="secondary"
               className="w-full"
-              onClick={async () => (demo ? (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo() : loadDemo())}
+              onClick={async () => (demo ? (await askConfirm(tr('Beispieldaten entfernen?'), { ok: tr('Entfernen') })) && removeDemo() : loadDemo())}
             >
-              {demo ? 'Beispieldaten entfernen' : 'Beispieldaten laden'}
+              {demo ? tr('Beispieldaten entfernen') : tr('Beispieldaten laden')}
             </Button>
           )}
         </Card>
         <Card className="space-y-1">
-          <h2 className="font-semibold">Rechtliches</h2>
+          <h2 className="font-semibold">{tr('Rechtliches')}</h2>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
             {[
-              ['datenschutz', 'Datenschutz'],
-              ['gesundheit', 'Gesundheitshinweis'],
-              ['nutzung', 'Nutzungsregeln'],
-              ['impressum', 'Impressum'],
-              ['lizenzen', 'Lizenzen'],
+              ['datenschutz', tr('Datenschutz')],
+              ['gesundheit', tr('Gesundheitshinweis')],
+              ['nutzung', tr('Nutzungsregeln')],
+              ['impressum', tr('Impressum')],
+              ['lizenzen', tr('Lizenzen')],
             ].map(([s, t]) => (
               <Link key={s} to={`/rechtliches?s=${s}`} className="underline">
                 {t}
@@ -142,9 +154,9 @@ function Account() {
   if (!cloudEnabled)
     return (
       <Card>
-        <h2 className="font-semibold">Lokaler Modus</h2>
+        <h2 className="font-semibold">{tr('Lokaler Modus')}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.
+          {tr('Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.')}
         </p>
       </Card>
     );
@@ -152,14 +164,14 @@ function Account() {
   if (auth)
     return (
       <Card className="space-y-2">
-        <h2 className="font-semibold">Konto</h2>
+        <h2 className="font-semibold">{tr('Konto')}</h2>
         <p className="text-sm">{auth.user.email}</p>
         {!auth.user.user_metadata?.consent_version && (
           <div className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-100">
             <p>
-              Bitte bestätige: Ich willige ein, dass meine Trainings- und Körperdaten in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos.{' '}
+              {tr('Bitte bestätige: Ich willige ein, dass meine Trainings- und Körperdaten in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos.')}{' '}
               <Link to="/rechtliches?s=datenschutz" className="underline">
-                Datenschutzhinweise
+                {tr('Datenschutzhinweise')}
               </Link>
             </p>
             <button
@@ -167,26 +179,26 @@ function Account() {
               className="font-semibold text-white underline"
               onClick={() => supabase?.auth.updateUser({ data: { consent_version: PRIVACY_VERSION, consent_at: new Date().toISOString() } })}
             >
-              Einwilligen
+              {tr('Einwilligen')}
             </button>
           </div>
         )}
         <p className="text-xs text-slate-500">
           {state === 'syncing'
-            ? 'Synchronisiere …'
+            ? tr('Synchronisiere …')
             : state === 'offline'
-              ? 'Offline – wird nachgeholt'
+              ? tr('Offline – wird nachgeholt')
               : state === 'error'
-                ? `Fehler: ${error}`
+                ? tr('Fehler: {0}', [error])
                 : lastSyncAt
-                  ? `Zuletzt synchronisiert ${new Date(lastSyncAt).toLocaleTimeString('de-DE')}`
+                  ? tr('Zuletzt synchronisiert {0}', [new Date(lastSyncAt).toLocaleTimeString(LOCALE)])
                   : ''}
-          {pending ? ` · ${pending} Änderungen ausstehend` : ''}
+          {pending ? tr(' · {0} Änderungen ausstehend', [pending]) : ''}
           {rejected ? (
             <>
               {' · '}
               <button type="button" className="underline" onClick={() => setShowRejected(!showRejected)}>
-                {rejected} vom Server abgelehnt
+                {tr('{0} vom Server abgelehnt', [rejected])}
               </button>
             </>
           ) : (
@@ -210,7 +222,7 @@ function Account() {
                   runSync();
                 }}
               >
-                Erneut senden
+                {tr('Erneut senden')}
               </button>
               <button
                 type="button"
@@ -220,20 +232,20 @@ function Account() {
                   setShowRejected(false);
                 }}
               >
-                Liste leeren
+                {tr('Liste leeren')}
               </button>
             </div>
           </div>
         )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => runSync()}>
-            Jetzt synchronisieren
+            {tr('Jetzt synchronisieren')}
           </Button>
           <Button
             variant="ghost"
-            onClick={async () => (await askConfirm('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).', { ok: 'Abmelden' })) && signOut()}
+            onClick={async () => (await askConfirm(tr('Abmelden? Lokale Daten werden von diesem Gerät entfernt (sie bleiben im Konto).'), { ok: tr('Abmelden') })) && signOut()}
           >
-            Abmelden
+            {tr('Abmelden')}
           </Button>
         </div>
         <button
@@ -242,38 +254,40 @@ function Account() {
           onClick={async () => {
             if (
               !(await askConfirm(
-                'Konto endgültig löschen? Alle Trainings, Pläne und Körperdaten werden auf dem Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen – exportiere deine Daten vorher, wenn du sie behalten willst. Von dir angelegte Gyms und Geräte bleiben für andere erhalten, ohne Bezug zu dir.',
-                { ok: 'Endgültig löschen' },
+                tr(
+                  'Konto endgültig löschen? Alle Trainings, Pläne und Körperdaten werden auf dem Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen – exportiere deine Daten vorher, wenn du sie behalten willst. Von dir angelegte Gyms und Geräte bleiben für andere erhalten, ohne Bezug zu dir.',
+                ),
+                { ok: tr('Endgültig löschen') },
               ))
             )
               return;
             try {
               await deleteAccount();
             } catch (e) {
-              alert(`Löschen fehlgeschlagen: ${(e as Error).message}`);
+              alert(tr('Löschen fehlgeschlagen: {0}', [(e as Error).message]));
             }
           }}
         >
-          Konto löschen
+          {tr('Konto löschen')}
         </button>
       </Card>
     );
 
   return (
     <Card className="space-y-2">
-      <h2 className="font-semibold">Anmelden</h2>
-      <p className="text-sm text-slate-500">Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.</p>
+      <h2 className="font-semibold">{tr('Anmelden')}</h2>
+      <p className="text-sm text-slate-500">{tr('Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.')}</p>
       <input className="input" type="email" autoComplete="email" placeholder="E-Mail" value={email} onChange={(e) => setEmail(e.target.value)} />
       <input
         className="input"
         type="password"
         autoComplete="current-password"
-        placeholder="Passwort (mind. 6 Zeichen)"
+        placeholder={tr('Passwort (mind. 6 Zeichen)')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
       <Button className="w-full" disabled={!valid || busy} onClick={() => run(() => signInWithPassword(email.trim(), password))}>
-        Anmelden
+        {tr('Anmelden')}
       </Button>
       <Button
         variant="secondary"
@@ -281,28 +295,31 @@ function Account() {
         disabled={!valid || busy}
         onClick={() =>
           run(async () => {
-            if (!consent) throw new Error('Bitte bestätige zuerst die Einwilligung unten.');
+            if (!consent) throw new Error(tr('Bitte bestätige zuerst die Einwilligung unten.'));
             const needsConfirm = await signUpWithPassword(email.trim(), password);
             setConfirmSent(needsConfirm);
           })
         }
       >
-        Neues Konto erstellen
+        {tr('Neues Konto erstellen')}
       </Button>
       <label className="flex items-start gap-2 text-xs text-slate-400">
         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-white" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
-          Für ein neues Konto: Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des
-          Kontos. Details in den{' '}
+          {tr(
+            'Für ein neues Konto: Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos. Details in den',
+          )}{' '}
           <Link to="/rechtliches?s=datenschutz" className="underline">
-            Datenschutzhinweisen
+            {tr('Datenschutzhinweisen')}
           </Link>
           .
         </span>
       </label>
       {confirmSent && (
         <p className="text-sm text-emerald-300">
-          Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.
+          {tr(
+            'Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.',
+          )}
         </p>
       )}
       <button
@@ -310,19 +327,20 @@ function Account() {
         className="w-full pt-1 text-center text-sm text-slate-400 underline disabled:no-underline disabled:opacity-60"
         disabled={busy}
         onClick={() => {
-          if (!/\S+@\S+\.\S+/.test(email)) return setErr('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.');
+          if (!/\S+@\S+\.\S+/.test(email)) return setErr(tr('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.'));
           run(async () => {
             await requestPasswordReset(email.trim());
             setResetSent(true);
           });
         }}
       >
-        Passwort vergessen?
+        {tr('Passwort vergessen?')}
       </button>
       {resetSent && (
         <p className="text-sm text-emerald-300">
-          Falls es ein Konto mit dieser E-Mail gibt, ist ein Link unterwegs. Tippe darauf (öffnet sich im Browser, das ist okay), lege ein neues Passwort fest und melde dich dann
-          hier an.
+          {tr(
+            'Falls es ein Konto mit dieser E-Mail gibt, ist ein Link unterwegs. Tippe darauf (öffnet sich im Browser, das ist okay), lege ein neues Passwort fest und melde dich dann hier an.',
+          )}
         </p>
       )}
       {err && <p className="text-sm text-red-400">{err}</p>}

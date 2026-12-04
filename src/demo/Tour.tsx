@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { askConfirm } from '../components/confirm';
 import { useRef, useState } from 'react';
 import { ArrowDown, Check, Link2, MapPin } from 'lucide-react';
@@ -11,12 +12,12 @@ import { hasDemo, loadDemo, removeDemo } from './demoData';
 
 function GymsVisual() {
   const rows = [
-    { gym: 'Studio Ehrenfeld', machine: 'Brustpresse am Fenster', last: '50 kg × 10', active: true },
-    { gym: 'Studio Südstadt', machine: 'Brustpresse', last: '45 kg × 12' },
+    { gym: tr('Studio Ehrenfeld'), machine: tr('Brustpresse am Fenster'), last: '50 kg × 10', active: true },
+    { gym: tr('Studio Südstadt'), machine: tr('Brustpresse'), last: '45 kg × 12' },
   ];
   return (
     <div className="w-full space-y-2.5">
-      <p className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Brustpresse · dein letzter Satz</p>
+      <p className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{tr('Brustpresse · dein letzter Satz')}</p>
       {rows.map((r) => (
         <div
           key={r.gym}
@@ -45,8 +46,8 @@ function SetVisual() {
   return (
     <div className="w-full rounded-3xl bg-slate-900 p-4">
       <div className="mb-3 flex items-baseline justify-between">
-        <span className="font-bold">Brustpresse</span>
-        <span className="text-xs text-slate-500">Studio Ehrenfeld</span>
+        <span className="font-bold">{tr('Brustpresse')}</span>
+        <span className="text-xs text-slate-500">{tr('Studio Ehrenfeld')}</span>
       </div>
       <div className="space-y-1.5">
         {rows.map((r) => (
@@ -76,22 +77,22 @@ function ModelVisual() {
   return (
     <div className="w-full space-y-2">
       <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-70">
-        <span className="block text-xs text-slate-500">Studio Südstadt</span>
+        <span className="block text-xs text-slate-500">{tr('Studio Südstadt')}</span>
         <span className="flex items-baseline justify-between">
-          <span className="font-semibold">Brustpresse</span>
+          <span className="font-semibold">{tr('Brustpresse')}</span>
           <span className="text-sm font-semibold tabular-nums">45 kg × 12</span>
         </span>
       </div>
       <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
-        <Link2 size={15} /> „Dieselbe wie in Südstadt?“ – Ja <ArrowDown size={14} />
+        <Link2 size={15} /> {tr('„Dieselbe wie in Südstadt?“ – Ja')} <ArrowDown size={14} />
       </div>
       <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
         <span className="flex items-center justify-between text-xs">
-          <span className="text-slate-400">Studio Nippes · neu</span>
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">wie in Südstadt</span>
+          <span className="text-slate-400">{tr('Studio Nippes · neu')}</span>
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">{tr('wie in Südstadt')}</span>
         </span>
         <span className="mt-0.5 flex items-baseline justify-between">
-          <span className="font-semibold">Brustpresse</span>
+          <span className="font-semibold">{tr('Brustpresse')}</span>
           <span className="text-sm font-semibold tabular-nums">45 kg</span>
         </span>
       </div>
@@ -101,9 +102,9 @@ function ModelVisual() {
 
 function StartVisual() {
   const steps = [
-    { t: 'Gym wählen', d: 'Viele Kölner Studios sind schon drin.' },
-    { t: 'Vorlage nehmen', d: 'Upper/Lower, Push/Pull/Legs, Ganzkörper.' },
-    { t: 'Einfach trainieren', d: 'Geräte entstehen beim Training.' },
+    { t: tr('Gym wählen'), d: tr('Viele Kölner Studios sind schon drin.') },
+    { t: tr('Vorlage nehmen'), d: tr('Upper/Lower, Push/Pull/Legs, Ganzkörper.') },
+    { t: tr('Einfach trainieren'), d: tr('Geräte entstehen beim Training.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
@@ -123,27 +124,27 @@ function StartVisual() {
 const SLIDES = [
   {
     visual: GymsVisual,
-    kicker: 'Trackt deinen Progress über mehrere Studios hinweg',
-    title: '50 kg sind nicht überall 50 kg.',
-    text: 'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.',
+    kicker: tr('Trackt deinen Progress über mehrere Studios hinweg'),
+    title: tr('50 kg sind nicht überall 50 kg.'),
+    text: tr('Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.'),
   },
   {
     visual: ModelVisual,
-    kicker: 'Neues Studio, bekannte Maschine',
-    title: 'Dieselbe Maschine? Dann kennst du dein Gewicht.',
-    text: 'Erster Besuch in Nippes? Sag einmal „Ja, dieselbe wie in Südstadt“ – und du startest mit deinen 45 kg statt zu raten.',
+    kicker: tr('Neues Studio, bekannte Maschine'),
+    title: tr('Dieselbe Maschine? Dann kennst du dein Gewicht.'),
+    text: tr('Erster Besuch in Nippes? Sag einmal „Ja, dieselbe wie in Südstadt“ – und du startest mit deinen 45 kg statt zu raten.'),
   },
   {
     visual: SetVisual,
-    kicker: 'Im Training',
-    title: 'Letztes Mal 10, heute 11.',
-    text: 'Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.',
+    kicker: tr('Im Training'),
+    title: tr('Letztes Mal 10, heute 11.'),
+    text: tr('Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.'),
   },
   {
     visual: StartVisual,
-    kicker: 'So startest du',
-    title: 'In drei Schritten startklar.',
-    text: 'Ohne Konto bleiben alle Daten auf deinem Handy.',
+    kicker: tr('So startest du'),
+    title: tr('In drei Schritten startklar.'),
+    text: tr('Ohne Konto bleiben alle Daten auf deinem Handy.'),
   },
 ];
 
@@ -178,17 +179,17 @@ export function Tour({ onDone }: { onDone: () => void }) {
       {/* Fortschritt wie bei Stories + Marke */}
       <div className="relative flex gap-1.5">
         {SLIDES.map((_, k) => (
-          <button key={k} type="button" aria-label={`Seite ${k + 1}`} className="h-1 flex-1 rounded-full bg-slate-800" onClick={() => go(k)}>
+          <button key={k} type="button" aria-label={tr('Seite {0}', [k + 1])} className="h-1 flex-1 rounded-full bg-slate-800" onClick={() => go(k)}>
             <span className={`block h-full rounded-full bg-white transition-all duration-500 ${k <= i ? 'w-full' : 'w-0'}`} />
           </button>
         ))}
       </div>
       <div className="relative mt-4 flex items-center justify-between">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7 rounded-lg" /> HopTrack
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7 rounded-lg" /> {tr('HopTrack')}
         </span>
         <button type="button" className="text-sm text-slate-500" onClick={() => finish(false)}>
-          Überspringen
+          {tr('Überspringen')}
         </button>
       </div>
 
@@ -226,15 +227,15 @@ export function Tour({ onDone }: { onDone: () => void }) {
       {last ? (
         <div className="relative space-y-2">
           <Button className="w-full" onClick={() => finish(false)}>
-            Loslegen
+            {tr('Loslegen')}
           </Button>
           <Button variant="secondary" className="w-full" onClick={() => finish(true)}>
-            Erst mit Beispieldaten umsehen
+            {tr('Erst mit Beispieldaten umsehen')}
           </Button>
         </div>
       ) : (
         <Button className="relative w-full" onClick={() => go(i + 1)}>
-          Weiter
+          {tr('Weiter')}
         </Button>
       )}
     </div>
@@ -252,9 +253,13 @@ export function DemoBanner() {
   if (!demo) return null;
   return (
     <div className="mb-4 flex items-center gap-3 rounded-card bg-best/10 px-4 py-3 text-sm">
-      <span className="flex-1 text-best">Du siehst Beispieldaten. Probier alles aus – es wird nichts gespeichert, was andere sehen.</span>
-      <button type="button" className="shrink-0 font-semibold text-white" onClick={async () => (await askConfirm('Beispieldaten entfernen?', { ok: 'Entfernen' })) && removeDemo()}>
-        Entfernen
+      <span className="flex-1 text-best">{tr('Du siehst Beispieldaten. Probier alles aus – es wird nichts gespeichert, was andere sehen.')}</span>
+      <button
+        type="button"
+        className="shrink-0 font-semibold text-white"
+        onClick={async () => (await askConfirm(tr('Beispieldaten entfernen?'), { ok: tr('Entfernen') })) && removeDemo()}
+      >
+        {tr('Entfernen')}
       </button>
     </div>
   );

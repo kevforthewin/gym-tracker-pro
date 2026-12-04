@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Hält Login-Zustand und stößt den Sync an: beim Start, bei Netz-Rückkehr, nach lokalen Änderungen
  * (entprellt) und alle 60 s.
@@ -105,7 +106,7 @@ export function useSyncBootstrap() {
 }
 
 export async function signInWithEmail(email: string) {
-  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
   const redirect = window.location.origin + window.location.pathname;
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
   if (error) throw new Error(error.message);
@@ -116,31 +117,31 @@ export async function signInWithEmail(email: string) {
  * öffnet Safari, nicht die App – der 6-stellige Code funktioniert überall).
  */
 export async function verifyEmailCode(email: string, token: string) {
-  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
   const { error } = await supabase.auth.verifyOtp({ email, token: token.trim(), type: 'email' });
   if (error) throw new Error(error.message);
 }
 
 /** Supabase-Fehlermeldungen verständlich machen */
 function authError(message: string) {
-  if (/invalid login credentials/i.test(message)) return 'E-Mail oder Passwort falsch.';
-  if (/email not confirmed/i.test(message)) return 'Bitte bestätige zuerst deine E-Mail – tippe auf den Link in der Mail, dann hier anmelden.';
-  if (/already registered|already exists/i.test(message)) return 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.';
-  if (/password.*(6|characters)/i.test(message)) return 'Das Passwort braucht mindestens 6 Zeichen.';
-  if (/rate limit|too many/i.test(message)) return 'Zu viele Versuche – bitte kurz warten.';
+  if (/invalid login credentials/i.test(message)) return tr('E-Mail oder Passwort falsch.');
+  if (/email not confirmed/i.test(message)) return tr('Bitte bestätige zuerst deine E-Mail – tippe auf den Link in der Mail, dann hier anmelden.');
+  if (/already registered|already exists/i.test(message)) return tr('Für diese E-Mail gibt es schon ein Konto – bitte anmelden.');
+  if (/password.*(6|characters)/i.test(message)) return tr('Das Passwort braucht mindestens 6 Zeichen.');
+  if (/rate limit|too many/i.test(message)) return tr('Zu viele Versuche – bitte kurz warten.');
   return message;
 }
 
 /** Anmelden mit E-Mail + Passwort (funktioniert auch in der installierten iPhone-App ohne Mail-Link) */
 export async function signInWithPassword(email: string, password: string) {
-  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(authError(error.message));
 }
 
 /** Konto anlegen; liefert true, wenn die E-Mail erst bestätigt werden muss */
 export async function signUpWithPassword(email: string, password: string): Promise<boolean> {
-  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
   const redirect = window.location.origin + window.location.pathname;
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -157,7 +158,7 @@ export async function signUpWithPassword(email: string, password: string): Promi
 /** Mail mit Link zum Zurücksetzen des Passworts schicken */
 export async function requestPasswordReset(email: string) {
   const c = recoveryClient();
-  if (!c) throw new Error('Cloud nicht konfiguriert');
+  if (!c) throw new Error(tr('Cloud nicht konfiguriert'));
   const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
   if (error) throw new Error(authError(error.message));
 }
@@ -165,8 +166,8 @@ export async function requestPasswordReset(email: string) {
 /** Neues Passwort mit den Tokens aus dem Mail-Link setzen (ohne diesen Browser anzumelden) */
 export async function setNewPassword(accessToken: string, refreshToken: string, password: string) {
   const c = recoveryClient();
-  if (!c) throw new Error('Cloud nicht konfiguriert');
-  const badLink = 'Der Link ist abgelaufen oder ungültig – bitte fordere unter Profil einen neuen an.';
+  if (!c) throw new Error(tr('Cloud nicht konfiguriert'));
+  const badLink = tr('Der Link ist abgelaufen oder ungültig – bitte fordere unter Profil einen neuen an.');
   try {
     const { error: e1 } = await c.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
     if (e1) throw e1;
@@ -174,7 +175,7 @@ export async function setNewPassword(accessToken: string, refreshToken: string, 
     throw new Error(/expired|invalid|jwt|session/i.test((e as Error).message) ? badLink : (e as Error).message);
   }
   const { error } = await c.auth.updateUser({ password });
-  if (error) throw new Error(/different from the old/i.test(error.message) ? 'Das neue Passwort muss sich vom alten unterscheiden.' : authError(error.message));
+  if (error) throw new Error(/different from the old/i.test(error.message) ? tr('Das neue Passwort muss sich vom alten unterscheiden.') : authError(error.message));
 }
 
 /** Konto endgültig löschen: alle privaten Daten auf dem Server und auf diesem Gerät, dazu der Login */

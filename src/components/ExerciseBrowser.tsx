@@ -1,3 +1,4 @@
+import { tr, trName } from '../i18n';
 /**
  * Übungsauswahl in zwei Ebenen statt einer langen Liste:
  *  1. Muskelgruppen – die zum Trainingstag passenden oben, alles eingeklappt
@@ -36,7 +37,21 @@ export function ExerciseBrowser({
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
   const sections = useMemo(() => muscleSections(exercises), [exercises]);
-  const hits = useMemo(() => (t ? variantGroups(exercises.filter((e) => e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t))) : []), [exercises, t]);
+  const hits = useMemo(
+    () =>
+      t
+        ? variantGroups(
+            exercises.filter(
+              (e) =>
+                e.name.toLowerCase().includes(t) ||
+                trName(e.name).toLowerCase().includes(t) ||
+                e.muscleGroup?.toLowerCase().includes(t) ||
+                trName(e.muscleGroup).toLowerCase().includes(t),
+            ),
+          )
+        : [],
+    [exercises, t],
+  );
 
   const row = (g: VariantGroup<Exercise>) => {
     const single = g.variants.length === 1;
@@ -94,10 +109,10 @@ export function ExerciseBrowser({
 
   return (
     <div>
-      <SearchField value={q} onChange={setQ} placeholder="Übung suchen, z. B. „Latzug“" />
+      <SearchField value={q} onChange={setQ} placeholder={tr('Übung suchen, z. B. „Latzug“')} />
       {t ? (
         <>
-          {hits.length ? <ul className="divide-y divide-slate-800">{hits.map(row)}</ul> : !create && <p className="mb-3 text-sm text-slate-500">Keine Übung gefunden.</p>}
+          {hits.length ? <ul className="divide-y divide-slate-800">{hits.map(row)}</ul> : !create && <p className="mb-3 text-sm text-slate-500">{tr('Keine Übung gefunden.')}</p>}
           {create && (
             <QuickCreate
               query={q}

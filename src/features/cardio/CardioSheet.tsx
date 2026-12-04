@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /** Ein einziges Formular für Cardio – eigenständig oder als Teil eines Krafttrainings. */
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -10,7 +11,13 @@ import { fmtNumber, parseNum } from '../../domain/units';
 import { CARDIO_KINDS, cardioKind, type CardioEntry } from '../../model/types';
 
 /** Cardio-Arten mit 3D-Ansicht (gleiche IDs wie im Übungskatalog) */
-const CATALOG_IDS = new Map([['treadmill', 'treadmill'], ['bike', 'bike'], ['cross-trainer', 'cross-trainer'], ['rower', 'rower'], ['stairs', 'stair-climber']]);
+const CATALOG_IDS = new Map([
+  ['treadmill', 'treadmill'],
+  ['bike', 'bike'],
+  ['cross-trainer', 'cross-trainer'],
+  ['rower', 'rower'],
+  ['stairs', 'stair-climber'],
+]);
 
 export function CardioSheet({
   open,
@@ -69,7 +76,7 @@ export function CardioSheet({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={entry ? 'Cardio bearbeiten' : 'Cardio eintragen'}>
+    <Modal open={open} onClose={onClose} title={entry ? tr('Cardio bearbeiten') : tr('Cardio eintragen')}>
       <div className="space-y-4">
         <div className="grid grid-cols-5 gap-1.5">
           {CARDIO_KINDS.map((c) => (
@@ -89,19 +96,19 @@ export function CardioSheet({
             <TechnikButton exercise={{ id: CATALOG_IDS.get(kind)!, name: CARDIO_KINDS.find((c) => c.id === kind)?.label ?? kind }} />
           </div>
         )}
-        <Stepper label="Dauer (min)" value={minutes} onChange={setMinutes} step={5} />
+        <Stepper label={tr('Dauer (min)')} value={minutes} onChange={setMinutes} step={5} />
         <div className="grid grid-cols-2 gap-2">
           {k.distance && (
-            <Field label="Distanz (km)">
+            <Field label={tr('Distanz (km)')}>
               <input className="input text-center" inputMode="decimal" placeholder="optional" value={km} onChange={(e) => setKm(e.target.value)} />
             </Field>
           )}
-          <Field label="Kalorien">
+          <Field label={tr('Kalorien')}>
             <input className="input text-center" inputMode="numeric" placeholder="optional" value={kcal} onChange={(e) => setKcal(e.target.value)} />
           </Field>
         </div>
         {!sessionId && !entry?.sessionId && (
-          <Field label="Datum">
+          <Field label={tr('Datum')}>
             <input className="input" type="date" value={date} max={isoOf(Date.now())} onChange={(e) => setDate(e.target.value)} />
           </Field>
         )}
@@ -114,11 +121,11 @@ export function CardioSheet({
                 onClose();
               }}
             >
-              Löschen
+              {tr('Löschen')}
             </Button>
           )}
           <Button className="flex-1" disabled={!valid} onClick={submit}>
-            Speichern
+            {tr('Speichern')}
           </Button>
         </div>
       </div>

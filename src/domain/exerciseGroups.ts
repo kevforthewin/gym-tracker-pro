@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Übungslisten übersichtlich machen: erst Muskelgruppe, darin Übungen mit ihren Varianten in EINER Zeile
  * („Seitheben“ → Maschine · Kabel · KH). Reihenfolge wie im Training (siehe exerciseOrder).
@@ -28,7 +29,7 @@ export interface MuscleSection<T extends GroupEx> {
   groups: VariantGroup<T>[];
 }
 
-const variantLabel = (e: GroupEx, tags: string[]) => (tags.length ? tags.join(' ') : e.type === 'bodyweight' ? 'Körpergewicht' : 'Standard');
+const variantLabel = (e: GroupEx, tags: string[]) => (tags.length ? tags.join(' ') : e.type === 'bodyweight' ? tr('Körpergewicht') : 'Standard');
 
 /** Übungen gleicher Muskelgruppe und gleichen Grundnamens zusammenfassen */
 export function variantGroups<T extends GroupEx>(list: T[]): VariantGroup<T>[] {

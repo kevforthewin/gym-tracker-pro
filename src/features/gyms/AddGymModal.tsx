@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -32,10 +33,10 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Gym hinzufügen">
+    <Modal open={open} onClose={onClose} title={tr('Gym hinzufügen')}>
       {!creating ? (
         <div className="space-y-3">
-          <input className="input" placeholder="Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          <input className="input" placeholder={tr('Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
           <ul className="divide-y divide-slate-800">
             {results?.map((g) => (
               <li key={g.id}>
@@ -44,12 +45,12 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
                     <span className="block truncate">{g.name}</span>
                     <span className="block truncate text-xs text-slate-500">{[g.district ?? g.city, g.address].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="shrink-0 text-sm text-emerald-400">{mine?.has(g.id) ? '✓ dabei' : 'Übernehmen'}</span>
+                  <span className="shrink-0 text-sm text-emerald-400">{mine?.has(g.id) ? '✓ dabei' : tr('Übernehmen')}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {results?.length === 0 && <p className="text-sm text-slate-500">Nichts gefunden.</p>}
+          {results?.length === 0 && <p className="text-sm text-slate-500">{tr('Nichts gefunden.')}</p>}
           <Button
             variant="secondary"
             className="w-full"
@@ -58,35 +59,36 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
               setCreating(true);
             }}
           >
-            Neues Gym anlegen
+            {tr('Neues Gym anlegen')}
           </Button>
         </div>
       ) : (
         <div className="space-y-3">
-          <Field label="Name">
+          <Field label={tr('Name')}>
             <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="z. B. McFit Berlin-Mitte" />
           </Field>
-          <Field label="Kette (optional)">
+          <Field label={tr('Kette (optional)')}>
             <input className="input" value={form.chain} onChange={(e) => setForm({ ...form, chain: e.target.value })} placeholder="z. B. McFit" />
           </Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Stadt">
+            <Field label={tr('Stadt')}>
               <input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
             </Field>
-            <Field label="Straße (optional)">
+            <Field label={tr('Straße (optional)')}>
               <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </Field>
           </div>
           <p className="text-xs text-slate-500">
-            Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben
-            privat.
+            {tr(
+              'Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben privat.',
+            )}
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setCreating(false)}>
-              Zurück
+              {tr('Zurück')}
             </Button>
             <Button className="flex-1" disabled={!form.name.trim()} onClick={create}>
-              Anlegen
+              {tr('Anlegen')}
             </Button>
           </div>
         </div>

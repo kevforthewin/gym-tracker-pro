@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Trainingstag × Gym → konkrete Übungen und Geräte.
  *
@@ -112,9 +113,9 @@ export function resolveDay(items: DayInputItem[], ctx: DayContext): DayItem[] {
 }
 
 export const REASON_LABEL: Record<DayReason, string> = {
-  'last-here': 'zuletzt hier gemacht',
+  'last-here': tr('zuletzt hier gemacht'),
   'model-known': 'wie in einem anderen Gym',
-  machine: 'Gerät hier vorhanden',
+  machine: tr('Gerät hier vorhanden'),
   free: 'Freihantel',
-  missing: 'neu in diesem Gym',
+  missing: tr('neu in diesem Gym'),
 };

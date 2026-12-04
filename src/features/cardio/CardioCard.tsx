@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /** Cardio-Überblick im Fortschritt: Minuten pro Woche (8 Wochen) – nur sichtbar, wenn es Cardio gibt. */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
@@ -34,15 +35,15 @@ export function CardioCard() {
     <section className="rounded-card bg-slate-900 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">Cardio</h2>
-          <p className="text-xs text-slate-500">Minuten pro Woche · zählt nicht zum Krafttraining-Ziel</p>
+          <h2 className="text-lg font-bold">{tr('Cardio')}</h2>
+          <p className="text-xs text-slate-500">{tr('Minuten pro Woche · zählt nicht zum Krafttraining-Ziel')}</p>
         </div>
         <div className="text-right">
           <p className="text-2xl font-bold tabular-nums">
             {data.thisWeek}
-            <span className="ml-0.5 text-sm font-normal text-slate-500">min</span>
+            <span className="ml-0.5 text-sm font-normal text-slate-500">{tr('min')}</span>
           </p>
-          <p className="text-[11px] text-slate-500">diese Woche · Ø {fmtNumber(data.prev4, 0)} min</p>
+          <p className="text-[11px] text-slate-500">{tr('diese Woche · Ø {0} min', [fmtNumber(data.prev4, 0)])}</p>
         </div>
       </div>
       <div className="mt-3 h-24">
@@ -59,8 +60,7 @@ export function CardioCard() {
       </div>
       {data.top.length > 0 && (
         <p className="mt-2 text-xs text-slate-400">
-          8 Wochen: {data.top.map(([k, m]) => `${cardioKind(k).label} ${Math.round(m)} min`).join(' · ')}
-          {data.km > 0 && ` · ${fmtNumber(data.km, 1)} km`}
+          {tr('8 Wochen: {0}{1}', [data.top.map(([k, m]) => `${cardioKind(k).label} ${Math.round(m)} min`).join(' · '), data.km > 0 && ` · ${fmtNumber(data.km, 1)} km`])}
         </p>
       )}
     </section>

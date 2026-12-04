@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
@@ -64,17 +65,17 @@ export function PlanPage() {
   const share = async () => {
     const url = `${location.origin}${location.pathname}#/plan-import?d=${encodePlan(await exportPlan(id))}`;
     try {
-      if (navigator.share) await navigator.share({ title: `Trainingsplan: ${plan.name}`, url });
+      if (navigator.share) await navigator.share({ title: tr('Trainingsplan: {0}', [plan.name]), url });
       else {
         await navigator.clipboard.writeText(url);
-        setShareMsg('Link kopiert – schick ihn an wen du willst.');
+        setShareMsg(tr('Link kopiert – schick ihn an wen du willst.'));
       }
     } catch {
       /* Teilen abgebrochen */
     }
   };
   const deletePlan = async () => {
-    if (!(await askConfirm(`Plan „${plan.name}“ löschen? Bisherige Trainings bleiben erhalten.`, { ok: 'Löschen' }))) return;
+    if (!(await askConfirm(tr('Plan „{0}“ löschen? Bisherige Trainings bleiben erhalten.', [plan.name]), { ok: tr('Löschen') }))) return;
     await remove('plans', id);
     nav('/plan');
   };
@@ -86,19 +87,19 @@ export function PlanPage() {
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {isActive ? (
-              <span className="font-semibold text-emerald-400">Aktiver Plan</span>
+              <span className="font-semibold text-emerald-400">{tr('Aktiver Plan')}</span>
             ) : (
               <button type="button" className="chip bg-white px-3 py-1 text-sm text-black" onClick={() => setActivePlan(id)}>
-                <Check size={14} /> Als aktiven Plan nutzen
+                <Check size={14} /> {tr('Als aktiven Plan nutzen')}
               </button>
             )}
             <button type="button" className="flex items-center gap-1 text-slate-400" onClick={() => setRenaming(true)}>
-              <Pencil size={13} /> Name ändern
+              <Pencil size={13} /> {tr('Name ändern')}
             </button>
           </span>
         }
         back={() => nav('/plan')}
-        right={<Button onClick={addDay}>+ Tag</Button>}
+        right={<Button onClick={addDay}>{tr('+ Tag')}</Button>}
       />
       <div className="space-y-4">
         {days?.map((d) => {
@@ -124,11 +125,11 @@ export function PlanPage() {
                 <h2 className="text-lg font-bold">{d.name}</h2>
                 <span className="flex">
                   {list.length > 1 && (
-                    <IconButton label={`${d.name} nach Muskel und Bewegung sortieren`} className="h-9 w-9 bg-transparent" onClick={() => sortDay(list)}>
+                    <IconButton label={tr('{0} nach Muskel und Bewegung sortieren', [d.name])} className="h-9 w-9 bg-transparent" onClick={() => sortDay(list)}>
                       <ArrowDownUp size={17} />
                     </IconButton>
                   )}
-                  <IconButton label={`Tag ${d.name} bearbeiten`} className="h-9 w-9 bg-transparent" onClick={() => setDayDialog({ day: d })}>
+                  <IconButton label={tr('Tag {0} bearbeiten', [d.name])} className="h-9 w-9 bg-transparent" onClick={() => setDayDialog({ day: d })}>
                     <MoreHorizontal size={18} />
                   </IconButton>
                 </span>
@@ -160,7 +161,7 @@ export function PlanPage() {
                 })}
               </ul>
               <Button variant="secondary" className="mt-2 w-full" onClick={() => setAdding(d)}>
-                + Übung
+                {tr('+ Übung')}
               </Button>
             </Card>
           );
@@ -172,20 +173,20 @@ export function PlanPage() {
         onClick={() => setMore(!more)}
         aria-expanded={more}
       >
-        Mehr: Wochenvolumen, Deload, Teilen <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Wochenvolumen, Deload, Teilen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
       </button>
       {more && (
         <div className="space-y-4">
           {days && pdes && exercises && <PlanVolumeCard days={days} pdes={pdes} exercises={exercises} />}
           <DeloadCard plan={plan} />
           <Button variant="secondary" className="w-full" onClick={share}>
-            <Share2 size={18} /> Plan teilen
+            <Share2 size={18} /> {tr('Plan teilen')}
           </Button>
           {shareMsg && <p className="text-sm text-emerald-400">{shareMsg}</p>}
         </div>
       )}
       <button type="button" className="mt-8 w-full py-2 text-sm text-red-400" onClick={deletePlan}>
-        Plan löschen
+        {tr('Plan löschen')}
       </button>
       {dayDialog && (
         <DayDialog
@@ -207,7 +208,7 @@ export function PlanPage() {
           }}
           onMove={(dir) => dayDialog.day && moveDay(dayDialog.day, dir)}
           onDelete={async () => {
-            if (!dayDialog.day || !(await askConfirm(`Tag „${dayDialog.day.name}“ löschen? Bisherige Trainings bleiben erhalten.`, { ok: 'Löschen' }))) return;
+            if (!dayDialog.day || !(await askConfirm(tr('Tag „{0}“ löschen? Bisherige Trainings bleiben erhalten.', [dayDialog.day.name]), { ok: tr('Löschen') }))) return;
             await remove('planDays', dayDialog.day.id);
             setDayDialog(null);
           }}
@@ -215,7 +216,7 @@ export function PlanPage() {
       )}
       {renaming && (
         <NameDialog
-          title="Plan umbenennen"
+          title={tr('Plan umbenennen')}
           initial={plan.name}
           onClose={() => setRenaming(false)}
           onSave={async (name) => {
@@ -276,16 +277,16 @@ function PdeRow({
               type="button"
               className="mt-1 mr-1.5 inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400"
               onClick={() => showIn(g.id)}
-              aria-label={`In ${g.name} wieder zeigen`}
+              aria-label={tr('In {0} wieder zeigen', [g.name])}
             >
-              nicht in {g.name} <X size={11} />
+              {tr('nicht in')} {g.name} <X size={11} />
             </button>
           ))}
         </div>
         {prev && (
           <button
             type="button"
-            aria-label="Nach oben"
+            aria-label={tr('Nach oben')}
             className="px-2 text-slate-500"
             onClick={async () => {
               await patch('planDayExercises', pde.id, { order: prev.order });
@@ -297,7 +298,7 @@ function PdeRow({
             <ArrowUp size={16} />
           </button>
         )}
-        <button type="button" aria-label="Entfernen" className="px-2 text-slate-500" onClick={() => both.forEach((x) => remove('planDayExercises', x.id))}>
+        <button type="button" aria-label={tr('Entfernen')} className="px-2 text-slate-500" onClick={() => both.forEach((x) => remove('planDayExercises', x.id))}>
           <X size={16} />
         </button>
       </div>
@@ -305,7 +306,7 @@ function PdeRow({
         <div className="mt-2 flex items-end gap-2">
           {(['sets', 'repMin', 'repMax'] as const).map((k) => (
             <label key={k} className="flex-1">
-              <span className="label text-xs">{k === 'sets' ? 'Sätze' : k === 'repMin' ? 'Wdh. min' : 'Wdh. max'}</span>
+              <span className="label text-xs">{k === 'sets' ? tr('Sätze') : k === 'repMin' ? tr('Wdh. min') : tr('Wdh. max')}</span>
               <input className="input text-center" inputMode="numeric" value={v[k]} onChange={(e) => setV({ ...v, [k]: Number(e.target.value) || 0 })} />
             </label>
           ))}
@@ -363,18 +364,18 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
   };
 
   return (
-    <Modal open onClose={onClose} title={`Übungen für ${day.name}`}>
+    <Modal open onClose={onClose} title={tr('Übungen für {0}', [day.name])}>
       <CleanupHint />
       <ExerciseBrowser
         exercises={base}
         prefer={splitOfDayName(day.name)}
         isOn={(id) => picked.includes(id)}
         onToggle={toggle}
-        note={(id) => (inDay?.has(id) ? 'schon im Tag' : undefined)}
+        note={(id) => (inDay?.has(id) ? tr('schon im Tag') : undefined)}
         create
       />
       <button type="button" className="mb-2 w-full py-2 text-left text-xs font-semibold text-slate-500" onClick={() => setSlotsOpen(!slotsOpen)}>
-        {slotsOpen ? '▾' : '▸'} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)
+        {tr('{0} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)', [slotsOpen ? '▾' : '▸'])}
       </button>
       {slotsOpen && (
         <div className="mb-3 flex flex-wrap gap-1.5">
@@ -387,14 +388,14 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
       )}
       <div className="sticky bottom-0 -mx-5 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
         <Button className="w-full" disabled={!picked.length} onClick={addAll}>
-          {picked.length ? `${picked.length} ${picked.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen antippen zum Auswählen'}
+          {picked.length ? tr('{0} {1} hinzufügen', [picked.length, picked.length === 1 ? tr('Übung') : tr('Übungen')]) : tr('Übungen antippen zum Auswählen')}
         </Button>
       </div>
     </Modal>
   );
 }
 
-const DAY_NAMES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Ganzkörper'];
+const DAY_NAMES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', tr('Ganzkörper')];
 
 /** Trainingstag anlegen oder bearbeiten (Name, Reihenfolge, löschen) */
 function DayDialog({
@@ -416,9 +417,9 @@ function DayDialog({
 }) {
   const [name, setName] = useState(day?.name ?? '');
   return (
-    <Modal open onClose={onClose} title={day ? 'Trainingstag' : 'Neuer Trainingstag'}>
+    <Modal open onClose={onClose} title={day ? tr('Trainingstag') : tr('Neuer Trainingstag')}>
       <label className="block">
-        <span className="label">Name</span>
+        <span className="label">{tr('Name')}</span>
         <input className="input" value={name} autoFocus={!day} placeholder="z. B. Push" onChange={(e) => setName(e.target.value)} />
       </label>
       {!day && (
@@ -431,20 +432,20 @@ function DayDialog({
         </div>
       )}
       <Button className="mt-4 w-full" disabled={!name.trim()} onClick={() => onSave(name.trim())}>
-        {day ? 'Speichern' : 'Anlegen und Übungen wählen'}
+        {day ? tr('Speichern') : tr('Anlegen und Übungen wählen')}
       </Button>
       {day && (
         <div className="mt-3 space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" disabled={index <= 0} onClick={() => onMove(-1)}>
-              <ArrowUp size={16} /> Nach oben
+              <ArrowUp size={16} /> {tr('Nach oben')}
             </Button>
             <Button variant="secondary" disabled={index >= count - 1} onClick={() => onMove(1)}>
-              <ArrowDown size={16} /> Nach unten
+              <ArrowDown size={16} /> {tr('Nach unten')}
             </Button>
           </div>
           <Button variant="ghost" className="w-full text-red-400" onClick={onDelete}>
-            Tag löschen
+            {tr('Tag löschen')}
           </Button>
         </div>
       )}
@@ -458,7 +459,7 @@ function NameDialog({ title, initial, onClose, onSave }: { title: string; initia
     <Modal open onClose={onClose} title={title}>
       <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
       <Button className="mt-4 w-full" disabled={!name.trim()} onClick={() => onSave(name.trim())}>
-        Speichern
+        {tr('Speichern')}
       </Button>
     </Modal>
   );

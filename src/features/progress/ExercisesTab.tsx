@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /** Fortschritt → Übungen: angeheftete Charts und alle trainierten Übungen mit Entwicklung. */
 import { useMemo, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
@@ -58,7 +59,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         last: last.v,
         lastTs: last.ts,
         pct: pts.length > 1 && first > 0 ? (last.v - first) / first : null,
-        unit: bw ? 'Wdh.' : 'kg',
+        unit: bw ? tr('Wdh.') : 'kg',
       });
     }
     return out;
@@ -76,7 +77,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         <span className="min-w-0 flex-1">
           <ExerciseName name={r.name} className="text-sm font-semibold" />
           <span className="block text-xs text-slate-500">
-            {r.sessions} {r.sessions === 1 ? 'Training' : 'Trainings'} · zuletzt {fmtShortDate(r.lastTs)}
+            {tr(r.sessions === 1 ? '{0} Training · zuletzt {1}' : '{0} Trainings · zuletzt {1}', [r.sessions, fmtShortDate(r.lastTs)])}
           </span>
         </span>
         <span className="shrink-0 text-right">
@@ -100,25 +101,25 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
       <ProgressCards onOpen={onOpen} />
 
       <div className="mb-2 mt-6 flex items-center justify-between">
-        <h2 className="text-xl font-bold">Alle Übungen</h2>
+        <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
         <span className="text-xs text-slate-500">{rows.length}</span>
       </div>
-      <SearchField value={q} onChange={setQ} placeholder="Übung suchen" />
+      <SearchField value={q} onChange={setQ} placeholder={tr('Übung suchen')} />
       {t ? (
         filtered.length ? (
           <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">{[...filtered].sort(byName).map(row)}</ul>
         ) : (
-          <p className="text-sm text-slate-500">Nichts gefunden.</p>
+          <p className="text-sm text-slate-500">{tr('Nichts gefunden.')}</p>
         )
       ) : (
         <>
           {recent.length > 0 && (
             <section className="mb-4">
-              <h3 className="label">Zuletzt trainiert</h3>
+              <h3 className="label">{tr('Zuletzt trainiert')}</h3>
               <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">{recent.map(row)}</ul>
             </section>
           )}
-          <h3 className="label">Nach Muskel</h3>
+          <h3 className="label">{tr('Nach Muskel')}</h3>
           <MuscleAccordion
             sections={MUSCLE_ORDER.map((m) => ({ m, list: rows.filter((r) => canonMuscle(r.muscle ?? '') === m).sort(byName) }))
               .concat([{ m: 'Sonstiges', list: rows.filter((r) => !MUSCLE_ORDER.includes(canonMuscle(r.muscle ?? ''))).sort(byName) }])
@@ -132,7 +133,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           />
         </>
       )}
-      <p className="mt-3 text-[11px] text-slate-500">Wert: bestes geschätztes Maximalgewicht (1RM) im letzten Training · Veränderung seit dem ersten Training.</p>
+      <p className="mt-3 text-[11px] text-slate-500">{tr('Wert: bestes geschätztes Maximalgewicht (1RM) im letzten Training · Veränderung seit dem ersten Training.')}</p>
     </>
   );
 }

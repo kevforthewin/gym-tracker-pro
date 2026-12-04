@@ -1,3 +1,4 @@
+import { tr, trName } from '../i18n';
 /** Einstiege in „Technik“: Vorschaubild-Kachel und Text-Button – öffnen die 3D-Ansicht der Übung */
 import { useState } from 'react';
 import { Rotate3d } from 'lucide-react';
@@ -33,7 +34,7 @@ export function TechnikTile({ exercise, size = 'md', className = '' }: { exercis
           e.stopPropagation();
           t.open();
         }}
-        aria-label={`Technik: ${exercise.name}`}
+        aria-label={tr('Technik: {0}', [trName(exercise.name)])}
         className={`relative shrink-0 overflow-hidden rounded-xl bg-slate-900 ring-1 ring-slate-700/60 active:scale-95 ${dim} ${className}`}
       >
         <img src={t.thumb} alt="" loading="lazy" className="h-full w-full scale-110 object-cover" />
@@ -60,7 +61,7 @@ export function TechnikButton({ exercise, className = '' }: { exercise: Ex; clas
         }}
         className={`inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-1 text-xs font-semibold text-orange-300 active:scale-95 ${className}`}
       >
-        <Rotate3d size={13} strokeWidth={2.2} /> Technik
+        <Rotate3d size={13} strokeWidth={2.2} /> {tr('Technik')}
       </button>
       {t.modal}
     </>

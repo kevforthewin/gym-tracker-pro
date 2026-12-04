@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { ExerciseName } from '../../components/ExerciseName';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -25,22 +26,23 @@ export function PlanImportPage() {
   if (parsed.error || !parsed.plan)
     return (
       <>
-        <PageHeader title="Plan übernehmen" back={() => nav('/plan')} />
-        <EmptyState title={parsed.error ?? 'Kein Plan im Link.'} />
+        <PageHeader title={tr('Plan übernehmen')} back={() => nav('/plan')} />
+        <EmptyState title={parsed.error ?? tr('Kein Plan im Link.')} />
       </>
     );
   const p = parsed.plan;
-  const nameOf = (s: string | undefined, e: string) =>
-    slotById(s)?.label ?? exercises?.get(e) ?? p.ex?.find((x) => x.id === e)?.name ?? 'Unbekannte Übung';
+  const nameOf = (s: string | undefined, e: string) => slotById(s)?.label ?? exercises?.get(e) ?? p.ex?.find((x) => x.id === e)?.name ?? tr('Unbekannte Übung');
 
   return (
     <>
-      <PageHeader title={p.name} subtitle="Geteilter Plan" back={() => nav('/plan')} />
+      <PageHeader title={p.name} subtitle={tr('Geteilter Plan')} back={() => nav('/plan')} />
       <div className="space-y-3">
         <p className="text-sm text-slate-400">
-          {p.days.length} Trainingstage
-          {p.perWeek ? ` · ${p.perWeek}× pro Woche` : ''}
-          {p.deloadEvery ? ` · Deload alle ${p.deloadEvery} Wochen` : ''}
+          {tr('{0} Trainingstage{1}{2}', [
+            p.days.length,
+            p.perWeek ? tr(' · {0}× pro Woche', [p.perWeek]) : '',
+            p.deloadEvery ? tr(' · Deload alle {0} Wochen', [p.deloadEvery]) : '',
+          ])}
         </p>
         {p.days.map((d, i) => (
           <Card key={i}>
@@ -68,9 +70,9 @@ export function PlanImportPage() {
             nav(`/plan/${plan.id}`, { replace: true });
           }}
         >
-          Plan übernehmen
+          {tr('Plan übernehmen')}
         </Button>
-        <p className="text-center text-xs text-slate-500">Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.</p>
+        <p className="text-center text-xs text-slate-500">{tr('Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.')}</p>
       </div>
     </>
   );

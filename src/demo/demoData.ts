@@ -5,6 +5,7 @@
 import { db, getMeta, setMeta } from '../local/db';
 import type { CardioEntry, Gym, GymMachine, Plan, PlanDay, PlanDayExercise, Session, SetEntry, UserGym } from '../model/types';
 import { isoOf } from '../domain/dashboard';
+import { tr } from '../i18n';
 
 const DEMO_USER = 'demo';
 const KEY = 'demoIds';
@@ -16,8 +17,8 @@ export async function loadDemo(now = Date.now()) {
   if (await hasDemo()) return;
   const t = 0;
   const gyms: Gym[] = [
-    { id: 'demo-gym-a', name: 'Beispiel-Gym Mitte', chain: 'Demo', city: 'Berlin', updatedAt: t },
-    { id: 'demo-gym-b', name: 'Beispiel-Gym Nord', chain: 'Demo', city: 'Berlin', updatedAt: t },
+    { id: 'demo-gym-a', name: tr('Beispiel-Gym Mitte'), chain: 'Demo', city: 'Berlin', updatedAt: t },
+    { id: 'demo-gym-b', name: tr('Beispiel-Gym Nord'), chain: 'Demo', city: 'Berlin', updatedAt: t },
   ];
   const m = (id: string, gymId: string, exerciseId: string, label: string, modelId?: string, step = 2.5): GymMachine => ({
     id,
@@ -30,18 +31,18 @@ export async function loadDemo(now = Date.now()) {
     createdBy: DEMO_USER,
   });
   const machines: GymMachine[] = [
-    m('demo-a-cp', 'demo-gym-a', 'chest-press', 'Brustpresse', 'hoist--rs-2301'),
-    m('demo-a-lat', 'demo-gym-a', 'lat-pulldown', 'Latzug', 'matrix--g7-s33'),
-    m('demo-a-row', 'demo-gym-a', 'seated-row', 'Rudern', 'matrix--g7-s34'),
-    m('demo-a-lp', 'demo-gym-a', 'leg-press', 'Beinpresse', 'gym80--pure-kraft--leg-press', 5),
-    m('demo-a-le', 'demo-gym-a', 'leg-extension', 'Beinstrecker', 'matrix--g7-s71'),
-    m('demo-a-sp', 'demo-gym-a', 'shoulder-press', 'Schulterpresse', 'hoist--rs-2501'),
-    m('demo-b-cp', 'demo-gym-b', 'chest-press', 'Brustpresse (hinten)', 'hoist--rs-2301'),
-    m('demo-b-lat', 'demo-gym-b', 'lat-pulldown', 'Latzug', 'hammer-strength--select-lat-pulldown'),
-    m('demo-b-lp', 'demo-gym-b', 'leg-press', 'Beinpresse', 'hammer-strength--select-seated-leg-press', 5),
+    m('demo-a-cp', 'demo-gym-a', 'chest-press', tr('Brustpresse'), 'hoist--rs-2301'),
+    m('demo-a-lat', 'demo-gym-a', 'lat-pulldown', tr('Latzug'), 'matrix--g7-s33'),
+    m('demo-a-row', 'demo-gym-a', 'seated-row', tr('Rudern'), 'matrix--g7-s34'),
+    m('demo-a-lp', 'demo-gym-a', 'leg-press', tr('Beinpresse'), 'gym80--pure-kraft--leg-press', 5),
+    m('demo-a-le', 'demo-gym-a', 'leg-extension', tr('Beinstrecker'), 'matrix--g7-s71'),
+    m('demo-a-sp', 'demo-gym-a', 'shoulder-press', tr('Schulterpresse'), 'hoist--rs-2501'),
+    m('demo-b-cp', 'demo-gym-b', 'chest-press', tr('Brustpresse (hinten)'), 'hoist--rs-2301'),
+    m('demo-b-lat', 'demo-gym-b', 'lat-pulldown', tr('Latzug'), 'hammer-strength--select-lat-pulldown'),
+    m('demo-b-lp', 'demo-gym-b', 'leg-press', tr('Beinpresse'), 'hammer-strength--select-seated-leg-press', 5),
   ];
   const userGyms: UserGym[] = gyms.map((g) => ({ id: `demo-ug-${g.id}`, gymId: g.id, userId: DEMO_USER, updatedAt: t }));
-  const plan: Plan = { id: 'demo-plan', name: 'Beispiel: Push / Pull / Legs', order: 99, userId: DEMO_USER, updatedAt: t };
+  const plan: Plan = { id: 'demo-plan', name: tr('Beispiel: Push / Pull / Legs'), order: 99, userId: DEMO_USER, updatedAt: t };
   const days: PlanDay[] = ['Push', 'Pull', 'Legs'].map((name, i) => ({ id: `demo-day-${i}`, planId: plan.id, name, order: i, userId: DEMO_USER, updatedAt: t }));
   const dayEx: [number, string][] = [
     [0, 'chest-press'],
@@ -65,7 +66,15 @@ export async function loadDemo(now = Date.now()) {
   }));
 
   // 8 Wochen, 3× pro Woche, abwechselnd Gym A / B; Gewichte steigen langsam
-  const base: Record<string, number> = { 'chest-press': 45, 'shoulder-press': 30, 'db-bench-press': 20, 'lat-pulldown': 50, 'seated-row': 45, 'leg-press': 110, 'leg-extension': 40 };
+  const base: Record<string, number> = {
+    'chest-press': 45,
+    'shoulder-press': 30,
+    'db-bench-press': 20,
+    'lat-pulldown': 50,
+    'seated-row': 45,
+    'leg-press': 110,
+    'leg-extension': 40,
+  };
   const sessions: Session[] = [];
   const sets: SetEntry[] = [];
   const DAY = 86400000;
@@ -106,7 +115,18 @@ export async function loadDemo(now = Date.now()) {
   const cardio: CardioEntry[] = [];
   sessions.forEach((s, i) => {
     if (i % 2 === 0)
-      cardio.push({ id: `demo-c-${s.id}`, date: isoOf(s.startedAt), kind: 'treadmill', durationMin: 10, distanceKm: 1.4, sessionId: s.id, gymId: s.gymId, createdAt: s.startedAt, userId: DEMO_USER, updatedAt: t });
+      cardio.push({
+        id: `demo-c-${s.id}`,
+        date: isoOf(s.startedAt),
+        kind: 'treadmill',
+        durationMin: 10,
+        distanceKm: 1.4,
+        sessionId: s.id,
+        gymId: s.gymId,
+        createdAt: s.startedAt,
+        userId: DEMO_USER,
+        updatedAt: t,
+      });
   });
   for (let w = 0; w < 8; w++) {
     const ts = now - (54 - w * 7) * DAY + 8 * 3600000;
@@ -143,7 +163,10 @@ export async function removeDemo() {
   const ids = await getMeta<Ids>(KEY);
   if (!ids) return;
   const demoSessions = new Set([...ids.sessions, ...(await db.sessions.where('gymId').anyOf(ids.gyms).primaryKeys())]);
-  const extraSets = await db.sets.where('sessionId').anyOf([...demoSessions]).primaryKeys();
+  const extraSets = await db.sets
+    .where('sessionId')
+    .anyOf([...demoSessions])
+    .primaryKeys();
   const extraCardio = (await db.cardio.toArray()).filter((c) => c.sessionId && demoSessions.has(c.sessionId)).map((c) => c.id);
   await db.transaction('rw', [db.gyms, db.gymMachines, db.userGyms, db.plans, db.planDays, db.planDayExercises, db.sessions, db.sets, db.cardio, db.meta, db.outbox], async () => {
     for (const [table, list] of Object.entries(ids)) await db.table(table).bulkDelete(list);

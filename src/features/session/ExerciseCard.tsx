@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
 import { useState, type ReactNode } from 'react';
@@ -140,8 +141,8 @@ export function ExerciseCard({
         ? LEVEL_LABEL.free
         : `${LEVEL_LABEL.machine} · ${fmtDate(used.sessions.at(-1)!.date)}`
     : info?.levels.exercise.sessions.length
-      ? 'Neues Gerät – Startgewicht wählen'
-      : 'Erstes Mal';
+      ? tr('Neues Gerät – Startgewicht wählen')
+      : tr('Erstes Mal');
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
@@ -165,17 +166,17 @@ export function ExerciseCard({
     ? ''
     : target.reason === 'increase'
       ? firstTarget?.weightKg !== undefined && previous[0]?.weightKg !== undefined && firstTarget.weightKg > (previous[0].weightKg ?? 0)
-        ? `Mehr Gewicht: ${fmtSet(exercise.type, { weightKg: firstTarget.weightKg })}`
+        ? tr('Mehr Gewicht: {0}', [fmtSet(exercise.type, { weightKg: firstTarget.weightKg })])
         : 'Steigern'
       : target.reason === 'repeat'
-        ? 'Gleiches Gewicht, 1–2 Wdh. mehr'
+        ? tr('Gleiches Gewicht, 1–2 Wdh. mehr')
         : target.reason === 'deload'
-          ? 'Deload: leichter trainieren'
+          ? tr('Deload: leichter trainieren')
           : info?.estimate
-            ? `Schätzung: ${fmtSet(exercise.type, { weightKg: info.estimate.weightKg })}`
+            ? tr('Schätzung: {0}', [fmtSet(exercise.type, { weightKg: info.estimate.weightKg })])
             : orientation
-              ? 'Neues Gerät – Startgewicht wählen'
-              : 'Erstes Mal – Startgewicht wählen';
+              ? tr('Neues Gerät – Startgewicht wählen')
+              : tr('Erstes Mal – Startgewicht wählen');
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht „Gerät hier“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -183,14 +184,14 @@ export function ExerciseCard({
     ? sameName
       ? linkedGym
         ? `wie in ${linkedGym}`
-        : 'Gerät hier'
+        : tr('Gerät hier')
       : machine.label
     : exercise.freeWeight
-      ? 'Freihantel'
+      ? tr('Freihantel')
       : needsMachine
-        ? 'Gerät wählen'
-        : 'Gerät hier';
-  const subText = machine && !sameName && linkedGym ? `wie in ${linkedGym}` : !machine && exercise.freeWeight ? 'alle Gyms' : undefined;
+        ? tr('Gerät wählen')
+        : tr('Gerät hier');
+  const subText = machine && !sameName && linkedGym ? tr('wie in {0}', [linkedGym]) : !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
 
   // ohne Gerät und ohne Auswahl gibt es nichts zu wählen – „Gerät hier“ wäre nur Rauschen (benennen geht über „…“)
   const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight;
@@ -208,7 +209,7 @@ export function ExerciseCard({
     <div className={`flex items-baseline gap-2 ${pair === 'first' ? 'mt-3' : ''}`}>
       <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-slate-300">
         {done && <Check size={14} className="mr-0.5 inline text-emerald-400" strokeWidth={3} />}
-        {sideSplit.side === 'links' ? 'Links' : 'Rechts'}
+        {sideSplit.side === 'links' ? tr('Links') : tr('Rechts')}
       </span>
       <span className="min-w-0">{machineButton}</span>
     </div>
@@ -236,7 +237,7 @@ export function ExerciseCard({
             <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                aria-label="Optionen"
+                aria-label={tr('Optionen')}
                 onClick={() => setMenu(true)}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 active:bg-slate-800"
               >
@@ -245,7 +246,7 @@ export function ExerciseCard({
               {onCollapse && (
                 <button
                   type="button"
-                  aria-label="Zuklappen"
+                  aria-label={tr('Zuklappen')}
                   onClick={onCollapse}
                   className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 active:bg-slate-800"
                 >
@@ -266,28 +267,26 @@ export function ExerciseCard({
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${HINT_STYLE[target.reason]}`}>
             <HintIcon size={14} strokeWidth={2.2} /> {hint}
           </span>
-          {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label="Notiz vorhanden" />}
+          {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label={tr('Notiz vorhanden')} />}
           <Info size={14} className="ml-auto shrink-0 text-slate-600" />
         </button>
       )}
       {target && details && (
         <div className="mt-2 space-y-1 rounded-2xl bg-black/40 px-3 py-2 text-xs text-slate-400">
           <p>
-            <span className="text-slate-300">Ziel:</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
+            <span className="text-slate-300">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
           </p>
           <p>{target.message}</p>
-          <p>Vergleich: {levelText}</p>
+          <p>{tr('Vergleich: {0}', [levelText])}</p>
           {info?.estimate && (
             <p>
-              Geschätzt aus {info.estimate.fromName} (Maximalkraft ≈ {fmtNumber(info.estimate.fromE1rm, 0)} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im
-              nächsten Satz.
+              {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Satz.', [
+                info.estimate.fromName,
+                fmtNumber(info.estimate.fromE1rm, 0),
+              ])}
             </p>
           )}
-          {orientation && (
-            <p>
-              Orientierung (anderes Gerät, {fmtDate(orientation.date)}): {orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')}
-            </p>
-          )}
+          {orientation && <p>{tr('Orientierung (anderes Gerät, {0}): {1}', [fmtDate(orientation.date), orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')])}</p>}
           {note && (
             <p className="flex items-center gap-1 italic">
               <StickyNote size={12} /> {note}
@@ -299,7 +298,7 @@ export function ExerciseCard({
       {elsewhere && sets.length === 0 && (
         <div className="mt-3 rounded-2xl bg-sky-500/10 p-3 text-sm">
           <p className="text-sky-100">
-            <span className="font-semibold text-white">Dieselbe Maschine wie in {elsewhereGym ?? 'deinem anderen Gym'}?</span> Dort zuletzt{' '}
+            <span className="font-semibold text-white">{tr('Dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span> {tr('Dort zuletzt')}{' '}
             {elsewhere.sets
               .slice(0, 1)
               .map((x) => fmtSet(exercise.type, x))
@@ -308,13 +307,13 @@ export function ExerciseCard({
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
-              Ja, dieselbe
+              {tr('Ja, dieselbe')}
             </Button>
             <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>
-              Nein, andere
+              {tr('Nein, andere')}
             </Button>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">Bei „Ja“ gelten deine Gewichte von dort auch hier.</p>
+          <p className="mt-1.5 text-xs text-slate-500">{tr('Bei „Ja“ gelten deine Gewichte von dort auch hier.')}</p>
         </div>
       )}
 
@@ -335,7 +334,7 @@ export function ExerciseCard({
         </div>
       )}
 
-      <Modal open={menu} onClose={() => setMenu(false)} title={exercise.name}>
+      <Modal open={menu} onClose={() => setMenu(false)} title={trName(exercise.name)}>
         <div className="space-y-2">
           {onSkip && sets.length === 0 && (
             <Button
@@ -346,12 +345,12 @@ export function ExerciseCard({
                 onSkip();
               }}
             >
-              <X size={18} /> Heute überspringen
+              <X size={18} /> {tr('Heute überspringen')}
             </Button>
           )}
           {slot && (
             <section className="mb-2">
-              <h3 className="label">Übung für „{slot.label}“</h3>
+              <h3 className="label">{tr('Übung für „{0}“', [slot.label])}</h3>
               <ul className="divide-y divide-slate-800 rounded-2xl bg-slate-800/50">
                 {slot.options.map((o) => (
                   <li key={o.exercise.id}>
@@ -365,9 +364,9 @@ export function ExerciseCard({
                     >
                       <span>
                         {o.exercise.id === exercise.id && '✓ '}
-                        {o.exercise.name}
+                        {trName(o.exercise.name)}
                       </span>
-                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? 'Freihantel' : o.inGym ? 'schon hier gemacht' : ''}</span>
+                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? tr('Freihantel') : o.inGym ? tr('schon hier gemacht') : ''}</span>
                     </button>
                   </li>
                 ))}
@@ -382,7 +381,7 @@ export function ExerciseCard({
               onPickMachine();
             }}
           >
-            {machine || alternatives.length ? 'Gerät wechseln' : 'Gerät benennen'}
+            {machine || alternatives.length ? tr('Gerät wechseln') : tr('Gerät benennen')}
           </Button>
           {movement && (
             <Button
@@ -393,19 +392,19 @@ export function ExerciseCard({
                 setExplain(true);
               }}
             >
-              <Rotate3d size={18} /> Technik in 3D
+              <Rotate3d size={18} /> {tr('Technik in 3D')}
             </Button>
           )}
           <Button variant="secondary" className="w-full" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
-            <LineChart size={18} /> Fortschritt ansehen
+            <LineChart size={18} /> {tr('Fortschritt ansehen')}
           </Button>
           {onMove && (
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => onMove('up')}>
-                <ArrowUp size={16} /> Nach oben
+                <ArrowUp size={16} /> {tr('Nach oben')}
               </Button>
               <Button variant="secondary" onClick={() => onMove('down')}>
-                <ArrowDown size={16} /> Nach unten
+                <ArrowDown size={16} /> {tr('Nach unten')}
               </Button>
             </div>
           )}
@@ -418,12 +417,12 @@ export function ExerciseCard({
                 onRemove();
               }}
             >
-              Aus diesem Training entfernen
+              {tr('Aus diesem Training entfernen')}
             </Button>
           )}
           {plan && (plan.onExcludeGym || plan.onRemove || plan.onAdd) && (
             <section className="pt-2">
-              <h3 className="label">Trainingsplan „{plan.dayName}“ – dauerhaft</h3>
+              <h3 className="label">{tr('Trainingsplan „{0}“ – dauerhaft', [plan.dayName])}</h3>
               <div className="space-y-2">
                 {plan.onAdd && (
                   <Button
@@ -434,7 +433,7 @@ export function ExerciseCard({
                       plan.onAdd!();
                     }}
                   >
-                    Zum Plan hinzufügen
+                    {tr('Zum Plan hinzufügen')}
                   </Button>
                 )}
                 {plan.onExcludeGym && (
@@ -446,7 +445,7 @@ export function ExerciseCard({
                       plan.onExcludeGym!();
                     }}
                   >
-                    In {plan.gymName} nicht mehr zeigen
+                    {tr('In {0} nicht mehr zeigen', [plan.gymName])}
                   </Button>
                 )}
                 {plan.onRemove && (
@@ -454,12 +453,12 @@ export function ExerciseCard({
                     variant="ghost"
                     className="w-full text-red-400"
                     onClick={async () => {
-                      if (!(await askConfirm(`„${exercise.name}“ aus dem Plan „${plan.dayName}“ entfernen – für alle Gyms?`, { ok: 'Entfernen' }))) return;
+                      if (!(await askConfirm(tr('„{0}“ aus dem Plan „{1}“ entfernen – für alle Gyms?', [trName(exercise.name), plan.dayName]), { ok: tr('Entfernen') }))) return;
                       setMenu(false);
                       plan.onRemove!();
                     }}
                   >
-                    Aus dem Plan entfernen (alle Gyms)
+                    {tr('Aus dem Plan entfernen (alle Gyms)')}
                   </Button>
                 )}
               </div>
@@ -501,26 +500,26 @@ export function PickMachineModal({
   }, [exercise?.id, ids]);
   if (!exercise) return null;
   return (
-    <Modal open={open} onClose={onClose} title={`Gerät für ${exercise.name}`}>
+    <Modal open={open} onClose={onClose} title={tr('Gerät für {0}', [trName(exercise.name)])}>
       <ul className="divide-y divide-slate-800">
         {machines.map((m) => (
           <li key={m.id}>
             <button type="button" className="w-full py-2.5 text-left" onClick={() => onPick(m.id)}>
               {m.label}
-              {lastUse?.get(m.id) && <span className="block text-xs text-slate-500">zuletzt {fmtDate(lastUse.get(m.id)!)}</span>}
+              {lastUse?.get(m.id) && <span className="block text-xs text-slate-500">{tr('zuletzt {0}', [fmtDate(lastUse.get(m.id)!)])}</span>}
             </button>
           </li>
         ))}
         {exercise.freeWeight && (
           <li>
             <button type="button" className="w-full py-2.5 text-left" onClick={() => onPick(undefined)}>
-              Freihantel (ohne Gerät)
+              {tr('Freihantel (ohne Gerät)')}
             </button>
           </li>
         )}
       </ul>
       <div className="mt-3 rounded-2xl bg-slate-800/60 p-3">
-        <span className="label">{machines.length ? 'Anderes Gerät hier' : 'Gerät hier benennen (optional)'}</span>
+        <span className="label">{machines.length ? tr('Anderes Gerät hier') : tr('Gerät hier benennen (optional)')}</span>
         <div className="flex gap-2">
           <input className="input" placeholder="z. B. Matrix, hinten links" value={label} onChange={(e) => setLabel(e.target.value)} />
           <Button
@@ -531,7 +530,7 @@ export function PickMachineModal({
               setLabel('');
             }}
           >
-            Hinzufügen
+            {tr('Hinzufügen')}
           </Button>
         </div>
       </div>

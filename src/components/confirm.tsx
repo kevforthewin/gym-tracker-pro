@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Eigener Bestätigungsdialog statt window.confirm – in der installierten iPhone-App (Home-Bildschirm)
  * erscheinen System-Dialoge nicht zuverlässig, dann passiert beim Tippen scheinbar nichts.
@@ -31,11 +32,11 @@ export function ConfirmHost() {
     setReq(null);
   };
   return (
-    <Modal open={!!req} onClose={() => done(false)} title="Bist du sicher?">
+    <Modal open={!!req} onClose={() => done(false)} title={tr('Bist du sicher?')}>
       <p className="mb-4 text-[15px] leading-relaxed text-slate-300">{req?.message}</p>
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={() => done(false)}>
-          Abbrechen
+          {tr('Abbrechen')}
         </Button>
         <Button className={`flex-1 ${req?.danger ? '!bg-red-500 !text-white' : ''}`} onClick={() => done(true)}>
           {req?.ok}

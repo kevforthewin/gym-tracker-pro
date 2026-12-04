@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
@@ -89,37 +91,37 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader title="Training" subtitle={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} />
+      <PageHeader title={tr('Training')} subtitle={new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} />
       <DemoBanner />
       <HealthNotice />
       {deload?.active && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm">
           <span className="flex-1 text-sky-200">
-            <span className="block font-semibold text-white">Deload-Woche</span>
-            Diese Woche leichter trainieren: weniger Sätze, etwa 10 % weniger Gewicht.
+            <span className="block font-semibold text-white">{tr('Deload-Woche')}</span>
+            {tr('Diese Woche leichter trainieren: weniger Sätze, etwa 10 % weniger Gewicht.')}
           </span>
           <button type="button" className="shrink-0 font-semibold text-white" onClick={() => setDeloadThisWeek(false)}>
-            Normal trainieren
+            {tr('Normal trainieren')}
           </button>
         </div>
       )}
       {active && (
         <Link to={`/session/${active.id}`} className="mb-4 block rounded-card bg-emerald-500 p-4 font-semibold text-black">
-          ▶ Laufendes Training fortsetzen · {names?.day.get(active.planDayId ?? '') ?? 'Freies Training'}
+          {tr('▶ Laufendes Training fortsetzen · {0}', [names?.day.get(active.planDayId ?? '') ?? tr('Freies Training')])}
         </Link>
       )}
       <section className="mb-4 rounded-card bg-slate-900 p-4">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-lg font-bold">Diese Woche</h2>
+          <h2 className="text-lg font-bold">{tr('Diese Woche')}</h2>
           <span className="text-sm text-slate-500">
-            {thisWeek} {thisWeek === 1 ? 'Training' : 'Trainings'}
+            {thisWeek} {thisWeek === 1 ? tr('Training') : tr('Trainings')}
             {cardioWeek.length > 0 && ` · ${cardioMin} min Cardio`}
           </span>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center">
           {week.map(({ d, trained, cardio: c, today }) => (
             <div key={d.toISOString()} className={`rounded-2xl py-1.5 ${today ? 'bg-white text-black' : ''}`}>
-              <p className={`text-[10px] font-semibold uppercase ${today ? '' : 'text-slate-500'}`}>{d.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</p>
+              <p className={`text-[10px] font-semibold uppercase ${today ? '' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
               <p className="text-base font-bold tabular-nums">{d.getDate()}</p>
               <span
                 className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${
@@ -135,35 +137,35 @@ export function HomePage() {
       </section>
 
       {gyms && gyms.length === 0 ? (
-        <EmptyState title="Willkommen!">
-          <p className="mb-3 text-sm">Drei kurze Fragen – dann steht dein Plan, passend zu deinem Gym.</p>
-          <Button onClick={() => nav('/setup')}>Plan einrichten</Button>
+        <EmptyState title={tr('Willkommen!')}>
+          <p className="mb-3 text-sm">{tr('Drei kurze Fragen – dann steht dein Plan, passend zu deinem Gym.')}</p>
+          <Button onClick={() => nav('/setup')}>{tr('Plan einrichten')}</Button>
         </EmptyState>
       ) : (
         <>
           <Card className="space-y-4">
             <div>
-              <span className="label">Wo trainierst du heute?</span>
+              <span className="label">{tr('Wo trainierst du heute?')}</span>
               {gyms && <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />}
             </div>
             <div>
-              <span className="label">Was steht an?</span>
+              <span className="label">{tr('Was steht an?')}</span>
               <div className="flex flex-wrap gap-2">
                 {days?.map((d) => (
                   <Chip key={d.id} on={d.id === dayId} onClick={() => setDayId(d.id)}>
                     {d.name}
                     {(days?.filter((x) => x.planId !== d.planId).length ?? 0) > 0 && <span className="font-normal opacity-60">{d.planName}</span>}
-                    {d.id === nextDayId && <span className={`h-1.5 w-1.5 rounded-full ${d.id === dayId ? 'bg-emerald-600' : 'bg-emerald-400'}`} aria-label="als Nächstes" />}
+                    {d.id === nextDayId && <span className={`h-1.5 w-1.5 rounded-full ${d.id === dayId ? 'bg-emerald-600' : 'bg-emerald-400'}`} aria-label={tr('als Nächstes')} />}
                   </Chip>
                 ))}
                 <Chip on={!dayId} onClick={() => setDayId('')}>
-                  Frei
+                  {tr('Frei')}
                 </Chip>
               </div>
               {nextDayId && (
                 <p className="mt-1.5 text-xs text-slate-500">
                   <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />
-                  als Nächstes laut Plan
+                  {tr('als Nächstes laut Plan')}
                 </p>
               )}
             </div>
@@ -178,17 +180,17 @@ export function HomePage() {
               />
             )}
             <Button className="w-full" disabled={!validGym} onClick={start}>
-              {days?.find((d) => d.id === dayId)?.name ?? 'Freies Training'} starten
+              {tr('{0} starten', [days?.find((d) => d.id === dayId)?.name ?? tr('Freies Training')])}
             </Button>
             {!days?.length && (
               <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-                <span className="block font-semibold text-white">Noch kein Plan?</span>
-                Drei Fragen, dann steht er – passend zu deinem Gym ›
+                <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>
+                {tr('Drei Fragen, dann steht er – passend zu deinem Gym ›')}
               </Link>
             )}
           </Card>
           <button type="button" className="mt-3 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-400" onClick={() => setCardioOpen(true)}>
-            <HeartPulse size={16} strokeWidth={2} /> Nur Cardio eintragen
+            <HeartPulse size={16} strokeWidth={2} /> {tr('Nur Cardio eintragen')}
           </button>
         </>
       )}
@@ -206,9 +208,9 @@ function GymPicker({ gyms, lastVisit, value, onChange }: { gyms: Gym[]; lastVisi
   return (
     <label className="relative flex h-12 w-full cursor-pointer items-center gap-2 rounded-2xl bg-slate-800 px-4 text-base font-semibold">
       <MapPin size={18} className="shrink-0 text-slate-400" />
-      <span className="min-w-0 flex-1 truncate">{current ? shortGymName(current) : 'Gym wählen'}</span>
+      <span className="min-w-0 flex-1 truncate">{current ? shortGymName(current) : tr('Gym wählen')}</span>
       <ChevronDown size={18} className="shrink-0 text-slate-400" />
-      <select aria-label="Gym wählen" className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={tr('Gym wählen')} className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
         {sorted.map((g) => (
           <option key={g.id} value={g.id}>
             {g.name}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { mergeSidedPairs } from '../local/dedupe';
 import { all, db, save } from '../local/db';
 import { PRIVATE_TABLES, SHARED_TABLES, type SyncTable } from '../model/types';
@@ -5,7 +6,7 @@ import { isLegacyBackup, planImport } from './legacyBackup';
 
 /** Backup der alten App einlesen und als eigene Daten speichern (werden beim nächsten Sync hochgeladen). */
 export async function importLegacy(json: unknown) {
-  if (!isLegacyBackup(json)) throw new Error('Keine Backup-Datei der bisherigen App (Gym Progress Tracker).');
+  if (!isLegacyBackup(json)) throw new Error(tr('Keine Backup-Datei der bisherigen App (Gym Progress Tracker).'));
   const plan = planImport(json, await all('exercises'));
   for (const e of plan.exercises) await save('exercises', e);
   const order: SyncTable[] = ['gyms', 'userGyms', 'gymMachines', 'machineNotes', 'plans', 'planDays', 'planDayExercises', 'sessions', 'sets', 'bodyweights', 'cardio'];
@@ -32,7 +33,7 @@ export function isOwnBackup(x: unknown): x is { format: string; tables: Record<s
  * so kann man dieselbe Datei auch mehrfach einlesen, ohne etwas doppelt anzulegen.
  */
 export async function restoreOwnBackup(json: unknown) {
-  if (!isOwnBackup(json)) throw new Error('Keine HopTrack-Sicherung.');
+  if (!isOwnBackup(json)) throw new Error(tr('Keine HopTrack-Sicherung.'));
   const order: SyncTable[] = [...SHARED_TABLES, ...PRIVATE_TABLES];
   let restored = 0;
   let sessions = 0;
@@ -60,11 +61,13 @@ export async function restoreOwnBackup(json: unknown) {
 export async function importBackupFile(json: unknown): Promise<string> {
   if (isOwnBackup(json)) {
     const r = await restoreOwnBackup(json);
-    return r.restored ? `✓ Sicherung wiederhergestellt: ${r.restored} Einträge (${r.sessions} Trainings).` : '✓ Sicherung geprüft – alles war schon auf dem neuesten Stand.';
+    return r.restored
+      ? tr('✓ Sicherung wiederhergestellt: {0} Einträge ({1} Trainings).', [r.restored, r.sessions])
+      : tr('✓ Sicherung geprüft – alles war schon auf dem neuesten Stand.');
   }
   if (isLegacyBackup(json)) {
     const r = await importLegacy(json);
-    return `✓ ${r.sessions} Trainings mit ${r.sets} Sätzen übernommen (${r.mapped} Übungen dem Katalog zugeordnet, ${r.custom} eigene).`;
+    return tr('✓ {0} Trainings mit {1} Sätzen übernommen ({2} Übungen dem Katalog zugeordnet, {3} eigene).', [r.sessions, r.sets, r.mapped, r.custom]);
   }
-  throw new Error('Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.');
+  throw new Error(tr('Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.'));
 }

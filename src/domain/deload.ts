@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Deload-Wochen: alle N Wochen eine leichtere Woche (weniger Sätze, ~10 % weniger Gewicht).
  * Deload-Trainings zählen nicht für die Progression – danach geht es mit dem alten Ziel weiter.
@@ -14,8 +15,7 @@ export interface DeloadOverride {
 }
 
 /** Wochen seit Planstart (0 = erste Woche) */
-export const weekIndex = (planStart: number, now = Date.now()) =>
-  Math.round((weekStart(now) - weekStart(planStart)) / (7 * 86400000));
+export const weekIndex = (planStart: number, now = Date.now()) => Math.round((weekStart(now) - weekStart(planStart)) / (7 * 86400000));
 
 /** Ist diese Woche eine Deload-Woche? */
 export function isDeloadWeek(args: { every?: number; planStart?: number; override?: DeloadOverride | null; now?: number }): boolean {
@@ -40,7 +40,7 @@ export function applyDeload(target: Target, increment: number | ((w: number) => 
   const n = Math.max(1, Math.round((target.sets.length * 2) / 3));
   return {
     reason: 'deload',
-    message: 'Deload-Woche: weniger Sätze und etwa 10 % leichter – Erholung, kein Rekordversuch.',
+    message: tr('Deload-Woche: weniger Sätze und etwa 10 % leichter – Erholung, kein Rekordversuch.'),
     sets: target.sets.slice(0, n).map((s) => ({
       ...s,
       // auf den nächsten möglichen Gewichtsschritt (bei festen Stufen: die nächstniedrigere)

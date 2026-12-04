@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Auswertungen für das Fortschritt-Dashboard – reine Funktionen ohne DB/React.
  */
@@ -195,10 +196,10 @@ export function balanceWarnings(stats: SplitStat[]): string[] {
     const share = s.sets / total;
     if (share < 0.2)
       out.push(
-        `${SPLIT_LABEL[s.split]}: nur ${Math.round(share * 100)} % der Sätze` +
-          (s.daysSince !== undefined ? `, zuletzt vor ${s.daysSince} Tagen` : ', noch nie trainiert'),
+        tr('{0}: nur {1} % der Sätze', [SPLIT_LABEL[s.split], Math.round(share * 100)]) +
+          (s.daysSince !== undefined ? tr(', zuletzt vor {0} Tagen', [s.daysSince]) : tr(', noch nie trainiert')),
       );
-    else if (s.daysSince !== undefined && s.daysSince >= 10) out.push(`${SPLIT_LABEL[s.split]}: zuletzt vor ${s.daysSince} Tagen`);
+    else if (s.daysSince !== undefined && s.daysSince >= 10) out.push(tr('{0}: zuletzt vor {1} Tagen', [SPLIT_LABEL[s.split], s.daysSince]));
   }
   return out;
 }
@@ -229,9 +230,7 @@ function stationSessions(sessions: DSession[], sets: DSet[]): Map<string, Statio
         .map(([sessionId, list]) => ({
           sessionId,
           ts: sessTs.get(sessionId)!,
-          sets: list
-            .sort((a, b) => a.setIndex - b.setIndex || a.createdAt - b.createdAt)
-            .map(({ weightKg, reps }) => ({ weightKg, reps })),
+          sets: list.sort((a, b) => a.setIndex - b.setIndex || a.createdAt - b.createdAt).map(({ weightKg, reps }) => ({ weightKg, reps })),
         }))
         .sort((a, b) => a.ts - b.ts),
     );
@@ -349,10 +348,7 @@ export function strengthHighlights(
     if (points.length < 2) continue;
     const first = points[0].v;
     const last = points[points.length - 1].v;
-    byExercise.set(ex.id, [
-      ...(byExercise.get(ex.id) ?? []),
-      { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first },
-    ]);
+    byExercise.set(ex.id, [...(byExercise.get(ex.id) ?? []), { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first }]);
     count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
   }
   return [...byExercise]
@@ -384,12 +380,7 @@ export interface ExerciseProgressRate {
 }
 
 /** Fasst die Fortschrittsquote je Übung zusammen – unabhängig davon, in welchem Gym trainiert wurde. */
-export function progressByExercise(
-  rate: ProgressRate,
-  stations: DStation[],
-  exercises: Map<string, DExercise>,
-  threshold = 0.01,
-): ExerciseProgressRate {
+export function progressByExercise(rate: ProgressRate, stations: DStation[], exercises: Map<string, DExercise>, threshold = 0.01): ExerciseProgressRate {
   const st = new Map(stations.map((s) => [s.id, s]));
   const groups = new Map<string, ExerciseProgress>();
   for (const it of [...rate.up, ...rate.flat, ...rate.down]) {

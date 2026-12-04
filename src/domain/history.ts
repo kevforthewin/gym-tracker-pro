@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Historie in drei Ebenen – der Kern des Produkts.
  *
@@ -37,10 +38,10 @@ export interface LeveledHistory {
 }
 
 export const LEVEL_LABEL: Record<HistoryLevel, string> = {
-  machine: 'dieses Gerät',
+  machine: tr('dieses Gerät'),
   model: 'wie in anderem Gym',
-  exercise: 'Übung allgemein',
-  free: 'Freihantel · alle Gyms',
+  exercise: tr('Übung allgemein'),
+  free: tr('Freihantel · alle Gyms'),
 };
 
 /** Ob Werte der Ebene als Ziel/Vorbefüllung taugen (Gewichte vergleichbar). */

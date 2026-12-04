@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Datenmodell von gym-tracker-pro.
  *
@@ -197,16 +198,16 @@ export interface CardioEntry extends Owned {
 
 /** Cardio-Arten – bewusst eine kurze, feste Liste */
 export const CARDIO_KINDS = [
-  { id: 'treadmill', label: 'Laufband', distance: true },
-  { id: 'run', label: 'Laufen draußen', distance: true },
-  { id: 'bike', label: 'Ergometer', distance: true },
-  { id: 'cycling', label: 'Radfahren', distance: true },
-  { id: 'cross-trainer', label: 'Crosstrainer', distance: false },
-  { id: 'rower', label: 'Rudergerät', distance: true },
-  { id: 'stairs', label: 'Stepper', distance: false },
-  { id: 'swim', label: 'Schwimmen', distance: true },
-  { id: 'walk', label: 'Gehen', distance: true },
-  { id: 'other', label: 'Sonstiges', distance: false },
+  { id: 'treadmill', label: tr('Laufband'), distance: true },
+  { id: 'run', label: tr('Laufen draußen'), distance: true },
+  { id: 'bike', label: tr('Ergometer'), distance: true },
+  { id: 'cycling', label: tr('Radfahren'), distance: true },
+  { id: 'cross-trainer', label: tr('Crosstrainer'), distance: false },
+  { id: 'rower', label: tr('Rudergerät'), distance: true },
+  { id: 'stairs', label: tr('Stepper'), distance: false },
+  { id: 'swim', label: tr('Schwimmen'), distance: true },
+  { id: 'walk', label: tr('Gehen'), distance: true },
+  { id: 'other', label: tr('Sonstiges'), distance: false },
 ] as const;
 
 export function cardioKind(kind: string) {

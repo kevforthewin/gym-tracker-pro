@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 import { BRAND } from '../../domain/palette';
 /** Angeheftete Fortschritts-Karten: bester Satz, Veränderung seit dem ersten Training, Mini-Chart mit Bestwerten. */
 import { useState } from 'react';
@@ -72,7 +73,7 @@ async function buildCards(): Promise<{ cards: CardData[]; available: Exercise[] 
         return {
           date: start.get(sid)!,
           value: bw ? (top.reps ?? 0) : e1rm(top.weightKg ?? 0, top.reps ?? 0),
-          label: bw ? `${top.reps} Wdh.` : `${fmtNumber(top.weightKg ?? 0)} kg × ${top.reps}`,
+          label: bw ? tr('{0} Wdh.', [top.reps]) : `${fmtNumber(top.weightKg ?? 0)} kg × ${top.reps}`,
           pr: false,
         };
       })
@@ -87,7 +88,7 @@ async function buildCards(): Promise<{ cards: CardData[]; available: Exercise[] 
     const last = points.at(-1)!;
     cards.push({
       exercise,
-      subtitle: [exercise.freeWeight ? 'Freihantel · alle Gyms' : `meistgenutzt · ${mLabel.get(machineId ?? '') ?? 'ohne Gerät'}`, 'bester Satz'].join(' · '),
+      subtitle: [exercise.freeWeight ? tr('Freihantel · alle Gyms') : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('bester Satz')].join(' · '),
       points,
       best,
       latestIsBest: points.length > 1 && last.pr,
@@ -119,9 +120,9 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
   return (
     <>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xl font-bold">Angeheftet</h2>
+        <h2 className="text-xl font-bold">{tr('Angeheftet')}</h2>
         <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
-          <Plus size={15} strokeWidth={2.4} /> Chart
+          <Plus size={15} strokeWidth={2.4} /> {tr('Chart')}
         </button>
       </div>
       <div className="space-y-3">
@@ -135,7 +136,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
                 </h3>
                 <p className="line-clamp-2 text-xs text-slate-500">{c.subtitle}</p>
               </button>
-              <IconButton label="Optionen" className="h-8 w-8 bg-transparent" onClick={() => setMenu(c.exercise.id)}>
+              <IconButton label={tr('Optionen')} className="h-8 w-8 bg-transparent" onClick={() => setMenu(c.exercise.id)}>
                 <MoreHorizontal size={18} />
               </IconButton>
             </div>
@@ -152,7 +153,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
                     <span className={`chip px-2.5 py-1 text-sm ${c.changePct >= 0 ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}>
                       {c.changePct >= 0 ? '↑' : '↓'} {Math.abs(c.changePct)} %
                     </span>
-                    <p className="mt-1 text-[11px] text-slate-500">seit erstem Training</p>
+                    <p className="mt-1 text-[11px] text-slate-500">{tr('seit erstem Training')}</p>
                   </div>
                 )}
               </div>
@@ -180,10 +181,10 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
             </button>
           </div>
         ))}
-        {data && data.cards.length === 0 && <p className="text-sm text-slate-500">Tippe auf +, um Übungen anzuheften.</p>}
+        {data && data.cards.length === 0 && <p className="text-sm text-slate-500">{tr('Tippe auf +, um Übungen anzuheften.')}</p>}
       </div>
 
-      <Modal open={!!menu} onClose={() => setMenu(null)} title="Chart">
+      <Modal open={!!menu} onClose={() => setMenu(null)} title={tr('Chart')}>
         <div className="space-y-2">
           <Button
             variant="secondary"
@@ -194,7 +195,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
               setMenu(null);
             }}
           >
-            <ArrowUp size={16} /> Nach oben
+            <ArrowUp size={16} /> {tr('Nach oben')}
           </Button>
           <Button
             variant="danger"
@@ -204,12 +205,12 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
               setMenu(null);
             }}
           >
-            Entfernen
+            {tr('Entfernen')}
           </Button>
         </div>
       </Modal>
 
-      <Modal open={adding} onClose={() => setAdding(false)} title="Chart hinzufügen">
+      <Modal open={adding} onClose={() => setAdding(false)} title={tr('Chart hinzufügen')}>
         {(['push', 'pull', 'legs', 'other'] as Split[]).map((s) => {
           const list = (data?.available ?? []).filter((e) => e.split === s && !pins.includes(e.id)).sort(compareExercises);
           if (!list.length) return null;
@@ -227,7 +228,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
                         setAdding(false);
                       }}
                     >
-                      {e.name}
+                      {trName(e.name)}
                     </button>
                   </li>
                 ))}

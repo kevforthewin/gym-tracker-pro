@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Fortschritt → Volumen: tatsächlich trainierte Arbeitssätze pro Muskel und Woche.
  * Körperkarte für die gewählte Woche, darunter Balken und der Verlauf der letzten 6 Wochen.
@@ -66,7 +67,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
   };
 
   const inWindow = useMemo(() => data.volumeEntries.filter((e) => e.ts >= from && e.ts < to), [data, from, to]);
-  if (!data.volume.size) return <EmptyState title="Noch keine Trainingsdaten." />;
+  if (!data.volume.size) return <EmptyState title={tr('Noch keine Trainingsdaten.')} />;
   const round = (x: number) => Math.round(x * 2) / 2;
   const valWeek = (m: string, w: number) => round(data.volume.get(w)?.get(m) ?? 0);
   const perWeek = rolling ? span : 1;
@@ -82,7 +83,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="mb-3 flex gap-1 rounded-full bg-slate-800/70 p-1" role="group" aria-label="Zeitraum">
+        <div className="mb-3 flex gap-1 rounded-full bg-slate-800/70 p-1" role="group" aria-label={tr('Zeitraum')}>
           {[1, 2, 3, 4].map((n) => (
             <button
               key={n}
@@ -91,7 +92,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               onClick={() => chooseSpan(n)}
               className={`flex-1 rounded-full py-1.5 text-sm font-semibold ${span === n ? 'bg-slate-600 text-white' : 'text-slate-400'}`}
             >
-              {n === 1 ? 'Woche' : `${n * 7} Tage`}
+              {n === 1 ? tr('Woche') : tr('{0} Tage', [n * 7])}
             </button>
           ))}
         </div>
@@ -100,21 +101,21 @@ export function VolumeTab({ data }: { data: ProgressData }) {
             type="button"
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-800"
             onClick={() => (rolling ? setBack(back + 1) : setWeekOffset(weekOffset + 1))}
-            aria-label="Früherer Zeitraum"
+            aria-label={tr('Früherer Zeitraum')}
           >
             <ChevronLeft size={18} />
           </button>
           <div className="text-center">
             <h2 className="font-bold">
-              {rolling ? (back === 0 ? `Letzte ${days} Tage` : `${days} Tage bis ${fmtShortDate(to - 1)}`) : `KW ${isoWeek(from)}`}
-              {!rolling && weekOffset === 0 && <span className="font-normal text-slate-500"> · aktuell</span>}
+              {rolling ? (back === 0 ? tr('Letzte {0} Tage', [days]) : tr('{0} Tage bis {1}', [days, fmtShortDate(to - 1)])) : tr('KW {0}', [isoWeek(from)])}
+              {!rolling && weekOffset === 0 && <span className="font-normal text-slate-500"> {tr('· aktuell')}</span>}
             </h2>
             <p className="text-xs text-slate-500">
-              {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? `Ø ${fmtNumber(total / span, 1)} Sätze pro Woche` : `${fmtNumber(total, 1)} Sätze`}
+              {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? tr('Ø {0} Sätze pro Woche', [fmtNumber(total / span, 1)]) : tr('{0} Sätze', [fmtNumber(total, 1)])}
             </p>
             {rolling && (
               <p className={`text-[11px] ${sessionsIn ? 'text-slate-500' : 'text-amber-300/80'}`}>
-                {sessionsIn ? `${sessionsIn} ${sessionsIn === 1 ? 'Training' : 'Trainings'} im Zeitraum` : 'kein Training im Zeitraum'}
+                {sessionsIn ? tr(sessionsIn === 1 ? '{0} Training im Zeitraum' : '{0} Trainings im Zeitraum', [sessionsIn]) : tr('kein Training im Zeitraum')}
               </p>
             )}
           </div>
@@ -123,7 +124,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 disabled:opacity-30"
             disabled={rolling ? back === 0 : weekOffset === 0}
             onClick={() => (rolling ? setBack(back - 1) : setWeekOffset(weekOffset - 1))}
-            aria-label="Späterer Zeitraum"
+            aria-label={tr('Späterer Zeitraum')}
           >
             <ChevronRight size={18} />
           </button>
@@ -147,12 +148,9 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               <h3 className="font-bold">{selected}</h3>
               <span className="text-sm">
                 <span className="font-semibold tabular-nums" style={{ color: COLOR[toneOf(selected, val(selected))] }}>
-                  {fmtNumber(val(selected), 1)} Sätze{rolling && ' Ø/Woche'}
+                  {tr('{0} Sätze{1}', [fmtNumber(val(selected), 1), rolling && tr(' Ø/Woche')])}
                 </span>
-                <span className="text-slate-400">
-                  {' '}
-                  · empfohlen {rangeOf(selected).min}–{rangeOf(selected).max}
-                </span>
+                <span className="text-slate-400"> {tr('· empfohlen {0}–{1}', [rangeOf(selected).min, rangeOf(selected).max])}</span>
               </span>
             </div>
             {/* Mini-Verlauf 6 Wochen */}
@@ -192,13 +190,14 @@ export function VolumeTab({ data }: { data: ProgressData }) {
           })}
         </ul>
         <p className="mt-3 text-[11px] text-slate-500">
-          {rolling ? `Rollierend: Ø pro 7 Tage über ${days} Tage bis heute – Tage ohne Training zählen mit. ` : ''}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb,
-          links/rechts je Seite halb. Grauer Bereich: Empfehlung.
+          {tr('{0}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.', [
+            rolling ? tr('Rollierend: Ø pro 7 Tage über {0} Tage bis heute – Tage ohne Training zählen mit. ', [days]) : '',
+          ])}
         </p>
       </Card>
 
       <Card>
-        <h2 className="mb-2 text-lg font-bold">Verlauf · {weeks.length} Wochen</h2>
+        <h2 className="mb-2 text-lg font-bold">{tr('Verlauf · {0} Wochen', [weeks.length])}</h2>
         <div className="grid items-center gap-1 text-xs" style={{ gridTemplateColumns: `6.5rem repeat(${weeks.length}, minmax(0, 1fr))` }}>
           <span />
           {weeks.map((w) => (

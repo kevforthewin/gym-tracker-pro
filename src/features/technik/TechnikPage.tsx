@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 /**
  * „Technik“: alle Übungen mit 3D-Ansicht, nach Muskelgruppe – zum Durchblättern auch ohne Training.
  */
@@ -13,7 +14,22 @@ import { canonMuscle } from '../../domain/planVolume';
 import { technikFor } from '../../domain/technik';
 import type { Exercise } from '../../model/types';
 
-const ORDER = ['Brust', 'Rücken', 'Schultern', 'Nacken', 'Bizeps', 'Trizeps', 'Unterarme', 'Quadrizeps', 'Beinbeuger', 'Gesäß', 'Adduktoren', 'Abduktoren', 'Waden', 'Bauch'];
+const ORDER = [
+  'Brust',
+  tr('Rücken'),
+  'Schultern',
+  'Nacken',
+  'Bizeps',
+  'Trizeps',
+  'Unterarme',
+  'Quadrizeps',
+  'Beinbeuger',
+  tr('Gesäß'),
+  'Adduktoren',
+  'Abduktoren',
+  'Waden',
+  'Bauch',
+];
 
 function Tile({ ex }: { ex: Exercise }) {
   const t = useTechnik(ex);
@@ -21,7 +37,7 @@ function Tile({ ex }: { ex: Exercise }) {
     <>
       <button type="button" onClick={t.open} className="flex flex-col overflow-hidden rounded-card bg-slate-900 text-left active:scale-[0.98]">
         <img src={t.thumb} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-        <span className="line-clamp-2 px-2.5 py-2 text-[13px] font-semibold leading-snug">{splitSide(ex.name).base}</span>
+        <span className="line-clamp-2 px-2.5 py-2 text-[13px] font-semibold leading-snug">{trName(splitSide(ex.name).base)}</span>
       </button>
       {t.modal}
     </>
@@ -51,15 +67,20 @@ export function TechnikPage() {
   }, [exercises, q]);
   return (
     <>
-      <PageHeader title="Technik" subtitle="Jede Übung als drehbare 3D-Figur – mit Zielmuskeln und Tipps" back={() => nav(-1)} />
+      <PageHeader title={tr('Technik')} subtitle={tr('Jede Übung als drehbare 3D-Figur – mit Zielmuskeln und Tipps')} back={() => nav(-1)} />
       <label className="mb-4 flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5">
         <Search size={16} className="text-slate-500" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Übung oder Muskel suchen" className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={tr('Übung oder Muskel suchen')}
+          className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500"
+        />
       </label>
       <div className="space-y-5">
         {groups.map(([g, list]) => (
           <section key={g}>
-            <h3 className="label">{g}</h3>
+            <h3 className="label">{trName(g)}</h3>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {list.map((e) => (
                 <Tile key={e.id} ex={e} />
@@ -67,7 +88,7 @@ export function TechnikPage() {
             </div>
           </section>
         ))}
-        {exercises && groups.length === 0 && <p className="text-sm text-slate-500">Keine Übung gefunden.</p>}
+        {exercises && groups.length === 0 && <p className="text-sm text-slate-500">{tr('Keine Übung gefunden.')}</p>}
       </div>
     </>
   );

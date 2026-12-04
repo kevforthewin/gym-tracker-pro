@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 /**
  * Satz-Tabelle nach gängigem Muster (Strong/Hevy):
  * - Spalten: Satz · Vorher · kg · Wdh. · ✓
@@ -17,7 +18,7 @@ import { fmtDuration, fmtNumber, parseDuration, parseNum } from '../../domain/un
 import type { ExcludeReason, Exercise, GymMachine, SetEntry } from '../../model/types';
 import { patch, remove, save } from '../../local/db';
 
-const EXCLUDE_LABEL: Record<ExcludeReason, string> = { unsauber: 'unsauber', ersatz: 'Ersatz', sonstiges: 'zählt nicht' };
+const EXCLUDE_LABEL: Record<ExcludeReason, string> = { unsauber: 'unsauber', ersatz: 'Ersatz', sonstiges: tr('zählt nicht') };
 
 interface Props {
   sessionId: string;
@@ -43,7 +44,7 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
   if (!s) return '–';
   if (type === 'time_distance')
     return [s.durationSec ? fmtDuration(s.durationSec) : '', s.distanceM ? `${fmtNumber(s.distanceM / 1000, 2)} km` : ''].filter(Boolean).join(' · ') || '–';
-  if (type === 'bodyweight' && !s.weightKg) return `${s.reps ?? '–'} Wdh.`;
+  if (type === 'bodyweight' && !s.weightKg) return tr('{0} Wdh.', [s.reps ?? '–']);
   return `${fmtNumber(s.weightKg ?? 0)} × ${s.reps ?? '–'}`;
 };
 
@@ -80,10 +81,10 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   return (
     <div className={disabled ? 'pointer-events-none opacity-40' : ''}>
       <div className={`${GRID} px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500`}>
-        <span className="text-center">Satz</span>
-        <span>Vorher</span>
-        <span className="text-center">{endurance ? 'Dauer' : type === 'bodyweight' ? '+kg' : 'kg'}</span>
-        <span className="text-center">{endurance ? 'km' : 'Wdh.'}</span>
+        <span className="text-center">{tr('Satz')}</span>
+        <span>{tr('Vorher')}</span>
+        <span className="text-center">{endurance ? tr('Dauer') : type === 'bodyweight' ? '+kg' : 'kg'}</span>
+        <span className="text-center">{endurance ? 'km' : tr('Wdh.')}</span>
         <span />
       </div>
       <div className="space-y-1">
@@ -158,10 +159,10 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
           setFocusIdx(null);
         }}
       >
-        + Satz hinzufügen
+        {tr('+ Satz hinzufügen')}
       </button>
 
-      <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title="Satz">
+      <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title={tr('Satz')}>
         {menuFor && (
           <div className="space-y-2 text-sm">
             <button
@@ -172,9 +173,9 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 setMenuFor(null);
               }}
             >
-              Aufwärmsatz {menuFor.isWarmup && <Check size={18} />}
+              {tr('Aufwärmsatz')} {menuFor.isWarmup && <Check size={18} />}
             </button>
-            <p className="label pt-2">Wertung</p>
+            <p className="label pt-2">{tr('Wertung')}</p>
             <div className="grid grid-cols-2 gap-2">
               {(['ok', 'unsauber', 'ersatz', 'sonstiges'] as const).map((r) => {
                 const active = r === 'ok' ? !menuFor.excluded : menuFor.excludeReason === r && menuFor.excluded;
@@ -188,12 +189,12 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                       setMenuFor(null);
                     }}
                   >
-                    {r === 'ok' ? 'zählt' : EXCLUDE_LABEL[r]}
+                    {r === 'ok' ? tr('zählt') : EXCLUDE_LABEL[r]}
                   </button>
                 );
               })}
             </div>
-            <p className="pt-1 text-xs text-slate-500">Nicht gewertete Sätze bleiben gespeichert, zählen aber nicht für Ziel und Bestwerte.</p>
+            <p className="pt-1 text-xs text-slate-500">{tr('Nicht gewertete Sätze bleiben gespeichert, zählen aber nicht für Ziel und Bestwerte.')}</p>
             <button
               type="button"
               className="w-full rounded-2xl bg-red-500/15 px-4 py-3 font-semibold text-red-400"
@@ -202,7 +203,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 setMenuFor(null);
               }}
             >
-              Satz löschen
+              {tr('Satz löschen')}
             </button>
           </div>
         )}
@@ -287,7 +288,7 @@ function Row({
         type="button"
         onClick={onNumber}
         disabled={!onNumber}
-        aria-label={onNumber ? `Satz ${n} Optionen` : `Satz ${n}`}
+        aria-label={onNumber ? tr('Satz {0} Optionen', [n]) : tr('Satz {0}', [n])}
         className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
           n === 'W' ? 'bg-amber-500/20 text-amber-300' : doneRow ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
         }`}
@@ -304,7 +305,7 @@ function Row({
             type="button"
             onClick={onOpen}
             disabled={!onOpen}
-            aria-label={`Gewicht Satz ${n}: ${a || ph[0] || '–'}`}
+            aria-label={tr('Gewicht Satz {0}: {1}', [n, a || ph[0] || '–'])}
             className={`${inputCls} ${a ? 'text-white' : 'font-normal text-slate-600'}`}
           >
             {a || ph[0] || '–'}
@@ -313,7 +314,7 @@ function Row({
             type="button"
             onClick={onOpen}
             disabled={!onOpen}
-            aria-label={`Wdh. Satz ${n}: ${b || ph[1] || '–'}`}
+            aria-label={tr('Wdh. Satz {0}: {1}', [n, b || ph[1] || '–'])}
             className={`${inputCls} ${b ? 'text-white' : 'font-normal text-slate-600'}`}
           >
             {b || ph[1] || '–'}
@@ -322,7 +323,7 @@ function Row({
       ) : (
         <>
           <input
-            aria-label={endurance ? `Dauer Satz ${n}` : `Gewicht Satz ${n}`}
+            aria-label={endurance ? tr('Dauer Satz {0}', [n]) : tr('Gewicht Satz {0}', [n])}
             inputMode={endurance ? 'numeric' : 'decimal'}
             enterKeyHint="next"
             className={inputCls}
@@ -333,7 +334,7 @@ function Row({
             onBlur={commitEdit}
           />
           <input
-            aria-label={endurance ? `Distanz Satz ${n}` : `Wdh. Satz ${n}`}
+            aria-label={endurance ? tr('Distanz Satz {0}', [n]) : tr('Wdh. Satz {0}', [n])}
             inputMode="decimal"
             enterKeyHint="done"
             className={inputCls}
@@ -347,13 +348,13 @@ function Row({
       )}
       <span className="relative mx-auto">
         {best && (
-          <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label="Neuer Bestwert">
+          <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label={tr('Neuer Bestwert')}>
             PR
           </span>
         )}
         <button
           type="button"
-          aria-label={doneRow ? `Satz ${n} erledigt` : `Satz ${n} speichern`}
+          aria-label={doneRow ? tr('Satz {0} erledigt', [n]) : tr('Satz {0} speichern', [n])}
           disabled={!doneRow && !v}
           onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
           className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
@@ -399,13 +400,19 @@ function SetEditor({
   return (
     <div className={`rounded-2xl p-3 ring-1 ${logged ? 'bg-emerald-500/10 ring-emerald-500/30' : 'bg-slate-800/60 ring-white/10'}`}>
       <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-        <button type="button" onClick={onNumber} disabled={!onNumber} aria-label={onNumber ? `Satz ${n} Optionen` : `Satz ${n}`} className="font-semibold text-slate-200">
-          Satz {n}
+        <button
+          type="button"
+          onClick={onNumber}
+          disabled={!onNumber}
+          aria-label={onNumber ? tr('Satz {0} Optionen', [n]) : tr('Satz {0}', [n])}
+          className="font-semibold text-slate-200"
+        >
+          {tr('Satz {0}', [n])}
         </button>
-        <span className="tabular-nums">Vorher {prev}</span>
+        <span className="tabular-nums">{tr('Vorher {0}', [prev])}</span>
       </div>
       <BigStepper
-        label={bw ? 'Zusatzgewicht' : 'Gewicht'}
+        label={bw ? tr('Zusatzgewicht') : tr('Gewicht')}
         unit="kg"
         value={w}
         decimal
@@ -416,8 +423,8 @@ function SetEditor({
         stepLabel={steps?.length ? undefined : fmtNumber(step(w ?? 0))}
       />
       <BigStepper
-        label="Wiederholungen"
-        unit="Wdh."
+        label={tr('Wiederholungen')}
+        unit={tr('Wdh.')}
         value={r}
         onChange={(v) => setR(v === undefined ? undefined : Math.round(v))}
         onMinus={() => setR(Math.max(0, (r ?? 0) - 1))}
@@ -426,7 +433,7 @@ function SetEditor({
       <div className="mt-3 flex gap-2">
         {logged && (
           <button type="button" className="h-12 flex-1 rounded-2xl bg-slate-700 font-semibold" onClick={onClose}>
-            Abbrechen
+            {tr('Abbrechen')}
           </button>
         )}
         <button
@@ -435,7 +442,7 @@ function SetEditor({
           className="flex h-12 flex-[2] items-center justify-center gap-2 rounded-2xl bg-white font-bold text-black active:bg-emerald-400 disabled:opacity-40"
           onClick={() => ok && onSave({ weightKg: w ?? 0, reps: r, excluded: logged?.excluded ?? false })}
         >
-          <Check size={20} strokeWidth={3} /> {logged ? 'Änderung speichern' : 'Satz speichern'}
+          <Check size={20} strokeWidth={3} /> {logged ? tr('Änderung speichern') : tr('Satz speichern')}
         </button>
       </div>
     </div>
@@ -492,7 +499,7 @@ function BigStepper({
         </span>
         <span className="text-[11px] leading-none text-slate-400">{unit}</span>
       </label>
-      <button type="button" className={btn} onClick={onPlus} aria-label={`${label} erhöhen`}>
+      <button type="button" className={btn} onClick={onPlus} aria-label={tr('{0} erhöhen', [label])}>
         <Plus size={24} strokeWidth={2.5} />
         {stepLabel && <span className="text-[10px] leading-none text-slate-400">{stepLabel}</span>}
       </button>

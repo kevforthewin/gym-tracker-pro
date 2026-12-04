@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
@@ -50,7 +51,9 @@ export function SummaryPage() {
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:
             // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname (nicht „Bankdrücken (Langhantel) · Bankdrücken“)
-            machine && !(exercise?.name ?? '').toLowerCase().includes(machine.label.trim().toLowerCase()) ? `${exercise?.name} · ${machine.label}` : (exercise?.name ?? '?'),
+            machine && !(exercise?.name ?? '').toLowerCase().includes(machine.label.trim().toLowerCase())
+              ? `${trName(exercise?.name)} · ${machine.label}`
+              : trName(exercise?.name ?? '?'),
           type: exercise?.type ?? 'weight_reps',
           sets: list.sort((a, b) => a.setIndex - b.setIndex).map(toWork),
           history: used?.sessions.map((s) => s.sets) ?? [],
@@ -73,54 +76,54 @@ export function SummaryPage() {
         extras.push({ exerciseId: exId, name: ex.name, sets: Math.min(5, Math.max(2, ex.unilateral ? Math.round(n / 2) : n)) });
       }
     }
-    return { extras, planCount, planDayId: day?.id, session, gymName: gym?.name ?? '', dayName: day?.name ?? 'Freies Training', summary: summarizeSession(items), cardio };
+    return { extras, planCount, planDayId: day?.id, session, gymName: gym?.name ?? '', dayName: day?.name ?? tr('Freies Training'), summary: summarizeSession(items), cardio };
   }, [id]);
 
   if (data === undefined) return null;
   if (data === null)
     return (
       <>
-        <PageHeader title="Zusammenfassung" back={() => nav('/')} />
-        <EmptyState title="Training nicht gefunden." />
+        <PageHeader title={tr('Zusammenfassung')} back={() => nav('/')} />
+        <EmptyState title={tr('Training nicht gefunden.')} />
       </>
     );
   const s = data.summary;
   return (
     <>
-      <PageHeader title={s.prs.length ? 'Starkes Training' : 'Geschafft'} back={() => nav('/')} />
+      <PageHeader title={s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={() => nav('/')} />
       <p className="-mt-2 mb-4 text-sm text-slate-500">
         {data.dayName} · {data.gymName} · {fmtDate(data.session.startedAt)}
       </p>
       <div className="space-y-4">
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <Tile label="Übungen" value={String(s.exercises)} />
-          <Tile label="Sätze" value={String(s.workSets)} />
-          <Tile label="Volumen" value={s.volumeKg >= 10000 ? `${fmtNumber(s.volumeKg / 1000, 1)} t` : `${fmtNumber(s.volumeKg, 0)} kg`} />
+          <Tile label={tr('Übungen')} value={String(s.exercises)} />
+          <Tile label={tr('Sätze')} value={String(s.workSets)} />
+          <Tile label={tr('Volumen')} value={s.volumeKg >= 10000 ? `${fmtNumber(s.volumeKg / 1000, 1)} t` : `${fmtNumber(s.volumeKg, 0)} kg`} />
         </dl>
         {data.cardio.length > 0 && (
           <section className="space-y-2">
-            <h2 className="text-sm font-semibold">Cardio</h2>
+            <h2 className="text-sm font-semibold">{tr('Cardio')}</h2>
             {data.cardio.map((c) => (
               <CardioRow key={c.id} entry={c} />
             ))}
           </section>
         )}
-        <Group icon={<Trophy size={16} className="text-best" />} title="Neue Bestwerte" items={s.prs} accent="text-amber-300" />
-        <Group icon={<TrendingUp size={16} className="text-emerald-400" />} title="Gesteigert" items={s.up} accent="text-emerald-400" />
-        <Group icon={<Equal size={16} className="text-slate-500" />} title="Wie letztes Mal" items={s.same} accent="text-slate-500" />
-        <Group icon={<TrendingDown size={16} className="text-red-400" />} title="Weniger als letztes Mal" items={s.down} accent="text-red-400" />
-        <Group icon={<Sparkles size={16} className="text-sky-300" />} title="Zum ersten Mal" items={s.first} accent="text-sky-300" />
+        <Group icon={<Trophy size={16} className="text-best" />} title={tr('Neue Bestwerte')} items={s.prs} accent="text-amber-300" />
+        <Group icon={<TrendingUp size={16} className="text-emerald-400" />} title={tr('Gesteigert')} items={s.up} accent="text-emerald-400" />
+        <Group icon={<Equal size={16} className="text-slate-500" />} title={tr('Wie letztes Mal')} items={s.same} accent="text-slate-500" />
+        <Group icon={<TrendingDown size={16} className="text-red-400" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-red-400" />
+        <Group icon={<Sparkles size={16} className="text-sky-300" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-sky-300" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         <p className="text-[11px] text-slate-500">
-          Verglichen mit dieser Maschine – oder derselben in einem anderen Gym, wenn du „Ja, dieselbe“ gewählt hast. Freihantel: über alle Gyms.
+          {tr('Verglichen mit dieser Maschine – oder derselben in einem anderen Gym, wenn du „Ja, dieselbe“ gewählt hast. Freihantel: über alle Gyms.')}
         </p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
-            Training ansehen
+            {tr('Training ansehen')}
           </Button>
           <Button className="flex-1" onClick={() => nav('/', { replace: true })}>
-            Fertig
+            {tr('Fertig')}
           </Button>
         </div>
       </div>
@@ -189,11 +192,11 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
       <Card className="flex items-center gap-3 bg-emerald-500/10">
         <Check size={20} className="shrink-0 text-emerald-400" />
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block font-semibold">„{saved.day}“ gespeichert</span>
-          <span className="text-slate-400">im Plan „{saved.plan}“ – nächstes Mal mit einem Tipp starten.</span>
+          <span className="block font-semibold">{tr('„{0}“ gespeichert', [saved.day])}</span>
+          <span className="text-slate-400">{tr('im Plan „{0}“ – nächstes Mal mit einem Tipp starten.', [saved.plan])}</span>
         </span>
         <Link to={`/plan/${saved.planId}`} className="shrink-0 text-sm font-semibold text-white underline underline-offset-2">
-          Ansehen
+          {tr('Ansehen')}
         </Link>
       </Card>
     );
@@ -202,7 +205,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
     let pid = target;
     let pname = data.plans.find((p) => p.id === pid)?.name;
     if (!pid) {
-      const plan = await save('plans', { name: 'Mein Plan', order: data.plans.length });
+      const plan = await save('plans', { name: tr('Mein Plan'), order: data.plans.length });
       pid = plan.id;
       pname = plan.name;
       await setActivePlan(plan.id);
@@ -211,7 +214,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
     const day = await save('planDays', { planId: pid, name: dayName.trim() || draft.name, order });
     for (const [k, it] of draft.items.entries())
       await save('planDayExercises', { planDayId: day.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
-    setSaved({ planId: pid, plan: pname ?? 'Mein Plan', day: day.name });
+    setSaved({ planId: pid, plan: pname ?? tr('Mein Plan'), day: day.name });
   };
 
   return (
@@ -219,32 +222,34 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
       <div className="flex items-start gap-3">
         <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-emerald-400" />
         <div>
-          <h2 className="font-semibold">Als Trainingstag speichern?</h2>
+          <h2 className="font-semibold">{tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
-            {draft.items.length} {draft.items.length === 1 ? 'Übung' : 'Übungen'} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem
-            Tipp.
+            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem Tipp.', [
+              draft.items.length,
+              draft.items.length === 1 ? tr('Übung') : tr('Übungen'),
+            ])}
           </p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="label">Name</span>
+          <span className="label">{tr('Name')}</span>
           <input className="input" value={dayName} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="block">
-          <span className="label">Plan</span>
+          <span className="label">{tr('Plan')}</span>
           <select className="input" value={target} onChange={(e) => setPlanId(e.target.value)}>
             {data.plans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-            <option value="">Neuer Plan</option>
+            <option value="">{tr('Neuer Plan')}</option>
           </select>
         </label>
       </div>
       <Button className="w-full" onClick={store}>
-        Speichern
+        {tr('Speichern')}
       </Button>
     </Card>
   );
@@ -260,14 +265,16 @@ function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; d
       {open.map((e, i) => (
         <div key={e.exerciseId}>
           <p className="text-sm">
-            <span className="font-semibold">{e.name}</span> in den Plan „{dayName}“ aufnehmen?
+            <span className="font-semibold">{trName(e.name)}</span> {tr('in den Plan „')}
+            {dayName}
+            {tr('“ aufnehmen?')}
           </p>
           <div className="mt-2 flex gap-2">
             <Button className="flex-1" onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, sets: e.sets, repMin: 8, repMax: 12 })}>
               Ja
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => setNo([...no, e.exerciseId])}>
-              Nein
+              {tr('Nein')}
             </Button>
           </div>
         </div>

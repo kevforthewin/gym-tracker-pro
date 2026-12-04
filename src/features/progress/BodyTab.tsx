@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { TOOLTIP_STYLE } from '../../domain/palette';
 /** Fortschritt → Körper: Körpergewicht (Verlauf + Eintragen) und Cardio. */
 import { useState } from 'react';
@@ -45,7 +47,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
   if (!entries.length && !open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="w-full py-2 text-sm font-semibold text-slate-400">
-        + Körpergewicht eintragen
+        {tr('+ Körpergewicht eintragen')}
       </button>
     );
 
@@ -53,8 +55,8 @@ function BodyweightCard({ data }: { data: ProgressData }) {
     <Card>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-bold">Körpergewicht</h2>
-          <p className="text-xs text-slate-500">{last ? `zuletzt ${fmtDate(tsOf(last.date))}` : 'noch kein Eintrag'}</p>
+          <h2 className="text-lg font-bold">{tr('Körpergewicht')}</h2>
+          <p className="text-xs text-slate-500">{last ? tr('zuletzt {0}', [fmtDate(tsOf(last.date))]) : tr('noch kein Eintrag')}</p>
         </div>
         {last && (
           <div className="text-right">
@@ -62,12 +64,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
               {fmtNumber(last.weightKg, 1)}
               <span className="ml-0.5 text-sm font-normal text-slate-500">kg</span>
             </p>
-            {delta !== undefined && (
-              <p className="text-[11px] text-slate-500">
-                {delta >= 0 ? '+' : '−'}
-                {fmtNumber(Math.abs(delta), 1)} kg in 30 Tagen
-              </p>
-            )}
+            {delta !== undefined && <p className="text-[11px] text-slate-500">{tr('{0}{1} kg in 30 Tagen', [delta >= 0 ? '+' : '−', fmtNumber(Math.abs(delta), 1)])}</p>}
           </div>
         )}
       </div>
@@ -96,8 +93,8 @@ function BodyweightCard({ data }: { data: ProgressData }) {
                 tickFormatter={(v: number) => fmtNumber(v, 0)}
               />
               <Tooltip
-                labelFormatter={(d: number) => new Date(d).toLocaleDateString('de-DE')}
-                formatter={(v: number) => [`${fmtNumber(v, 1)} kg`, 'Gewicht']}
+                labelFormatter={(d: number) => new Date(d).toLocaleDateString(LOCALE)}
+                formatter={(v: number) => [`${fmtNumber(v, 1)} kg`, tr('Gewicht')]}
                 contentStyle={TOOLTIP_STYLE}
               />
               <Line type="monotone" dataKey="value" stroke="#fff" strokeWidth={2} dot={points.length < 30 ? { r: 2.5, fill: '#fff' } : false} isAnimationActive={false} />
@@ -110,21 +107,21 @@ function BodyweightCard({ data }: { data: ProgressData }) {
         <input
           className="input flex-1"
           inputMode="decimal"
-          placeholder={last ? `heute, z. B. ${fmtNumber(last.weightKg, 1)}` : 'Gewicht heute (kg)'}
+          placeholder={last ? tr('heute, z. B. {0}', [fmtNumber(last.weightKg, 1)]) : tr('Gewicht heute (kg)')}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && add()}
-          aria-label="Körpergewicht heute"
+          aria-label={tr('Körpergewicht heute')}
         />
         <button type="button" className="rounded-2xl bg-white px-4 font-semibold text-black disabled:opacity-40" disabled={!parseNum(value)} onClick={add}>
-          Eintragen
+          {tr('Eintragen')}
         </button>
       </div>
 
       {entries.length > 0 && (
         <>
           <button type="button" className="mt-2 w-full py-1 text-xs text-slate-400" onClick={() => setAll(!all)}>
-            {all ? 'Einträge ausblenden' : `Alle Einträge (${entries.length})`}
+            {all ? tr('Einträge ausblenden') : tr('Alle Einträge ({0})', [entries.length])}
           </button>
           {all && (
             <ul className="divide-y divide-slate-800 text-sm">
@@ -133,7 +130,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
                   <span className="text-slate-400">{fmtDate(tsOf(e.date))}</span>
                   <span className="flex items-center gap-3 tabular-nums">
                     {fmtNumber(e.weightKg, 1)} kg
-                    <button type="button" aria-label="Eintrag löschen" className="text-slate-600" onClick={() => remove('bodyweights', e.id)}>
+                    <button type="button" aria-label={tr('Eintrag löschen')} className="text-slate-600" onClick={() => remove('bodyweights', e.id)}>
                       <X size={16} />
                     </button>
                   </span>

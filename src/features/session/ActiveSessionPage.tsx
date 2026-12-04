@@ -1,3 +1,5 @@
+import { tr, trName } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
@@ -122,8 +124,8 @@ export function ActiveSessionPage() {
   if (data === null)
     return (
       <>
-        <PageHeader title="Training" back={() => nav('/')} />
-        <EmptyState title="Training nicht gefunden." />
+        <PageHeader title={tr('Training')} back={() => nav('/')} />
+        <EmptyState title={tr('Training nicht gefunden.')} />
       </>
     );
 
@@ -179,7 +181,7 @@ export function ActiveSessionPage() {
     nav(`/session/${session.id}/summary`, { replace: true });
   };
   const discard = async () => {
-    if (!(await askConfirm('Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.', { ok: 'Verwerfen' }))) return;
+    if (!(await askConfirm(tr('Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.'), { ok: tr('Verwerfen') }))) return;
     for (const s of sets) await remove('sets', s.id);
     for (const c of data.cardio) await remove('cardio', c.id);
     await remove('sessions', session.id);
@@ -292,7 +294,7 @@ export function ActiveSessionPage() {
       plan={
         day
           ? {
-              gymName: gym?.name ?? 'diesem Gym',
+              gymName: gym?.name ?? tr('diesem Gym'),
               dayName: day.name,
               onExcludeGym: u.pde ? () => group.forEach((x) => excludeInGym(x)) : undefined,
               onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
@@ -326,20 +328,20 @@ export function ActiveSessionPage() {
   return (
     <>
       <PageHeader
-        title={day?.name ?? 'Freies Training'}
+        title={day?.name ?? tr('Freies Training')}
         back={() => nav('/')}
         right={
           <Button className="px-3" onClick={finish}>
-            {session.finishedAt ? 'Fertig' : 'Beenden'}
+            {session.finishedAt ? tr('Fertig') : tr('Beenden')}
           </Button>
         }
       />
       <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} volume={volume} />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
-          <span className="flex-1">Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.</span>
+          <span className="flex-1">{tr('Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
           <button type="button" className="shrink-0 font-semibold text-white" onClick={() => patch('sessions', session.id, { deload: false })}>
-            Normal
+            {tr('Normal')}
           </button>
         </div>
       )}
@@ -379,7 +381,9 @@ export function ActiveSessionPage() {
           className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-400"
           onClick={() => nav(`/plan/${day.planId}?day=${day.id}`)}
         >
-          <ListChecks size={16} /> Plan „{day.name}“ bearbeiten
+          <ListChecks size={16} /> {tr('Plan „')}
+          {day.name}
+          {tr('“ bearbeiten')}
         </button>
       )}
 
@@ -393,15 +397,15 @@ export function ActiveSessionPage() {
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={() => setAddingExercise(true)}>
-          + Übung
+          {tr('+ Übung')}
         </Button>
         <Button variant="secondary" onClick={() => setCardioSheet({})}>
-          + Cardio
+          {tr('+ Cardio')}
         </Button>
       </div>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <button type="button" className="mt-6 w-full py-2 text-sm text-slate-500" onClick={discard}>
-        Training verwerfen
+        {tr('Training verwerfen')}
       </button>
 
       <PickMachineModal
@@ -450,10 +454,10 @@ function CollapsedGroup({
     .filter((s) => !s.isWarmup)
     .reduce<SetEntry | undefined>((b, s) => ((s.weightKg ?? 0) * 100 + (s.reps ?? 0) > (b ? (b.weightKg ?? 0) * 100 + (b.reps ?? 0) : -1) ? s : b), undefined);
   const sub = work
-    ? `${work}/${planned} Sätze${best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''}`
+    ? tr('{0}/{1} Sätze{2}', [work, planned, best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''])
     : ex.type === 'time_distance'
-      ? `${planned} ${planned === 1 ? 'Durchgang' : 'Durchgänge'}`
-      : `${prescription.sets} × ${prescription.repMin}–${prescription.repMax} Wdh.${side ? ' je Seite' : ''}`;
+      ? `${planned} ${planned === 1 ? 'Durchgang' : tr('Durchgänge')}`
+      : tr(side ? '{0} × {1}–{2} Wdh. je Seite' : '{0} × {1}–{2} Wdh.', [prescription.sets, prescription.repMin, prescription.repMax]);
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left">
       <TechnikTile exercise={ex} size="sm" />
@@ -479,7 +483,8 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
     <section className="mt-4 rounded-card bg-slate-900">
       <button type="button" className="flex w-full items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(!open)}>
         <span className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-          <EyeOff size={16} className="text-slate-500" /> Ausgeblendet ({units.length})
+          <EyeOff size={16} className="text-slate-500" /> {tr('Ausgeblendet (')}
+          {units.length})
         </span>
         <ChevronDown size={18} className={`text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -493,7 +498,7 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
                 <span className="block text-xs text-slate-500">{reason(u)}</span>
               </span>
               <button type="button" className="shrink-0 text-sm font-semibold text-white" onClick={() => onRestore(u)}>
-                Zurückholen
+                {tr('Zurückholen')}
               </button>
             </li>
           ))}
@@ -514,7 +519,7 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
       <span className="flex-1 text-right text-sm text-slate-400">
-        <span className="font-bold tabular-nums text-white">{volume.toLocaleString('de-DE')}</span> kg
+        <span className="font-bold tabular-nums text-white">{volume.toLocaleString(LOCALE)}</span> kg
       </span>
       <span className="flex items-center gap-2">
         <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
@@ -535,7 +540,7 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
           <span className="font-bold tabular-nums">
             {done}/{planned}
           </span>{' '}
-          <span className="text-slate-400">Sätze</span>
+          <span className="text-slate-400">{tr('Sätze')}</span>
         </span>
       </span>
     </div>
@@ -575,7 +580,12 @@ function AddExerciseModal({
   for (const list of byEx.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'de'));
   const available = [...exercises.values()].filter((e) => !isCardioExercise(e));
   const matches = (e: Exercise) =>
-    !t || e.name.toLowerCase().includes(t) || e.muscleGroup?.toLowerCase().includes(t) || (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
+    !t ||
+    e.name.toLowerCase().includes(t) ||
+    trName(e.name).toLowerCase().includes(t) ||
+    e.muscleGroup?.toLowerCase().includes(t) ||
+    trName(e.muscleGroup).toLowerCase().includes(t) ||
+    (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
   const row = (e: Exercise) => {
     const ms = byEx.get(e.id) ?? [];
     const one = ms.length === 1 ? ms[0] : undefined;
@@ -585,8 +595,8 @@ function AddExerciseModal({
         : one.label
       : !ms.length
         ? e.type === 'bodyweight'
-          ? 'Körpergewicht'
-          : 'Freihantel'
+          ? tr('Körpergewicht')
+          : tr('Freihantel')
         : undefined;
     return (
       <li key={e.id} className="flex items-center gap-3 py-2">
@@ -615,9 +625,9 @@ function AddExerciseModal({
     );
   };
   return (
-    <Modal open={open} onClose={onClose} title="Übung hinzufügen">
+    <Modal open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
       <CleanupHint />
-      <SearchField value={q} onChange={setQ} placeholder="Übung oder Gerät suchen" />
+      <SearchField value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
       {t ? (
         <ul className="divide-y divide-slate-800">{available.filter(matches).sort(compareExercises).map(row)}</ul>
       ) : (

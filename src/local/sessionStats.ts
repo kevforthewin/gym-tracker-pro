@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** Kennzahlen je Training (Sätze, Volumen, Bestwerte, Bereiche) – für Verlauf und Startseite. */
 import { e1rm } from '../domain/metrics';
 import type { Split } from '../model/types';
@@ -30,7 +31,7 @@ export async function sessionStats(): Promise<SessionStat[]> {
         id: s.id,
         gymId: s.gymId,
         gymName: gymName.get(s.gymId) ?? '',
-        dayName: dayName.get(s.planDayId ?? '') ?? 'Freies Training',
+        dayName: dayName.get(s.planDayId ?? '') ?? tr('Freies Training'),
         startedAt: s.startedAt,
         finished: !!s.finishedAt,
         sets: 0,

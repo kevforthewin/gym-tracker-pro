@@ -1,12 +1,19 @@
+import { tr } from '../../i18n';
 /** „Melden“ für geteilte Inhalte (Gyms, Geräte) – landet in der Tabelle feedback (Meldeweg nach DSA) */
 import { useState } from 'react';
 import { Button, Field, Modal } from '../../components/ui';
 import { supabase } from '../../sync/supabase';
 import { useSyncStore } from '../../sync/useSync';
 
-const REASONS = ['Falsche Angaben', 'Beleidigend oder unangemessen', 'Persönliche Daten (z. B. Privatadresse)', 'Verletzt Rechte (z. B. Marke, Urheberrecht)', 'Sonstiges'];
+const REASONS = [
+  tr('Falsche Angaben'),
+  tr('Beleidigend oder unangemessen'),
+  tr('Persönliche Daten (z. B. Privatadresse)'),
+  tr('Verletzt Rechte (z. B. Marke, Urheberrecht)'),
+  tr('Sonstiges'),
+];
 
-export function ReportLink({ kind, id, name }: { kind: 'Gym' | 'Gerät'; id: string; name: string }) {
+export function ReportLink({ kind, id, name }: { kind: string; id: string; name: string }) {
   const { auth } = useSyncStore();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
@@ -32,7 +39,7 @@ export function ReportLink({ kind, id, name }: { kind: 'Gym' | 'Gerät'; id: str
       return;
     }
     try {
-      if (navigator.share) await navigator.share({ title: 'Meldung zu HopTrack', text: message });
+      if (navigator.share) await navigator.share({ title: tr('Meldung zu HopTrack'), text: message });
       else await navigator.clipboard.writeText(message);
       setState('sent');
     } catch {
@@ -43,32 +50,32 @@ export function ReportLink({ kind, id, name }: { kind: 'Gym' | 'Gerät'; id: str
   return (
     <>
       <button type="button" className="text-xs text-slate-500 underline" onClick={() => setOpen(true)}>
-        {kind} melden
+        {tr('{0} melden', [kind])}
       </button>
       {open && (
         <Modal open onClose={() => setOpen(false)} title={`${kind} melden`}>
           {state === 'sent' ? (
             <div className="space-y-3 text-sm">
-              <p className="text-emerald-400">Danke! Wir schauen uns das an.</p>
+              <p className="text-emerald-400">{tr('Danke! Wir schauen uns das an.')}</p>
               <Button className="w-full" onClick={() => setOpen(false)}>
-                Schließen
+                {tr('Schließen')}
               </Button>
             </div>
           ) : (
             <div className="space-y-3 text-sm">
               <p className="text-slate-400">„{name}“</p>
-              <Field label="Grund">
+              <Field label={tr('Grund')}>
                 <select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
                   {REASONS.map((r) => (
                     <option key={r}>{r}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Details (optional)">
-                <textarea className="input" rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Was stimmt nicht?" />
+              <Field label={tr('Details (optional)')}>
+                <textarea className="input" rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Was stimmt nicht?')} />
               </Field>
               <Button className="w-full" disabled={state === 'sending'} onClick={send}>
-                {state === 'sending' ? 'Sende …' : 'Meldung senden'}
+                {state === 'sending' ? tr('Sende …') : tr('Meldung senden')}
               </Button>
               {state === 'error' && <p className="text-red-400">{err}</p>}
             </div>

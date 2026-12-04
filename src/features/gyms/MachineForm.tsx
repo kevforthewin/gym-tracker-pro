@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import { all, db, save } from '../../local/db';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { isCardioExercise, type Exercise, type GymMachine, type Split } from '../../model/types';
 
-const splitTitle = (s: Split) => (s === 'other' ? 'Rumpf & Sonstiges' : SPLIT_LABEL[s]);
+const splitTitle = (s: Split) => (s === 'other' ? tr('Rumpf & Sonstiges') : SPLIT_LABEL[s]);
 
 /**
  * Gerät zu einem Gym vorab anlegen (optional – Geräte entstehen sonst beim Training): Übung wählen, Name, Gewichtssprung.
@@ -85,14 +86,14 @@ export function AddMachineModal({
     onClose();
   };
 
-  const title = exercise ? exercise.name : split ? `Gerät hinzufügen · ${splitTitle(split)}` : 'Gerät hinzufügen';
+  const title = exercise ? trName(exercise.name) : split ? tr('Gerät hinzufügen · {0}', [splitTitle(split)]) : tr('Gerät hinzufügen');
   return (
     <Modal open={open} onClose={onClose} title={title}>
       {!exercise ? (
         <>
           {added.length > 0 && (
             <p className="mb-3 flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-              <Check size={16} /> Hinzugefügt: {added[added.length - 1]}
+              <Check size={16} /> {tr('Hinzugefügt:')} {added[added.length - 1]}
               {added.length > 1 && <span className="text-emerald-400/70"> (+{added.length - 1})</span>}
             </p>
           )}
@@ -100,27 +101,27 @@ export function AddMachineModal({
           {quick && added.length > 0 && (
             <div className="sticky bottom-0 -mx-5 mt-3 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
               <Button className="w-full" onClick={onClose}>
-                Fertig
+                {tr('Fertig')}
               </Button>
             </div>
           )}
         </>
       ) : (
         <div className="space-y-4">
-          <Field label="Name im Gym">
+          <Field label={tr('Name im Gym')}>
             <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
           </Field>
-          <Field label="Kleinster Gewichtssprung (kg)">
+          <Field label={tr('Kleinster Gewichtssprung (kg)')}>
             <input className="input" inputMode="decimal" value={step} onChange={(e) => setStep(e.target.value)} />
           </Field>
           <div className="flex gap-2">
             {!presetExercise && (
               <Button variant="secondary" className="flex-1" onClick={() => setExercise(null)}>
-                Zurück
+                {tr('Zurück')}
               </Button>
             )}
             <Button className="flex-1" disabled={!label.trim() || !(stepKg > 0)} onClick={create}>
-              Hinzufügen
+              {tr('Hinzufügen')}
             </Button>
           </div>
         </div>
@@ -145,7 +146,7 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
         <span className="min-w-0 flex-1">
           <ExerciseName name={e.name} className="block font-medium leading-snug" />
           <span className="block text-xs text-slate-500">
-            {e.muscleGroup}
+            {trName(e.muscleGroup)}
             {data.inGym.get(e.id) ? ` · schon ${data.inGym.get(e.id)}× hier` : ''}
           </span>
         </span>
@@ -157,7 +158,7 @@ function ExercisePicker({ gymId, split, preferId, onPick }: { gymId: string; spl
   return (
     <div className="space-y-3">
       <CleanupHint />
-      {prefer.length > 0 && <Group title="Passend">{prefer.map(row)}</Group>}
+      {prefer.length > 0 && <Group title={tr('Passend')}>{prefer.map(row)}</Group>}
       <ExerciseBrowser
         exercises={data.exercises.filter((e) => !split || e.split === split)}
         prefer={split}

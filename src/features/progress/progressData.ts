@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { BRAND, CARDIO, GREY, PEACH, SERIES, WHITE } from '../../domain/palette';
 /**
  * Gemeinsame Daten für den Fortschritt-Bereich: Trainings, Sätze, „Stationen“ (Gerät je Gym bzw. Freihantel),
@@ -82,7 +83,7 @@ export function useProgressData(): ProgressData | undefined {
         split = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'other';
       }
       sessions.push({ id: s.id, gymId: s.gymId, split, startedAt: s.startedAt });
-      sessionInfo.set(s.id, { dayName: (s.planDayId && dayName.get(s.planDayId)) || 'Freies Training', gymName: gymName.get(s.gymId) ?? '' });
+      sessionInfo.set(s.id, { dayName: (s.planDayId && dayName.get(s.planDayId)) || tr('Freies Training'), gymName: gymName.get(s.gymId) ?? '' });
     }
     const started = new Map(sessions.map((s) => [s.id, s.startedAt]));
 

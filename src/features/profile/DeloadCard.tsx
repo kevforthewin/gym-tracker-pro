@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Card } from '../../components/ui';
 import { patch } from '../../local/db';
@@ -21,9 +22,9 @@ export function DeloadCard({ plan }: { plan: Plan }) {
   return (
     <Card className="space-y-3">
       <div>
-        <h2 className="text-lg font-bold">Deload-Wochen</h2>
+        <h2 className="text-lg font-bold">{tr('Deload-Wochen')}</h2>
         <p className="text-xs text-slate-500">
-          Regelmäßig eine leichtere Woche: ein Drittel weniger Sätze, etwa 10 % weniger Gewicht. Diese Trainings zählen nicht für die Steigerung.
+          {tr('Regelmäßig eine leichtere Woche: ein Drittel weniger Sätze, etwa 10 % weniger Gewicht. Diese Trainings zählen nicht für die Steigerung.')}
         </p>
       </div>
       <div className="flex gap-1.5">
@@ -36,25 +37,24 @@ export function DeloadCard({ plan }: { plan: Plan }) {
               onClick={() => patch('plans', plan.id, { deloadEvery: n || undefined })}
               className={`flex-1 rounded-full py-2 text-sm font-semibold ${on ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
             >
-              {n ? `${n} W.` : 'Aus'}
+              {n ? `${n} W.` : tr('Aus')}
             </button>
           );
         })}
       </div>
       {plan.deloadEvery ? (
         <p className="text-sm text-slate-400">
-          Jede {plan.deloadEvery}. Woche ab dem ersten Training mit diesem Plan.
-          {next && ` Nächste: KW ${isoWeek(next)}.`}
+          {tr('Jede {0}. Woche ab dem ersten Training mit diesem Plan.{1}', [plan.deloadEvery, next && tr(' Nächste: KW {0}.', [isoWeek(next)])])}
         </p>
       ) : null}
       {isActivePlan && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-800/60 px-3 py-2.5 text-sm">
           <span>
-            Diese Woche: <span className="font-semibold">{state.active ? 'Deload' : 'normal'}</span>
-            {state.manual && <span className="text-slate-500"> (manuell)</span>}
+            {tr('Diese Woche:')} <span className="font-semibold">{state.active ? tr('Deload') : 'normal'}</span>
+            {state.manual && <span className="text-slate-500"> {tr('(manuell)')}</span>}
           </span>
           <button type="button" className="font-semibold text-white" onClick={() => setDeloadThisWeek(state.manual ? null : !state.active)}>
-            {state.manual ? 'Zurücksetzen' : state.active ? 'Normal trainieren' : 'Als Deload'}
+            {state.manual ? tr('Zurücksetzen') : state.active ? tr('Normal trainieren') : tr('Als Deload')}
           </button>
         </div>
       )}

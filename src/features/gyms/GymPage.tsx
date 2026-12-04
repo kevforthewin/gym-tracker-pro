@@ -1,3 +1,5 @@
+import { tr, trName } from '../../i18n';
+import { LOCALE } from '../../i18n';
 import { ReportLink } from '../legal/ReportLink';
 import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
@@ -58,7 +60,11 @@ export function GymPage() {
           <span className="min-w-0 flex-1">
             <ExerciseName name={m.label} className="block text-[15px] font-semibold leading-snug" />
             <span className="line-clamp-1 text-xs text-slate-500">
-              {m.exercise?.freeWeight ? 'Freihantel' : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? m.exercise.name : (m.exercise?.muscleGroup ?? '')}
+              {m.exercise?.freeWeight
+                ? tr('Freihantel')
+                : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase()
+                  ? trName(m.exercise.name)
+                  : trName(m.exercise?.muscleGroup)}
             </span>
           </span>
           {st && st.best.v > 0 && (
@@ -79,14 +85,18 @@ export function GymPage() {
   if (!gym)
     return (
       <>
-        <PageHeader title="Gym" back={() => nav('/plan')} />
-        <EmptyState title="Gym nicht gefunden." />
+        <PageHeader title={tr('Gym')} back={() => nav('/plan')} />
+        <EmptyState title={tr('Gym nicht gefunden.')} />
       </>
     );
 
   const t = q.trim().toLowerCase();
   const sorted = [...(machines ?? [])].sort((a, b) => (a.exercise && b.exercise ? compareExercises(a.exercise, b.exercise) : 0) || a.label.localeCompare(b.label, 'de'));
-  const hits = t ? sorted.filter((m) => [m.label, m.exercise?.name, m.exercise?.muscleGroup, m.modelTitle].some((x) => x?.toLowerCase().includes(t))) : [];
+  const hits = t
+    ? sorted.filter((m) =>
+        [m.label, m.exercise?.name, trName(m.exercise?.name), m.exercise?.muscleGroup, trName(m.exercise?.muscleGroup), m.modelTitle].some((x) => x?.toLowerCase().includes(t)),
+      )
+    : [];
   // nach Muskelgruppe gliedern (Reihenfolge wie im Training)
   const sections = muscleSections(sorted.filter((m) => m.exercise).map((m) => ({ ...m.exercise!, machine: m }))).map((sec) => {
     const list = sec.groups.flatMap((g) => g.variants.map((v) => v.exercise.machine));
@@ -94,7 +104,7 @@ export function GymPage() {
   });
   const lastVisit = stats?.last ? relDay(stats.last, true) : '—';
   const leave = async () => {
-    if (!(await askConfirm(`„${gym.name}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.`, { ok: 'Entfernen' }))) return;
+    if (!(await askConfirm(tr('„{0}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.', [gym.name]), { ok: tr('Entfernen') }))) return;
     for (const l of (await all('userGyms')).filter((l) => l.gymId === id)) await remove('userGyms', l.id);
     nav('/plan');
   };
@@ -104,10 +114,10 @@ export function GymPage() {
       <PageHeader title={gym.name} subtitle={[gym.address, gym.district, gym.city].filter(Boolean).join(' · ')} back={() => nav('/plan')} />
       <StatRow
         items={[
-          { label: 'Besuche', value: stats?.visits ?? 0 },
-          { label: 'Letzter Besuch', value: lastVisit },
+          { label: tr('Besuche'), value: stats?.visits ?? 0 },
+          { label: tr('Letzter Besuch'), value: lastVisit },
           {
-            label: 'Geräte',
+            label: tr('Geräte'),
             value: machines?.filter((m) => !m.exercise?.freeWeight).length ?? 0,
           },
         ]}
@@ -115,22 +125,22 @@ export function GymPage() {
 
       {machines?.length === 0 ? (
         <div className="mt-4">
-          <EmptyState title="Hier hast du noch nicht trainiert.">
-            <p className="mb-3 text-sm">Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.</p>
+          <EmptyState title={tr('Hier hast du noch nicht trainiert.')}>
+            <p className="mb-3 text-sm">{tr('Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.')}</p>
             <Button variant="secondary" onClick={() => setAdding({})}>
-              Gerät vorab anlegen
+              {tr('Gerät vorab anlegen')}
             </Button>
           </EmptyState>
         </div>
       ) : (
         <>
-          <h2 className="section-title">Geräte</h2>
+          <h2 className="section-title">{tr('Geräte')}</h2>
           {id && (
             <div className="mb-3">
               <Duplicates gymId={id} />
             </div>
           )}
-          <SearchField value={q} onChange={setQ} placeholder="Gerät oder Übung suchen" />
+          <SearchField value={q} onChange={setQ} placeholder={tr('Gerät oder Übung suchen')} />
         </>
       )}
 
@@ -140,26 +150,26 @@ export function GymPage() {
             hits.length ? (
               <ul className="divide-y divide-slate-800">{hits.map(machineRow)}</ul>
             ) : (
-              <p className="text-sm text-slate-500">Kein Gerät gefunden.</p>
+              <p className="text-sm text-slate-500">{tr('Kein Gerät gefunden.')}</p>
             )
           ) : (
-            <MuscleAccordion sections={sections} unit={['Gerät', 'Geräte']} defaultOpen={sorted.length <= 8} />
+            <MuscleAccordion sections={sections} unit={[tr('Gerät'), tr('Geräte|Anzahl')]} defaultOpen={sorted.length <= 8} />
           )}
           <Button variant="secondary" className="mt-2 w-full" onClick={() => setAdding({})}>
-            <Plus size={18} /> Gerät hinzufügen
+            <Plus size={18} /> {tr('Gerät hinzufügen')}
           </Button>
         </div>
       )}
 
       <button type="button" className="mt-8 w-full py-2 pb-16 text-sm text-slate-500" onClick={leave}>
-        Gym aus meiner Liste entfernen
+        {tr('Gym aus meiner Liste entfernen')}
       </button>
 
       <AddMachineModal gymId={id} open={!!adding} split={adding ? adding.split : undefined} onClose={() => setAdding(false)} />
 
       {gym.createdBy !== me && (
         <div className="mt-6 text-center">
-          <ReportLink kind="Gym" id={gym.id} name={gym.name} />
+          <ReportLink kind={tr('Gym')} id={gym.id} name={gym.name} />
         </div>
       )}
       {open && <MachineModal machine={open} mine={open.createdBy === me} onClose={() => setOpen(null)} />}
@@ -199,39 +209,39 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   return (
     <Modal open onClose={onClose} title={machine.label}>
       <div className="space-y-3 text-sm">
-        <p className="text-slate-400">{machine.exercise?.name}</p>
+        <p className="text-slate-400">{trName(machine.exercise?.name)}</p>
         {mine && (
-          <Field label="Name im Gym">
+          <Field label={tr('Name im Gym')}>
             <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
           </Field>
         )}
         {!machine.exercise?.freeWeight && !!link?.others.length && (
-          <Field label="Dieselbe Maschine wie in … (nur für dich)">
+          <Field label={tr('Dieselbe Maschine wie in … (nur für dich)')}>
             <select
               className="input"
               value={link.linked[0]?.id ?? ''}
               onChange={async (e) => (e.target.value ? linkMachines(machine.id, e.target.value) : unlinkMachine(machine.id))}
             >
-              <option value="">Eigenes Gerät – nicht vergleichen</option>
+              <option value="">{tr('Eigenes Gerät – nicht vergleichen')}</option>
               {link.others.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.title}
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-slate-500">Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.</span>
+            <span className="mt-1 block text-xs text-slate-500">{tr('Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.')}</span>
           </Field>
         )}
-        <Field label="Meine Einstellungen (privat)">
+        <Field label={tr('Meine Einstellungen (privat)')}>
           <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
         </Field>
-        <Field label="Gewichtssprung (kg)">
+        <Field label={tr('Gewichtssprung (kg)')}>
           <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />
         </Field>
         {!mine && (
           <p className="text-xs text-slate-500">
-            {machine.createdBy ? 'Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.' : 'Aus dem HopTrack-Katalog.'}{' '}
-            <ReportLink kind="Gerät" id={machine.id} name={machine.label} />
+            {machine.createdBy ? tr('Von einem anderen Mitglied angelegt – nur der Ersteller kann es ändern.') : tr('Aus dem HopTrack-Katalog.')}{' '}
+            <ReportLink kind={tr('Gerät')} id={machine.id} name={machine.label} />
           </p>
         )}
         <div className="flex gap-2">
@@ -239,16 +249,16 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             <Button
               variant="danger"
               onClick={async () => {
-                if (!(await askConfirm('Gerät entfernen? Deine bisherigen Sätze bleiben erhalten.', { ok: 'Entfernen' }))) return;
+                if (!(await askConfirm(tr('Gerät entfernen? Deine bisherigen Sätze bleiben erhalten.'), { ok: tr('Entfernen') }))) return;
                 await remove('gymMachines', machine.id);
                 onClose();
               }}
             >
-              Löschen
+              {tr('Löschen')}
             </Button>
           )}
           <Button className="flex-1" onClick={saveAll}>
-            Speichern
+            {tr('Speichern')}
           </Button>
         </div>
       </div>
@@ -258,10 +268,10 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
 
 function relDay(ts: number, short = false): string {
   const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
-  if (d <= 0) return 'Heute';
-  if (d === 1) return 'Gestern';
-  if (d < 7) return short ? `vor ${d} T.` : `vor ${d} Tagen`;
-  return new Date(ts).toLocaleDateString('de-DE', {
+  if (d <= 0) return tr('Heute');
+  if (d === 1) return tr('Gestern');
+  if (d < 7) return short ? tr('vor {0} T.', [d]) : tr('vor {0} Tagen', [d]);
+  return new Date(ts).toLocaleDateString(LOCALE, {
     day: 'numeric',
     month: 'short',
   });

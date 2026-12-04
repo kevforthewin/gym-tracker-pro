@@ -1,3 +1,4 @@
+import { tr, trName } from '../../i18n';
 /**
  * Vorschau „So läuft dein Training heute in diesem Gym“: Übungen des Plantags, aufgelöst auf die Geräte des Gyms,
  * mit dem letzten Arbeitssatz. Genau diese Zuordnung wird beim Start übernommen.
@@ -52,7 +53,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
   if (!data.items.length) return null;
   return (
     <div className="rounded-2xl bg-black/40 p-3">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Heute in {gymName}</p>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{tr('Heute in {0}', [gymName])}</p>
       <ul className="divide-y divide-slate-800/70">
         {shown.map((it) => {
           const ex = data.ex.get(it.exerciseId);
@@ -61,7 +62,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
           // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname; sonst warum diese Übung
           const base = ex.name.toLowerCase().replace(/\s*\(.*\)/, '');
           const label = m && !m.label.toLowerCase().includes(base) && !base.includes(m.label.toLowerCase()) ? m.label : undefined;
-          const where = it.machineId === '' ? 'Freihantel' : label || REASON_LABEL[it.reason];
+          const where = it.machineId === '' ? tr('Freihantel') : label || REASON_LABEL[it.reason];
           return (
             <li key={it.id} className="flex items-center gap-3 py-2">
               <TechnikTile exercise={ex} size="sm" />
@@ -69,18 +70,18 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
                 <ExerciseName name={ex.unilateral ? `${ex.name} (links + rechts)` : paired(ex.name)} className="block text-sm font-semibold leading-snug" />
                 {it.reason === 'missing' ? (
                   // „neu hier“ nur, wenn du die Übung schon woanders gemacht hast – beim allerersten Training ist alles neu
-                  <span className="block text-xs text-sky-300">{it.last ? 'neu in diesem Gym' : ex.muscleGroup}</span>
+                  <span className="block text-xs text-sky-300">{it.last ? tr('neu in diesem Gym') : trName(ex.muscleGroup)}</span>
                 ) : (
                   <span className="block truncate text-xs text-slate-500">
                     {where}
-                    {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> · wie in {it.knownFrom}</span>}
+                    {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> {tr('· wie in {0}', [it.knownFrom])}</span>}
                   </span>
                 )}
               </span>
               {it.last && (
                 <span className="shrink-0 text-right text-xs tabular-nums">
-                  <span className="font-semibold text-slate-200">{it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : `${it.last.r} Wdh.`}</span>
-                  <span className="block text-[10px] text-slate-500">{it.last.sameMachine ? 'zuletzt' : 'zuletzt, anderes Gerät'}</span>
+                  <span className="font-semibold text-slate-200">{it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : tr('{0} Wdh.', [it.last.r])}</span>
+                  <span className="block text-[10px] text-slate-500">{it.last.sameMachine ? tr('zuletzt') : tr('zuletzt, anderes Gerät')}</span>
                 </span>
               )}
             </li>
@@ -89,7 +90,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
       </ul>
       {visible.length > 3 && (
         <button type="button" onClick={() => setOpen(!open)} className="mt-1 flex w-full items-center justify-center gap-1 py-1.5 text-xs font-semibold text-slate-400">
-          {open ? 'Weniger anzeigen' : `${more} weitere ${more === 1 ? 'Übung' : 'Übungen'} anzeigen`}
+          {open ? tr('Weniger anzeigen') : tr(more === 1 ? '{0} weitere Übung anzeigen' : '{0} weitere Übungen anzeigen', [more])}
           <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       )}
@@ -97,8 +98,9 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
         <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
           <Repeat2 size={12} className="mt-0.5 shrink-0" />
           <span>
-            {skipped > 0 && `${skipped} Übung${skipped === 1 ? '' : 'en'} hier ausgeblendet. `}
-            Übungen tauschst du im Training mit einem Tipp.
+            {tr('{0}Übungen tauschst du im Training mit einem Tipp.', [
+              skipped > 0 && tr(skipped === 1 ? '{0} Übung hier ausgeblendet. ' : '{0} Übungen hier ausgeblendet. ', [skipped]),
+            ])}
           </span>
         </p>
       )}
