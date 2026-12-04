@@ -1,0 +1,396 @@
+/**
+ * Import aus anderen Apps: CSV-Export von Hevy und Strong.
+ *
+ * Hevy:   "title","start_time","end_time","description","exercise_title","superset_id","exercise_notes",
+ *         "set_index","set_type","weight_kg"|"weight_lbs","reps","distance_km"|"distance_miles","duration_seconds","rpe"
+ * Strong: Date;Workout Name;Duration;Exercise Name;Set Order;Weight;Reps;Distance;Seconds;Notes;Workout Notes;RPE
+ *         (Trennzeichen , oder ;  – Gewicht in der Einheit, die in Strong eingestellt war)
+ *
+ * Reine Funktionen (ohne Datenbank): Datei lesen, Trainings bilden, Übungen dem Katalog zuordnen.
+ */
+
+export type ExternalSource = 'hevy' | 'strong';
+export type ExternalSetType = 'warmup' | 'drop' | 'failure' | undefined;
+
+export interface ExternalSet {
+  weightKg?: number;
+  reps?: number;
+  durationSec?: number;
+  distanceKm?: number;
+  type: ExternalSetType;
+}
+export interface ExternalExercise {
+  name: string;
+  sets: ExternalSet[];
+}
+export interface ExternalWorkout {
+  /** stabiler Schlüssel (Quelle + Start + Titel) – erneuter Import legt nichts doppelt an */
+  key: string;
+  title: string;
+  startedAt: number;
+  finishedAt?: number;
+  notes?: string;
+  exercises: ExternalExercise[];
+}
+export interface ExternalFile {
+  source: ExternalSource;
+  /** Einheit steht in der Datei (Hevy) – sonst muss der Nutzer sie wählen (Strong) */
+  unitKnown: boolean;
+  workouts: ExternalWorkout[];
+}
+
+const LB = 0.45359237;
+const MILE = 1.609344;
+
+/* ------------------------------- CSV lesen ------------------------------- */
+
+/** CSV mit Anführungszeichen, Zeilenumbrüchen in Feldern und , oder ; als Trennzeichen */
+export function parseCsv(text: string): string[][] {
+  const src = text.replace(/^﻿/, '');
+  const firstLine = src.slice(0, src.indexOf('\n') === -1 ? undefined : src.indexOf('\n'));
+  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === sep) {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      row.push(field);
+      if (row.some((f) => f !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((f) => f !== '')) rows.push(row);
+  return rows;
+}
+
+const num = (s: string | undefined): number | undefined => {
+  if (s === undefined) return undefined;
+  const t = s.trim().replace(',', '.');
+  if (!t) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** „26 Jan 2024, 18:05“ (Hevy), „2024-01-26 18:05:00“ (Strong) oder ISO → ms (lokale Zeit) */
+export function parseDate(s: string): number | undefined {
+  const t = s.trim();
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], +iso[4], +iso[5], +(iso[6] ?? 0)).getTime();
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const h = t.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})/);
+  if (h) {
+    const m = months.indexOf(h[2].toLowerCase());
+    if (m >= 0) return new Date(+h[3], m, +h[1], +h[4], +h[5]).getTime();
+  }
+  const d = Date.parse(t);
+  return Number.isFinite(d) ? d : undefined;
+}
+
+/** Strong-Dauer „1h 5m“, „45m“, „3600“ → Sekunden */
+function parseDuration(s: string | undefined): number | undefined {
+  if (!s) return undefined;
+  const plain = num(s);
+  if (plain !== undefined) return plain;
+  const h = Number(s.match(/(\d+)\s*h/)?.[1] ?? 0);
+  const m = Number(s.match(/(\d+)\s*m/)?.[1] ?? 0);
+  const sec = Number(s.match(/(\d+)\s*s/)?.[1] ?? 0);
+  const total = h * 3600 + m * 60 + sec;
+  return total || undefined;
+}
+
+/* ------------------------------ Datei lesen ------------------------------ */
+
+export function readExternalCsv(text: string, opts: { pounds?: boolean } = {}): ExternalFile {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error('empty');
+  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const col = (...names: string[]) => names.map((n) => head.indexOf(n)).find((i) => i >= 0) ?? -1;
+  const get = (r: string[], i: number) => (i >= 0 ? r[i] : undefined);
+
+  if (head.includes('exercise_title') && head.includes('start_time')) {
+    // Hevy
+    const iTitle = col('title');
+    const iStart = col('start_time');
+    const iEnd = col('end_time');
+    const iDesc = col('description');
+    const iEx = col('exercise_title');
+    const iType = col('set_type');
+    const iKg = col('weight_kg');
+    const iLbs = col('weight_lbs');
+    const iReps = col('reps');
+    const iKm = col('distance_km');
+    const iMi = col('distance_miles');
+    const iDur = col('duration_seconds');
+    const sets = rows.slice(1).map((r) => {
+      const kg = num(get(r, iKg));
+      const lbs = num(get(r, iLbs));
+      const km = num(get(r, iKm));
+      const mi = num(get(r, iMi));
+      const t = (get(r, iType) ?? '').trim().toLowerCase();
+      return {
+        title: (get(r, iTitle) ?? '').trim(),
+        start: get(r, iStart) ?? '',
+        end: get(r, iEnd),
+        notes: get(r, iDesc)?.trim() || undefined,
+        exercise: (get(r, iEx) ?? '').trim(),
+        set: {
+          weightKg: kg ?? (lbs !== undefined ? lbs * LB : undefined),
+          reps: num(get(r, iReps)),
+          durationSec: num(get(r, iDur)),
+          distanceKm: km ?? (mi !== undefined ? mi * MILE : undefined),
+          type: t === 'warmup' ? 'warmup' : t === 'dropset' ? 'drop' : t === 'failure' ? 'failure' : undefined,
+        } as ExternalSet,
+      };
+    });
+    return { source: 'hevy', unitKnown: true, workouts: group('hevy', sets) };
+  }
+
+  if (head.includes('exercise name') && head.includes('date')) {
+    // Strong
+    const iDate = col('date');
+    const iName = col('workout name');
+    const iDur = col('duration');
+    const iEx = col('exercise name');
+    const iOrder = col('set order');
+    const iW = col('weight', 'weight (kg)', 'weight (lbs)');
+    const lbsHeader = head.includes('weight (lbs)');
+    const kgHeader = head.includes('weight (kg)');
+    const iReps = col('reps');
+    const iDist = col('distance', 'distance (km)', 'distance (mi)');
+    const iSec = col('seconds');
+    const iNotes = col('workout notes');
+    const pounds = lbsHeader || (!kgHeader && !!opts.pounds);
+    const sets = rows.slice(1).map((r) => {
+      const w = num(get(r, iW));
+      const d = num(get(r, iDist));
+      const order = (get(r, iOrder) ?? '').trim().toUpperCase();
+      const start = get(r, iDate) ?? '';
+      const startMs = parseDate(start);
+      const dur = parseDuration(get(r, iDur));
+      return {
+        title: (get(r, iName) ?? '').trim(),
+        start,
+        endMs: startMs !== undefined && dur ? startMs + dur * 1000 : undefined,
+        notes: get(r, iNotes)?.trim() || undefined,
+        exercise: (get(r, iEx) ?? '').trim(),
+        // Strong schreibt Pausen-Timer als eigene Zeilen
+        skip: /rest timer/i.test(order),
+        set: {
+          weightKg: w === undefined ? undefined : pounds ? w * LB : w,
+          reps: num(get(r, iReps)),
+          durationSec: num(get(r, iSec)),
+          distanceKm: d === undefined ? undefined : pounds ? d * MILE : d,
+          type: order === 'W' ? 'warmup' : order === 'D' ? 'drop' : order === 'F' ? 'failure' : undefined,
+        } as ExternalSet,
+      };
+    });
+    return {
+      source: 'strong',
+      unitKnown: lbsHeader || kgHeader,
+      workouts: group(
+        'strong',
+        sets.filter((s) => !s.skip),
+      ),
+    };
+  }
+  throw new Error('unknown');
+}
+
+function group(
+  source: ExternalSource,
+  rows: { title: string; start: string; end?: string; endMs?: number; notes?: string; exercise: string; set: ExternalSet }[],
+): ExternalWorkout[] {
+  const byKey = new Map<string, ExternalWorkout>();
+  for (const r of rows) {
+    const startedAt = parseDate(r.start);
+    if (startedAt === undefined || !r.exercise) continue;
+    const s = r.set;
+    // leere Zeilen (z. B. Übung ohne erfasste Sätze) überspringen
+    if (!s.reps && !s.weightKg && !s.durationSec && !s.distanceKm) continue;
+    const key = `${source}|${startedAt}|${r.title}`;
+    let w = byKey.get(key);
+    if (!w) {
+      const end = r.endMs ?? (r.end ? parseDate(r.end) : undefined);
+      w = { key, title: r.title, startedAt, finishedAt: end && end > startedAt ? end : startedAt + 60 * 60 * 1000, notes: r.notes, exercises: [] };
+      byKey.set(key, w);
+    }
+    // gleiche Übung direkt hintereinander zusammenfassen, sonst neue Übung (z. B. im Supersatz abwechselnd)
+    const last = w.exercises.at(-1);
+    const ex = last && last.name === r.exercise ? last : w.exercises.find((e) => e.name === r.exercise);
+    if (ex) ex.sets.push(s);
+    else w.exercises.push({ name: r.exercise, sets: [s] });
+  }
+  return [...byKey.values()].sort((a, b) => a.startedAt - b.startedAt);
+}
+
+/* --------------------------- Übungen zuordnen ---------------------------- */
+
+/** Cardio-Übungen aus Hevy/Strong → Cardio-Art in HopTrack */
+const CARDIO: [RegExp, string][] = [
+  [/treadmill/, 'treadmill'],
+  [/running|^run\b|jogging/, 'run'],
+  [/stationary bike|spinning|air bike|assault bike|exercise bike|bike \(machine\)/, 'bike'],
+  [/cycling|bike/, 'cycling'],
+  [/elliptical|cross trainer/, 'cross-trainer'],
+  [/rowing machine|^rowing|rower|ergometer/, 'rower'],
+  [/stair|step mill|stepmill|stairmaster/, 'stairs'],
+  [/swim/, 'swim'],
+  [/walk|hiking/, 'walk'],
+];
+export function cardioKindOf(name: string): string | undefined {
+  const n = norm(name);
+  if (/lunge|farmer|dumbbell|kettlebell|carry/.test(n)) return undefined;
+  return CARDIO.find(([re]) => re.test(n))?.[1];
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[‐-―]/g, '-')
+    .replace(/\s*-\s*/g, ' ')
+    .replace(/\((weighted|bodyweight|assisted)\)/g, (m) => (m === '(assisted)' ? 'assisted' : ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Englische Namen (wie in Hevy und Strong, meist „Übung (Gerät)“) → Katalog-ID.
+ * Reihenfolge zählt: Speziellere Regeln zuerst.
+ */
+const RULES: [RegExp, string][] = [
+  // Brust
+  [/close grip bench|bench press close grip/, 'close-grip-bench-press'],
+  [/incline (bench )?press.*dumbbell|incline dumbbell (bench )?press/, 'db-incline-press'],
+  [/incline (chest )?press.*machine|incline chest press/, 'incline-chest-press'],
+  [/incline bench press/, 'incline-bench-press'],
+  [/decline (chest )?press.*machine/, 'decline-chest-press'],
+  [/decline bench press/, 'decline-bench-press'],
+  [/bench press.*dumbbell|dumbbell bench press/, 'db-bench-press'],
+  [/bench press/, 'bench-press'],
+  [/chest press|iso lateral chest press|converging chest press/, 'chest-press'],
+  [/pec deck|butterfly|chest fly.*machine|seated fly/, 'butterfly'],
+  [/cable (fly|crossover)|chest fly.*cable|crossover|low to high/, 'cable-fly'],
+  [/(chest )?fly.*dumbbell|dumbbell fly/, 'db-fly'],
+  [/bench dip/, 'bench-dips'],
+  [/seated dip|dip.*machine/, 'dip-machine'],
+  [/\bdips?\b/, 'dips'],
+  [/push ?up/, 'push-up'],
+  // Schultern
+  [/arnold/, 'arnold-press'],
+  [/(overhead|shoulder|military) press.*dumbbell|seated (overhead|shoulder) press.*dumbbell|dumbbell shoulder press/, 'db-shoulder-press'],
+  [/(overhead|shoulder) press.*machine|shoulder press machine/, 'shoulder-press'],
+  [/(overhead|military|strict) press|push press/, 'overhead-press'],
+  [/lateral raise.*cable|cable lateral/, 'cable-lateral-raise'],
+  [/lateral raise.*machine/, 'lateral-raise-machine'],
+  [/lateral raise/, 'db-lateral-raise'],
+  [/front raise/, 'db-front-raise'],
+  [/upright row/, 'upright-row'],
+  [/face pull/, 'face-pull'],
+  [/(rear delt|reverse) fly.*(machine|pec deck)|rear delt.*machine/, 'reverse-fly'],
+  [/(rear delt|reverse) fly|rear delt raise/, 'rear-delt-fly-db'],
+  [/external rotation/, 'external-rotation'],
+  [/shrug.*machine/, 'shrug-machine'],
+  [/shrug/, 'shrug'],
+  // Trizeps
+  [/skull ?crusher|lying triceps? extension|french press/, 'skullcrusher'],
+  [/(overhead )?triceps? extension.*dumbbell|overhead dumbbell triceps/, 'db-overhead-triceps'],
+  [/overhead triceps?|triceps? extension.*cable/, 'overhead-triceps'],
+  [/triceps? kick ?back/, 'triceps-kickback'],
+  [/triceps? (push ?down|press ?down)|rope push ?down|push ?down/, 'triceps-pushdown'],
+  [/triceps?.*machine|triceps? extension/, 'triceps-press'],
+  // Rücken
+  [/straight arm/, 'straight-arm-pulldown'],
+  [/lat pull ?down|pull ?down/, 'lat-pulldown'],
+  [/chin ?up/, 'chin-up'],
+  [/assisted pull ?up|pull ?up assisted|pull ?up.*machine/, 'assisted-pullup'],
+  [/pull ?up/, 'pullup'],
+  [/inverted row|australian/, 'inverted-row'],
+  [/t ?bar row/, 't-bar-row'],
+  [/high row/, 'high-row'],
+  [/(seated|cable) row.*cable|seated cable row|cable row/, 'cable-row'],
+  [/row.*machine|machine row|iso lateral row|seated row/, 'seated-row'],
+  [/(one arm|single arm|dumbbell).*row|row.*dumbbell/, 'db-row'],
+  [/(bent over|pendlay|barbell) row|row.*barbell/, 'barbell-row'],
+  [/pullover.*machine/, 'pullover'],
+  [/back extension|hyperextension/, 'back-extension'],
+  // Bizeps
+  [/preacher.*machine|machine preacher/, 'biceps-curl-machine'],
+  [/preacher|scott/, 'preacher-curl'],
+  [/hammer curl/, 'hammer-curl'],
+  [/concentration curl/, 'concentration-curl'],
+  [/incline.*curl/, 'incline-db-curl'],
+  [/curl.*ez|ez bar curl/, 'ez-curl'],
+  [/curl.*cable|cable curl/, 'cable-curl'],
+  [/(biceps?|bicep) curl.*machine/, 'biceps-curl-machine'],
+  [/curl.*barbell|barbell curl/, 'barbell-curl'],
+  [/(biceps?|bicep|dumbbell) curl/, 'db-curl'],
+  // Beine
+  [/seated calf/, 'seated-calf-raise'],
+  [/calf (raise|press)/, 'calf-raise'],
+  [/romanian deadlift.*dumbbell|dumbbell romanian|rdl.*dumbbell/, 'db-rdl'],
+  [/romanian deadlift|\brdl\b|stiff leg/, 'romanian-deadlift'],
+  [/sumo deadlift/, 'sumo-deadlift'],
+  [/trap bar|hex bar/, 'trap-bar-deadlift'],
+  [/deadlift/, 'deadlift'],
+  [/hack squat/, 'hack-squat'],
+  [/pendulum squat/, 'pendulum-squat'],
+  [/belt squat/, 'belt-squat'],
+  [/front squat/, 'front-squat'],
+  [/goblet squat/, 'goblet-squat'],
+  [/bulgarian|split squat/, 'bulgarian-split-squat'],
+  [/leg press/, 'leg-press'],
+  [/\bsquat/, 'squat'],
+  [/lunge/, 'lunges'],
+  [/step ?up/, 'step-up'],
+  [/leg extension/, 'leg-extension'],
+  [/lying leg curl|leg curl.*lying/, 'leg-curl-lying'],
+  [/leg curl/, 'leg-curl-seated'],
+  [/hip thrust/, 'hip-thrust'],
+  [/glute bridge/, 'glute-bridge'],
+  [/(glute )?kick ?back.*cable|cable (glute )?kick ?back/, 'cable-kickback'],
+  [/glute kick ?back|glute machine/, 'glute-machine'],
+  [/hip abduct|abductor/, 'abductor'],
+  [/hip adduct|adductor/, 'adductor'],
+  [/kettlebell swing/, 'kettlebell-swing'],
+  // Rumpf
+  [/cable crunch|crunch.*cable/, 'cable-crunch'],
+  [/crunch.*machine|ab crunch machine/, 'ab-crunch'],
+  [/crunch|sit ?up/, 'crunch'],
+  [/hanging (leg|knee) raise/, 'hanging-leg-raise'],
+  [/captain|knee raise|parallel bars/, 'captains-chair'],
+  [/leg raise/, 'lying-leg-raise'],
+  [/ab wheel|rollout/, 'ab-wheel'],
+  [/russian twist/, 'russian-twist'],
+  [/side plank/, 'side-plank'],
+  [/plank/, 'plank'],
+  [/torso rotation|rotary torso/, 'rotary-torso'],
+];
+
+const SMITH: [RegExp, string][] = [
+  [/squat/, 'smith-squat'],
+  [/bench/, 'smith-bench-press'],
+  [/(shoulder|overhead) press/, 'smith-shoulder-press'],
+  [/calf/, 'calf-raise'],
+];
+
+/** Englischer Übungsname aus Hevy/Strong → Katalog-ID (oder undefined = als eigene Übung anlegen) */
+export function matchExternal(name: string): string | undefined {
+  const n = norm(name);
+  if (/smith/.test(n)) return SMITH.find(([re]) => re.test(n))?.[1];
+  const id = RULES.find(([re]) => re.test(n))?.[1];
+  return id || undefined;
+}

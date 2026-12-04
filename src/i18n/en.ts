@@ -41,6 +41,7 @@ export const en: Record<string, string> = {
   'Als Liste zeigen': 'Show as list',
   'Als Trainingstag speichern?': 'Save as training day?',
   'Als aktiven Plan nutzen': 'Use as active plan',
+  'Als eigene Übung angelegt: {0}.': 'Created as custom exercises: {0}.',
   'Alternativ per E-Mail an': 'Alternatively by email to',
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
   'An der Stange hängen, Schultern aktiv.': 'Hang from the bar, shoulders engaged.',
@@ -82,6 +83,9 @@ export const en: Record<string, string> = {
   'Aufrechtes Rudern': 'Upright row',
   Aufwärmsatz: 'Warm-up set',
   Aus: 'Off',
+  'Aus Hevy oder Strong übernehmen': 'Import from Hevy or Strong',
+  'Aus Hevy übernehmen': 'Import from Hevy',
+  'Aus Strong übernehmen': 'Import from Strong',
   'Aus Zwischenablage': 'From clipboard',
   'Aus dem HopTrack-Katalog.': 'From the HopTrack catalogue.',
   'Aus dem Plan entfernen (alle Gyms)': 'Remove from plan (all gyms)',
@@ -226,6 +230,10 @@ export const en: Record<string, string> = {
   'Die Anbieterangaben werden vor dem offiziellen Start ergänzt.': 'Provider details will be added before the official launch.',
   'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':
     'The chest press in one gym isn’t the same as the one in another. No problem: HopTrack remembers your weights per gym and per machine.',
+  'Die Sätze hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.':
+    'The sets aren’t tied to a specific machine: they count towards progress and history. Weight suggestions on machines start with your first workout there.',
+  'Diese Datei kenne ich nicht. Exportiere deine Trainings in Hevy oder Strong als CSV-Datei (jeweils in den Einstellungen) und wähle diese Datei aus.':
+    'I don’t recognise this file. Export your workouts from Hevy or Strong as a CSV file (in their settings) and choose that file.',
   'Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.':
     'I don’t recognise this file. Supported are a HopTrack backup (hoptrack-….json or hopset-….json) or the backup from the previous app.',
   'Diese Woche': 'This week',
@@ -346,6 +354,7 @@ export const en: Record<string, string> = {
   'Früherer Zeitraum': 'Earlier period',
   'Fußballen auf der Kante, Fersen frei, Knie fast gestreckt.': 'Balls of your feet on the edge, heels free, knees almost straight.',
   'Füge die Studios hinzu, in denen du trainierst – inklusive Geräteliste anderer Nutzer.': 'Add the gyms where you train – including machine lists from other users.',
+  'Füge zuerst unter „Plan“ ein Gym hinzu – die Trainings brauchen ein Gym.': 'First add a gym under “Plan” – the workouts need a gym.',
   'Für Bestätigungs- und Passwort-Mails verarbeitet Supabase deine E-Mail-Adresse.': 'Supabase processes your email address to send confirmation and password emails.',
   'Für Konto und Synchronisierung nutzen wir Supabase (Supabase Inc.) als Auftragsverarbeiter, mit Datenspeicherung in der EU (Irland). Gespeichert werden: E-Mail-Adresse, Passwort (nur als sicherer Hash), deine Trainings, Sätze, Pläne, Notizen, Cardio-Einheiten, Körpergewicht sowie die Gyms und Geräte, die du nutzt. Zweck ist die Bereitstellung der App und die Synchronisierung zwischen deinen Geräten (Art. 6 Abs. 1 lit. b DSGVO).':
     'For accounts and sync we use Supabase (Supabase Inc.) as a processor, with data stored in the EU (Ireland). Stored are: email address, password (only as a secure hash), your workouts, sets, plans, notes, cardio sessions, bodyweight and the gyms and machines you use. The purpose is to provide the app and sync between your devices (Art. 6(1)(b) GDPR).',
@@ -411,6 +420,7 @@ export const en: Record<string, string> = {
   'Gewicht zur oberen Brust senken': 'Lower the weight to your upper chest',
   'Gewicht × Wdh.': 'Weight × reps',
   'Gewicht über die ganze Fußsohle verteilen': 'Spread your weight over the whole sole of your foot',
+  'Gewichte in der Datei': 'Weights in the file',
   'Gewichtssprung (kg)': 'Weight increment (kg)',
   'Gib oben deine E-Mail ein, dann schicken wir dir einen Link.': 'Enter your email above and we’ll send you a link.',
   'Gleiches Gewicht ({0}), insgesamt 1–2 Wdh. mehr (bis {1} je Satz).': 'Same weight ({0}), 1–2 more reps in total (up to {1} per set).',
@@ -490,6 +500,7 @@ export const en: Record<string, string> = {
   'Hüfte weit nach hinten schieben': 'Push your hips far back',
   'Ich fange gerade an': 'I’m just starting out',
   'Im Training': 'During your workout',
+  Import: 'Import',
   Impressum: 'Legal notice',
   'In drei Schritten startklar.': 'Ready in three steps.',
   'In {0} nicht mehr zeigen': 'Don’t show in {0} anymore',
@@ -1043,6 +1054,7 @@ export const en: Record<string, string> = {
   'Weitere Pläne': 'Other plans',
   'Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.':
     'Which muscles your plan trains and how much. Tap a muscle for details and exercises.',
+  'Welchem Gym sollen die Trainings zugeordnet werden?': 'Which gym should the workouts be assigned to?',
   'Wenig Volumen:': 'Low volume:',
   'Weniger als letztes Mal': 'Less than last time',
   'Weniger anzeigen': 'Show less',
@@ -1063,6 +1075,7 @@ export const en: Record<string, string> = {
     'We may remove or correct content that violates these rules and suspend accounts for repeated violations. You can delete your account yourself at any time.',
   'Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.': 'Will be created as your own plan – you can freely adjust it afterwards.',
   'Wird zusammengeführt …': 'Merging …',
+  'Wird übernommen …': 'Importing …',
   'Wo trainierst du heute?': 'Where are you training today?',
   'Wo trainierst du?': 'Where do you train?',
   Woche: 'Week',
@@ -1171,7 +1184,10 @@ export const en: Record<string, string> = {
   '{0} Training im Zeitraum': '{0} workout in this period',
   '{0} Training · zuletzt {1}': '{0} workout · last {1}',
   '{0} Trainings im Zeitraum': '{0} workouts in this period',
+  '{0} Trainings mit {1} verschiedenen Übungen gefunden. Bekannte Übungen werden dem Katalog zugeordnet, alle anderen als eigene Übung angelegt.':
+    'Found {0} workouts with {1} different exercises. Known exercises are matched to the catalogue, all others are created as custom exercises.',
   '{0} Trainings · zuletzt {1}': '{0} workouts · last {1}',
+  '{0} Trainings übernehmen': 'Import {0} workouts',
   '{0} Trainingstage{1}{2}': '{0} training days{1}{2}',
   '{0} Wdh.': '{0} reps',
   '{0} erhöhen': 'Increase {0}',
@@ -1179,6 +1195,7 @@ export const en: Record<string, string> = {
   '{0} nach Muskel und Bewegung sortieren': 'Sort {0} by muscle and movement',
   '{0} starten': 'Start {0}',
   '{0} vom Server abgelehnt': '{0} rejected by the server',
+  '{0} waren schon da.': '{0} were already there.',
   '{0} weitere Übung anzeigen': 'Show {0} more exercise',
   '{0} weitere Übungen anzeigen': 'Show {0} more exercises',
   '{0} zum Plan hinzufügen': 'Add {0} to plan',
@@ -1253,4 +1270,5 @@ export const en: Record<string, string> = {
   '✓ Sicherung wiederhergestellt: {0} Einträge ({1} Trainings).': '✓ Backup restored: {0} entries ({1} workouts).',
   '✓ {0} Trainings mit {1} Sätzen übernommen ({2} Übungen dem Katalog zugeordnet, {3} eigene).':
     '✓ Imported {0} workouts with {1} sets ({2} exercises matched to the catalogue, {3} custom).',
+  '✓ {0} Trainings mit {1} Sätzen übernommen.': '✓ Imported {0} workouts with {1} sets.',
 };

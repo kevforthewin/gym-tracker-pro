@@ -91,7 +91,12 @@ describe('Import aus der alten App', () => {
   it.runIf(!!real && existsSync(real!))('echtes Backup lässt sich importieren', async () => {
     const json = JSON.parse(readFileSync(real!, 'utf8'));
     const r = await importLegacy(json);
-    console.log('Import:', r, 'eigene Übungen:', planImport(json, CATALOG_EXERCISES).exercises.map((e) => e.name));
+    console.log(
+      'Import:',
+      r,
+      'eigene Übungen:',
+      planImport(json, CATALOG_EXERCISES).exercises.map((e) => e.name),
+    );
     expect(r.sessions).toBeGreaterThan(0);
   });
 });

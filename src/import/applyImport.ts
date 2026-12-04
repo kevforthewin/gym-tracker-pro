@@ -1,6 +1,9 @@
 import { tr } from '../i18n';
 import { mergeSidedPairs } from '../local/dedupe';
-import { all, db, save } from '../local/db';
+import { all, currentUserId, db, save } from '../local/db';
+import { isoOf } from '../domain/dashboard';
+import { newExerciseFrom } from '../domain/newExercise';
+import { cardioKindOf, matchExternal, type ExternalFile, type ExternalSet } from './externalCsv';
 import { PRIVATE_TABLES, SHARED_TABLES, type SyncTable } from '../model/types';
 import { isLegacyBackup, planImport } from './legacyBackup';
 
@@ -70,4 +73,116 @@ export async function importBackupFile(json: unknown): Promise<string> {
     return tr('✓ {0} Trainings mit {1} Sätzen übernommen ({2} Übungen dem Katalog zugeordnet, {3} eigene).', [r.sessions, r.sets, r.mapped, r.custom]);
   }
   throw new Error(tr('Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.'));
+}
+
+/** stabiler Kurz-Hash (2 × FNV-1a) für IDs aus Importen */
+function hash(text: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x01000197) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+const round2 = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 100) / 100);
+
+export interface ExternalImportResult {
+  workouts: number;
+  skipped: number;
+  sets: number;
+  cardio: number;
+  mapped: number;
+  custom: string[];
+}
+
+/**
+ * Trainings aus Hevy/Strong übernehmen. Sätze hängen an keinem Gerät (Verlauf „Übung allgemein“, bei Freihantel wie gewohnt über alle Gyms).
+ * Erneuter Import derselben Datei überspringt bereits übernommene Trainings.
+ */
+export async function importExternal(file: ExternalFile, gymId: string): Promise<ExternalImportResult> {
+  const userId = await currentUserId();
+  const exercises = await all('exercises');
+  const ids = new Set(exercises.map((e) => e.id));
+  const byName = new Map(exercises.map((e) => [e.name.toLowerCase(), e.id]));
+  const resolved = new Map<string, string>();
+  const mapped = new Set<string>();
+  const custom: string[] = [];
+
+  const exerciseFor = async (name: string, sets: ExternalSet[]) => {
+    const hit = resolved.get(name);
+    if (hit) return hit;
+    let id = matchExternal(name);
+    if (id && ids.has(id)) mapped.add(name);
+    else {
+      id = byName.get(name.toLowerCase());
+      if (!id) {
+        const base = newExerciseFrom(name);
+        const timed = sets.every((s) => !s.reps && (s.durationSec || s.distanceKm));
+        const bodyweight = sets.every((s) => !s.weightKg);
+        const row = await save('exercises', { ...base, type: timed ? 'time_distance' : bodyweight ? 'bodyweight' : base.type });
+        id = row.id;
+        byName.set(name.toLowerCase(), id);
+        custom.push(name);
+      }
+    }
+    resolved.set(name, id);
+    return id;
+  };
+
+  let workouts = 0;
+  let skipped = 0;
+  let setCount = 0;
+  let cardioCount = 0;
+  for (const w of file.workouts) {
+    const sessionId = `imp-${hash(`${userId}|${w.key}`)}`;
+    if (await db.sessions.get(sessionId)) {
+      skipped++;
+      continue;
+    }
+    await save('sessions', { id: sessionId, gymId, startedAt: w.startedAt, finishedAt: w.finishedAt, notes: [w.title, w.notes].filter(Boolean).join(': ') || undefined });
+    workouts++;
+    let t = w.startedAt;
+    for (const [ei, ex] of w.exercises.entries()) {
+      const kind = cardioKindOf(ex.name);
+      if (kind) {
+        const sec = ex.sets.reduce((a, s) => a + (s.durationSec ?? 0), 0);
+        const km = ex.sets.reduce((a, s) => a + (s.distanceKm ?? 0), 0);
+        if (!sec && !km) continue;
+        await save('cardio', {
+          id: `${sessionId}-c${ei}`,
+          date: isoOf(w.startedAt),
+          kind,
+          durationMin: Math.max(1, Math.round(sec / 60)),
+          distanceKm: km ? round2(km) : undefined,
+          gymId,
+          sessionId,
+          createdAt: t,
+        });
+        cardioCount++;
+        continue;
+      }
+      const exerciseId = await exerciseFor(ex.name, ex.sets);
+      for (const [si, s] of ex.sets.entries()) {
+        t += 60_000;
+        await save('sets', {
+          id: `${sessionId}-${ei}-${si}`,
+          sessionId,
+          exerciseId,
+          setIndex: si + 1,
+          weightKg: round2(s.weightKg),
+          reps: s.reps,
+          durationSec: s.durationSec,
+          distanceM: s.distanceKm ? Math.round(s.distanceKm * 1000) : undefined,
+          isWarmup: s.type === 'warmup',
+          setType: s.type === 'drop' || s.type === 'failure' ? s.type : undefined,
+          createdAt: t,
+        });
+        setCount++;
+      }
+    }
+  }
+  return { workouts, skipped, sets: setCount, cardio: cardioCount, mapped: mapped.size, custom };
 }

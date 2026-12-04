@@ -158,6 +158,7 @@ export interface Session extends Owned {
 }
 
 export type ExcludeReason = 'unsauber' | 'ersatz' | 'sonstiges';
+export type SetType = 'drop' | 'failure';
 
 export interface SetEntry extends Owned {
   sessionId: string;
@@ -170,6 +171,8 @@ export interface SetEntry extends Owned {
   durationSec?: number;
   distanceM?: number;
   isWarmup: boolean;
+  /** Satzart neben Aufwärmen: Drop-Satz oder bis zum Muskelversagen (nur Kennzeichnung) */
+  setType?: SetType;
   excluded?: boolean;
   excludeReason?: ExcludeReason;
   /** Seite bei einseitigen Übungen */

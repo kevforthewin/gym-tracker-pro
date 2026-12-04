@@ -11,6 +11,7 @@ import { deleteAccount, requestPasswordReset, runSync, signInWithPassword, signO
 import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
+import { ExternalImport } from './ExternalImport';
 import { Link } from 'react-router-dom';
 import { PRIVACY_VERSION } from '../../legal/operator';
 import { supabase } from '../../sync/supabase';
@@ -80,6 +81,7 @@ export function ProfilePage() {
           <Button variant="secondary" className="w-full" onClick={exportJson}>
             {tr('Alle Daten exportieren (JSON)')}
           </Button>
+          <ExternalImport />
         </Card>
 
         <Feedback />
