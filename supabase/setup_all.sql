@@ -177,7 +177,6 @@ begin
   end loop;
 end $$;
 
-
 -- ===== 0005_model_details.sql =====
 -- Gerätemodelle: Modellnummer, Quelle und Kennzeichen „aus Herstellerangaben“.
 -- VOR dem (erneuten) Ausführen von 0002_seed_catalog.sql ausführen.
@@ -185,14 +184,12 @@ alter table public.equipment_models add column if not exists model_number text;
 alter table public.equipment_models add column if not exists source_url text;
 alter table public.equipment_models add column if not exists verified boolean;
 
-
 -- ===== 0008_gym_details.sql =====
 -- Gyms: Stadtteil, Urban-Sports-Club-Pakete, Art und Quelle. VOR dem (erneuten) Seed 0002 ausführen.
 alter table public.gyms add column if not exists district text;
 alter table public.gyms add column if not exists usc_plans jsonb;
 alter table public.gyms add column if not exists kind text;
 alter table public.gyms add column if not exists source_url text;
-
 
 -- ===== 0002_seed_catalog.sql =====
 -- Startkatalog (generiert von scripts/gen-catalog-sql.ts – nicht von Hand ändern)
@@ -278,6 +275,46 @@ insert into public.exercises (id, name, type, muscle_group, split, free_weight, 
   ('rotary-torso', 'Rotationsmaschine', 'weight_reps', 'Bauch', 'other', null, 0),
   ('hanging-leg-raise', 'Beinheben hängend', 'bodyweight', 'Bauch', 'other', true, 0),
   ('plank', 'Unterarmstütz', 'time_distance', 'Bauch', 'other', true, 0),
+  ('smith-bench-press', 'Bankdrücken (Multipresse)', 'weight_reps', 'Brust', 'push', null, 0),
+  ('close-grip-bench-press', 'Enges Bankdrücken', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('decline-bench-press', 'Negativ-Bankdrücken (Langhantel)', 'weight_reps', 'Brust', 'push', true, 0),
+  ('push-up', 'Liegestütze', 'bodyweight', 'Brust', 'push', true, 0),
+  ('db-fly', 'Fliegende (Kurzhantel)', 'weight_reps', 'Brust', 'push', true, 0),
+  ('overhead-press', 'Schulterdrücken stehend (Langhantel)', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('arnold-press', 'Arnold Press', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('smith-shoulder-press', 'Schulterdrücken (Multipresse)', 'weight_reps', 'Schultern', 'push', null, 0),
+  ('db-front-raise', 'Frontheben (Kurzhantel)', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('upright-row', 'Aufrechtes Rudern', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('skullcrusher', 'French Press (SZ-Stange)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('db-overhead-triceps', 'Trizepsdrücken über Kopf (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('triceps-kickback', 'Trizeps-Kickbacks (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('bench-dips', 'Dips an der Bank', 'bodyweight', 'Trizeps', 'push', true, 0),
+  ('barbell-row', 'Langhantelrudern', 'weight_reps', 'Rücken', 'pull', true, 0),
+  ('chin-up', 'Klimmzüge (Untergriff)', 'bodyweight', 'Rücken', 'pull', true, 0),
+  ('straight-arm-pulldown', 'Überzüge am Kabel', 'weight_reps', 'Rücken', 'pull', null, 0),
+  ('inverted-row', 'Rudern am Körper (Stange)', 'bodyweight', 'Rücken', 'pull', true, 0),
+  ('rear-delt-fly-db', 'Reverse Flys (Kurzhantel)', 'weight_reps', 'Hintere Schulter', 'pull', true, 0),
+  ('barbell-curl', 'Bizepscurl (Langhantel)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('preacher-curl', 'Scott-Curls (SZ-Stange)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('incline-db-curl', 'Schrägbank-Curls (Kurzhantel)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('concentration-curl', 'Konzentrationscurls', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('front-squat', 'Frontkniebeuge', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('goblet-squat', 'Goblet Squat', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('bulgarian-split-squat', 'Bulgarische Kniebeuge', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('step-up', 'Step-ups', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('db-rdl', 'Rumänisches Kreuzheben (Kurzhantel)', 'weight_reps', 'Beinbeuger', 'legs', true, 0),
+  ('sumo-deadlift', 'Kreuzheben (Sumo)', 'weight_reps', 'Gesäß', 'legs', true, 0),
+  ('trap-bar-deadlift', 'Kreuzheben (Trap Bar)', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('glute-bridge', 'Glute Bridge', 'bodyweight', 'Gesäß', 'legs', true, 0),
+  ('cable-kickback', 'Gesäß-Kickbacks (Kabel)', 'weight_reps', 'Gesäß', 'legs', null, 0),
+  ('kettlebell-swing', 'Kettlebell Swings', 'weight_reps', 'Gesäß', 'legs', true, 0),
+  ('crunch', 'Crunches', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('cable-crunch', 'Crunches (Kabel)', 'weight_reps', 'Bauch', 'other', null, 0),
+  ('lying-leg-raise', 'Beinheben liegend', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('captains-chair', 'Beinheben (Dip-Station)', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('ab-wheel', 'Bauchroller', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('russian-twist', 'Russian Twists', 'weight_reps', 'Bauch', 'other', true, 0),
+  ('side-plank', 'Seitstütz', 'time_distance', 'Bauch', 'other', true, 0),
   ('treadmill', 'Laufband', 'time_distance', 'Cardio', 'other', null, 0),
   ('bike', 'Ergometer', 'time_distance', 'Cardio', 'other', null, 0),
   ('cross-trainer', 'Crosstrainer', 'time_distance', 'Cardio', 'other', null, 0),
@@ -1076,7 +1113,6 @@ update public.gym_machines set model_id = null, updated_at = updated_at + 1 wher
 update public.gym_machines set model_id = 'hoist--hd-3600', updated_at = updated_at + 1 where model_id = 'hoist--hd-dual--ab-crunch';
 update public.equipment_models set deleted_at = 1, updated_at = updated_at + 1 where created_by is null and deleted_at is null and id in ('matrix--ultra--chest-press', 'matrix--ultra--incline-chest-press', 'matrix--ultra--butterfly', 'matrix--ultra--reverse-fly', 'matrix--ultra--shoulder-press', 'matrix--ultra--lateral-raise-machine', 'matrix--ultra--lat-pulldown', 'matrix--ultra--seated-row', 'matrix--ultra--pullover', 'matrix--ultra--biceps-curl-machine', 'matrix--ultra--triceps-press', 'matrix--ultra--leg-press', 'matrix--ultra--leg-extension', 'matrix--ultra--leg-curl-seated', 'matrix--ultra--leg-curl-lying', 'matrix--ultra--abductor', 'matrix--ultra--adductor', 'matrix--ultra--glute-machine', 'matrix--ultra--calf-raise', 'matrix--ultra--back-extension', 'matrix--ultra--ab-crunch', 'matrix--ultra--rotary-torso', 'matrix--ultra--assisted-pullup', 'matrix--versa--chest-press', 'matrix--versa--butterfly', 'matrix--versa--reverse-fly', 'matrix--versa--shoulder-press', 'matrix--versa--lat-pulldown', 'matrix--versa--seated-row', 'matrix--versa--biceps-curl-machine', 'matrix--versa--triceps-press', 'matrix--versa--leg-press', 'matrix--versa--leg-extension', 'matrix--versa--leg-curl-seated', 'matrix--versa--abductor', 'matrix--versa--adductor', 'matrix--versa--back-extension', 'matrix--versa--ab-crunch', 'matrix--aura--chest-press', 'matrix--aura--butterfly', 'matrix--aura--reverse-fly', 'matrix--aura--shoulder-press', 'matrix--aura--lat-pulldown', 'matrix--aura--seated-row', 'matrix--aura--biceps-curl-machine', 'matrix--aura--triceps-press', 'matrix--aura--leg-press', 'matrix--aura--leg-extension', 'matrix--aura--leg-curl-seated', 'matrix--aura--abductor', 'matrix--aura--adductor', 'matrix--aura--back-extension', 'matrix--aura--ab-crunch', 'matrix--magnum-plate-loaded--chest-press', 'matrix--magnum-plate-loaded--incline-chest-press', 'matrix--magnum-plate-loaded--shoulder-press', 'matrix--magnum-plate-loaded--lat-pulldown', 'matrix--magnum-plate-loaded--seated-row', 'matrix--magnum-plate-loaded--t-bar-row', 'matrix--magnum-plate-loaded--leg-press', 'matrix--magnum-plate-loaded--hack-squat', 'matrix--magnum-plate-loaded--hip-thrust', 'matrix--magnum-plate-loaded--calf-raise', 'life-fitness--insignia--chest-press', 'life-fitness--insignia--incline-chest-press', 'life-fitness--insignia--butterfly', 'life-fitness--insignia--reverse-fly', 'life-fitness--insignia--shoulder-press', 'life-fitness--insignia--lateral-raise-machine', 'life-fitness--insignia--lat-pulldown', 'life-fitness--insignia--seated-row', 'life-fitness--insignia--pullover', 'life-fitness--insignia--biceps-curl-machine', 'life-fitness--insignia--triceps-press', 'life-fitness--insignia--leg-press', 'life-fitness--insignia--leg-extension', 'life-fitness--insignia--leg-curl-seated', 'life-fitness--insignia--leg-curl-lying', 'life-fitness--insignia--abductor', 'life-fitness--insignia--adductor', 'life-fitness--insignia--glute-machine', 'life-fitness--insignia--calf-raise', 'life-fitness--insignia--back-extension', 'life-fitness--insignia--ab-crunch', 'life-fitness--insignia--rotary-torso', 'life-fitness--insignia--assisted-pullup', 'life-fitness--optima--chest-press', 'life-fitness--optima--butterfly', 'life-fitness--optima--reverse-fly', 'life-fitness--optima--shoulder-press', 'life-fitness--optima--lat-pulldown', 'life-fitness--optima--seated-row', 'life-fitness--optima--biceps-curl-machine', 'life-fitness--optima--triceps-press', 'life-fitness--optima--leg-press', 'life-fitness--optima--leg-extension', 'life-fitness--optima--leg-curl-seated', 'life-fitness--optima--abductor', 'life-fitness--optima--adductor', 'life-fitness--optima--back-extension', 'life-fitness--optima--ab-crunch', 'hammer-strength--plate-loaded--chest-press', 'hammer-strength--plate-loaded--incline-chest-press', 'hammer-strength--plate-loaded--shoulder-press', 'hammer-strength--plate-loaded--lat-pulldown', 'hammer-strength--plate-loaded--seated-row', 'hammer-strength--plate-loaded--t-bar-row', 'hammer-strength--plate-loaded--leg-press', 'hammer-strength--plate-loaded--hack-squat', 'hammer-strength--plate-loaded--hip-thrust', 'hammer-strength--plate-loaded--calf-raise', 'hammer-strength--select--chest-press', 'hammer-strength--select--butterfly', 'hammer-strength--select--reverse-fly', 'hammer-strength--select--shoulder-press', 'hammer-strength--select--lat-pulldown', 'hammer-strength--select--seated-row', 'hammer-strength--select--biceps-curl-machine', 'hammer-strength--select--triceps-press', 'hammer-strength--select--leg-press', 'hammer-strength--select--leg-extension', 'hammer-strength--select--leg-curl-seated', 'hammer-strength--select--abductor', 'hammer-strength--select--adductor', 'hammer-strength--select--back-extension', 'hammer-strength--select--ab-crunch', 'hoist--roc-it--chest-press', 'hoist--roc-it--incline-chest-press', 'hoist--roc-it--butterfly', 'hoist--roc-it--reverse-fly', 'hoist--roc-it--shoulder-press', 'hoist--roc-it--lateral-raise-machine', 'hoist--roc-it--lat-pulldown', 'hoist--roc-it--seated-row', 'hoist--roc-it--pullover', 'hoist--roc-it--biceps-curl-machine', 'hoist--roc-it--triceps-press', 'hoist--roc-it--leg-press', 'hoist--roc-it--leg-extension', 'hoist--roc-it--leg-curl-seated', 'hoist--roc-it--leg-curl-lying', 'hoist--roc-it--abductor', 'hoist--roc-it--adductor', 'hoist--roc-it--glute-machine', 'hoist--roc-it--calf-raise', 'hoist--roc-it--back-extension', 'hoist--roc-it--ab-crunch', 'hoist--roc-it--rotary-torso', 'hoist--roc-it--assisted-pullup', 'hoist--hd-dual--chest-press', 'hoist--hd-dual--butterfly', 'hoist--hd-dual--reverse-fly', 'hoist--hd-dual--shoulder-press', 'hoist--hd-dual--lat-pulldown', 'hoist--hd-dual--seated-row', 'hoist--hd-dual--biceps-curl-machine', 'hoist--hd-dual--triceps-press', 'hoist--hd-dual--leg-press', 'hoist--hd-dual--leg-extension', 'hoist--hd-dual--leg-curl-seated', 'hoist--hd-dual--abductor', 'hoist--hd-dual--adductor', 'hoist--hd-dual--back-extension', 'hoist--hd-dual--ab-crunch');
 
-
 -- ===== 0003_feedback.sql =====
 -- Feedback aus der App (Profil → Feedback senden). Nutzer dürfen nur eigenes Feedback anlegen, nicht lesen.
 -- Lesen im Supabase-Dashboard (Table Editor → feedback).
@@ -1093,36 +1129,30 @@ alter table public.feedback enable row level security;
 drop policy if exists feedback_insert on public.feedback;
 create policy feedback_insert on public.feedback for insert to authenticated with check (user_id = auth.uid()::text);
 
-
 -- ===== 0004_cardio_session.sql =====
 -- Cardio-Einträge können zu einem Krafttraining gehören (z. B. Aufwärmen auf dem Laufband).
 alter table public.cardio add column if not exists session_id text;
 alter table public.cardio add column if not exists created_at bigint;
 create index if not exists cardio_session on public.cardio (session_id);
 
-
 -- ===== 0006_plan_slots.sql =====
 -- Plan-Vorlagen: Bewegungsplätze in Plänen und die je Training gewählte Übung.
 alter table public.plan_day_exercises add column if not exists slot_id text;
 alter table public.sessions add column if not exists exercise_for jsonb;
-
 
 -- ===== 0007_deload.sql =====
 -- Deload-Wochen: Intervall je Plan und Kennzeichen am Training.
 alter table public.plans add column if not exists deload_every int;
 alter table public.sessions add column if not exists deload boolean;
 
-
 -- ===== 0009_session_visibility.sql =====
 -- Training: ausgeblendete („heute nicht“) und zurückgeholte Übungen.
 alter table public.sessions add column if not exists skipped jsonb;
 alter table public.sessions add column if not exists shown jsonb;
 
-
 -- ===== 0010_plan_skip_gyms.sql =====
 -- Plan: Übungen je Gym ausblenden (z. B. kein passendes Gerät in diesem Studio).
 alter table public.plan_day_exercises add column if not exists skip_gyms jsonb;
-
 
 -- ===== 0011_feedback_anon.sql =====
 -- Feedback auch ohne Konto: anonyme Einträge (user_id leer) dürfen angelegt, aber nicht gelesen werden.
@@ -1130,23 +1160,19 @@ alter table public.feedback alter column user_id drop not null;
 drop policy if exists feedback_insert_anon on public.feedback;
 create policy feedback_insert_anon on public.feedback for insert to anon with check (user_id is null);
 
-
 -- ===== 0012_gym_brands.sql =====
 -- Gerätehersteller je Gym (z. B. ["matrix","hoist"]): Geräteauswahl startet mit diesen Herstellern.
 alter table public.gyms add column if not exists brands jsonb;
 update public.gyms set brands = '["matrix","hoist"]'::jsonb where id = 'usc-koeln-iron-soul-kln' and brands is null;
 
-
 -- ===== 0013_machine_link.sql =====
 -- „Gleiches Gerät wie …“ (nur für dich): Geräte verschiedener Gyms mit gleichem link_key gelten als dasselbe Gerät.
 alter table public.machine_notes add column if not exists link_key text;
-
 
 -- ===== 0014_unilateral.sql =====
 -- Einseitige Übungen: eine Übung mit Sätzen je Seite statt zwei Übungen „X (links)“ / „X (rechts)“
 alter table public.exercises add column if not exists unilateral boolean;
 alter table public.sets add column if not exists side text check (side in ('links', 'rechts'));
-
 
 -- ===== 0015_private_exercises.sql =====
 -- Selbst angelegte Übungen sind privat: Katalog-Übungen (created_by is null) sehen alle,
@@ -1160,13 +1186,10 @@ drop policy if exists gym_machines_read on public.gym_machines;
 create policy gym_machines_read on public.gym_machines for select to authenticated
   using (exists (select 1 from public.exercises e where e.id = gym_machines.exercise_id));
 
-
 -- ===== 0016_half_reps.sql =====
 -- Halbe Wiederholungen (z. B. 8,5) erlauben und Erstellzeitpunkt bei Plänen (aus Importen) speichern
 alter table public.sets alter column reps type real;
 alter table public.plans add column if not exists created_at bigint;
-
-
 
 -- ===== 0017_privacy.sql =====
 -- Datenschutz: (1) Wer ein Gym/Gerät angelegt hat, sehen andere Nutzer nicht mehr.
@@ -1228,3 +1251,58 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ===== 0018_supersets_set_types.sql =====
+-- Supersätze, Satzarten und 40 neue Katalog-Übungen (u. a. für den Import aus Hevy/Strong)
+-- Einmal im Supabase SQL Editor ausführen. Erneutes Ausführen schadet nicht.
+
+-- Satzart neben „Aufwärmen“: Drop-Satz oder bis zum Muskelversagen
+alter table public.sets add column if not exists set_type text check (set_type in ('drop', 'failure'));
+
+-- Supersatz: Plan-Übung wird abwechselnd mit der Übung darüber gemacht
+alter table public.plan_day_exercises add column if not exists superset_with_prev boolean;
+
+-- Neue Übungen im Katalog (gleiche IDs wie in der App)
+insert into public.exercises (id, name, type, muscle_group, split, free_weight, updated_at) values
+  ('smith-bench-press', 'Bankdrücken (Multipresse)', 'weight_reps', 'Brust', 'push', null, 0),
+  ('close-grip-bench-press', 'Enges Bankdrücken', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('decline-bench-press', 'Negativ-Bankdrücken (Langhantel)', 'weight_reps', 'Brust', 'push', true, 0),
+  ('push-up', 'Liegestütze', 'bodyweight', 'Brust', 'push', true, 0),
+  ('db-fly', 'Fliegende (Kurzhantel)', 'weight_reps', 'Brust', 'push', true, 0),
+  ('overhead-press', 'Schulterdrücken stehend (Langhantel)', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('arnold-press', 'Arnold Press', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('smith-shoulder-press', 'Schulterdrücken (Multipresse)', 'weight_reps', 'Schultern', 'push', null, 0),
+  ('db-front-raise', 'Frontheben (Kurzhantel)', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('upright-row', 'Aufrechtes Rudern', 'weight_reps', 'Schultern', 'push', true, 0),
+  ('skullcrusher', 'French Press (SZ-Stange)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('db-overhead-triceps', 'Trizepsdrücken über Kopf (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('triceps-kickback', 'Trizeps-Kickbacks (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true, 0),
+  ('bench-dips', 'Dips an der Bank', 'bodyweight', 'Trizeps', 'push', true, 0),
+  ('barbell-row', 'Langhantelrudern', 'weight_reps', 'Rücken', 'pull', true, 0),
+  ('chin-up', 'Klimmzüge (Untergriff)', 'bodyweight', 'Rücken', 'pull', true, 0),
+  ('straight-arm-pulldown', 'Überzüge am Kabel', 'weight_reps', 'Rücken', 'pull', null, 0),
+  ('inverted-row', 'Rudern am Körper (Stange)', 'bodyweight', 'Rücken', 'pull', true, 0),
+  ('rear-delt-fly-db', 'Reverse Flys (Kurzhantel)', 'weight_reps', 'Hintere Schulter', 'pull', true, 0),
+  ('barbell-curl', 'Bizepscurl (Langhantel)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('preacher-curl', 'Scott-Curls (SZ-Stange)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('incline-db-curl', 'Schrägbank-Curls (Kurzhantel)', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('concentration-curl', 'Konzentrationscurls', 'weight_reps', 'Bizeps', 'pull', true, 0),
+  ('front-squat', 'Frontkniebeuge', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('goblet-squat', 'Goblet Squat', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('bulgarian-split-squat', 'Bulgarische Kniebeuge', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('step-up', 'Step-ups', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('db-rdl', 'Rumänisches Kreuzheben (Kurzhantel)', 'weight_reps', 'Beinbeuger', 'legs', true, 0),
+  ('sumo-deadlift', 'Kreuzheben (Sumo)', 'weight_reps', 'Gesäß', 'legs', true, 0),
+  ('trap-bar-deadlift', 'Kreuzheben (Trap Bar)', 'weight_reps', 'Beine', 'legs', true, 0),
+  ('glute-bridge', 'Glute Bridge', 'bodyweight', 'Gesäß', 'legs', true, 0),
+  ('cable-kickback', 'Gesäß-Kickbacks (Kabel)', 'weight_reps', 'Gesäß', 'legs', null, 0),
+  ('kettlebell-swing', 'Kettlebell Swings', 'weight_reps', 'Gesäß', 'legs', true, 0),
+  ('crunch', 'Crunches', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('cable-crunch', 'Crunches (Kabel)', 'weight_reps', 'Bauch', 'other', null, 0),
+  ('lying-leg-raise', 'Beinheben liegend', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('captains-chair', 'Beinheben (Dip-Station)', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('ab-wheel', 'Bauchroller', 'bodyweight', 'Bauch', 'other', true, 0),
+  ('russian-twist', 'Russian Twists', 'weight_reps', 'Bauch', 'other', true, 0),
+  ('side-plank', 'Seitstütz', 'time_distance', 'Bauch', 'other', true, 0)
+on conflict (id) do update set name = excluded.name, type = excluded.type, muscle_group = excluded.muscle_group, split = excluded.split, free_weight = excluded.free_weight, updated_at = public.exercises.updated_at + 1
+  where public.exercises.created_by is null;

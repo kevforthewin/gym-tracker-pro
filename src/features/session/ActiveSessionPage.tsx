@@ -4,10 +4,10 @@ import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccor
 import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
-import { Check, ChevronDown, EyeOff, ListChecks, Plus } from 'lucide-react';
+import { Check, ChevronDown, EyeOff, Link2, ListChecks, Plus } from 'lucide-react';
 import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -119,6 +119,33 @@ export function ActiveSessionPage() {
       if (changed) await patch('sessions', data.session.id, { exerciseFor: nextEf, machineFor: nextMf });
     })();
   }, [data, units]);
+
+  // Supersatz: nach einem Satz direkt zur nächsten Übung des Supersatzes springen (abwechselnd)
+  const newest = data?.sets.reduce<SetEntry | undefined>((a, x) => (!a || x.createdAt > a.createdAt ? x : a), undefined);
+  const seenNewest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!data) return;
+    const before = seenNewest.current;
+    seenNewest.current = newest?.id ?? '';
+    if (before === undefined || !newest || newest.id === before || newest.isWarmup || Date.now() - newest.createdAt > 15_000) return;
+    const idx = units.findIndex((u) => u.pde && u.exercise.id === newest.exerciseId);
+    if (idx < 0) return;
+    let a = idx;
+    while (a > 0 && units[a].pde?.supersetWithPrev) a--;
+    let b = idx;
+    while (b < units.length - 1 && units[b + 1].pde?.supersetWithPrev) b++;
+    if (a === b) return;
+    const chain = units.slice(a, b + 1);
+    const skipped = new Set(data.session.skipped ?? []);
+    const work = (u: Unit) => data.sets.filter((x) => x.exerciseId === u.exercise.id && !x.isWarmup).length;
+    for (let k = 1; k <= chain.length; k++) {
+      const u = chain[(idx - a + k) % chain.length];
+      if (!skipped.has(u.key) && work(u) < prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1)) {
+        setFocus({ key: u.key, wasDone: false });
+        return;
+      }
+    }
+  }, [!!data, newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (data === undefined) return null;
   if (data === null)
@@ -347,31 +374,47 @@ export function ActiveSessionPage() {
       )}
 
       <div className="space-y-3">
-        {groups.map((g) =>
-          g[0].key !== focusKey ? (
-            <CollapsedGroup
-              key={g[0].key}
-              units={g}
-              work={groupWork(g)}
-              planned={groupPlanned(g)}
-              sets={g.flatMap((u) => setsOf(u))}
-              prescription={prescriptionOf(g[0].pde)}
-              onOpen={() => setFocus({ key: g[0].key, wasDone: groupDone(g) })}
-            />
-          ) : g.length === 2 ? (
-            <div key={g[0].key} className="rounded-card bg-slate-900">
-              {renderCard(g[0], 'first', g)}
-              {renderCard(g[1], 'second', g)}
+        {groups.map((g, gi) => {
+          // Supersatz: Übungen hängen über „supersetWithPrev“ an der Übung darüber
+          const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
+          const starts = !linked(g) && linked(groups[gi + 1]);
+          const inChain = starts || (linked(g) && gi > 0);
+          const card =
+            g[0].key !== focusKey ? (
+              <CollapsedGroup
+                key={g[0].key}
+                units={g}
+                work={groupWork(g)}
+                planned={groupPlanned(g)}
+                sets={g.flatMap((u) => setsOf(u))}
+                prescription={prescriptionOf(g[0].pde)}
+                onOpen={() => setFocus({ key: g[0].key, wasDone: groupDone(g) })}
+              />
+            ) : g.length === 2 ? (
+              <div key={g[0].key} className="rounded-card bg-slate-900">
+                {renderCard(g[0], 'first', g)}
+                {renderCard(g[1], 'second', g)}
+              </div>
+            ) : g[0].exercise.unilateral ? (
+              <div key={g[0].key} className="rounded-card bg-slate-900">
+                {renderCard(g[0], 'first', g, 'links')}
+                {renderCard(g[0], 'second', g, 'rechts')}
+              </div>
+            ) : (
+              renderCard(g[0])
+            );
+          if (!inChain) return card;
+          return (
+            <div key={g[0].key} className="border-l-2 border-amber-400 pl-2">
+              {starts && (
+                <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                  <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
+                </p>
+              )}
+              {card}
             </div>
-          ) : g[0].exercise.unilateral ? (
-            <div key={g[0].key} className="rounded-card bg-slate-900">
-              {renderCard(g[0], 'first', g, 'links')}
-              {renderCard(g[0], 'second', g, 'rechts')}
-            </div>
-          ) : (
-            renderCard(g[0])
-          ),
-        )}
+          );
+        })}
       </div>
 
       {hiddenList.length > 0 && <HiddenUnits units={hiddenList} reason={(u) => REASON_TEXT(hidden.get(u.key)!)} onRestore={restore} />}

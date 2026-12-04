@@ -77,6 +77,8 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   }
   const work = sets.filter((s) => !s.isWarmup);
   const lastLogged = work.at(-1);
+  // Nummer nur für normale Sätze und Sätze bis zum Versagen (wie in Hevy/Strong)
+  const numbered = work.filter((s) => s.setType !== 'drop');
 
   return (
     <div className={disabled ? 'pointer-events-none opacity-40' : ''}>
@@ -97,7 +99,13 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
             weightKg: lastLogged?.weightKg !== undefined && i >= sets.length && i > 0 ? lastLogged.weightKg : t.weightKg,
             reps: i >= target.length && lastLogged?.reps ? lastLogged.reps : t.reps,
           };
-          const n = logged?.isWarmup ? 'W' : String((logged ? work.indexOf(logged) : work.length + (i - sets.length)) + 1);
+          const n = logged?.isWarmup
+            ? 'W'
+            : logged?.setType === 'drop'
+              ? 'D'
+              : logged?.setType === 'failure'
+                ? 'F'
+                : String((logged ? numbered.indexOf(logged) : numbered.length + (i - sets.length)) + 1);
           const onSave = async (v: Partial<SetEntry>) => {
             if (logged) await patch('sets', logged.id, v);
             else
@@ -165,16 +173,24 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
       <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title={tr('Satz')}>
         {menuFor && (
           <div className="space-y-2 text-sm">
-            <button
-              type="button"
-              className="flex w-full items-center justify-between rounded-2xl bg-slate-800 px-4 py-3"
-              onClick={async () => {
-                await patch('sets', menuFor.id, { isWarmup: !menuFor.isWarmup });
-                setMenuFor(null);
-              }}
-            >
-              {tr('Aufwärmsatz')} {menuFor.isWarmup && <Check size={18} />}
-            </button>
+            <p className="label">{tr('Satzart')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {SET_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  type="button"
+                  className={`flex items-center justify-between rounded-2xl px-3 py-2.5 ${kindOf(menuFor) === k.id ? 'bg-white text-black' : 'bg-slate-800'}`}
+                  onClick={async () => {
+                    await patch('sets', menuFor.id, { isWarmup: k.id === 'warmup', setType: k.id === 'drop' || k.id === 'failure' ? k.id : undefined });
+                    setMenuFor(null);
+                  }}
+                >
+                  <span>{k.label}</span>
+                  {k.short && <span className="text-xs font-bold opacity-60">{k.short}</span>}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">{tr('Aufwärmsätze zählen nicht mit. Drop-Sätze und Sätze bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.')}</p>
             <p className="label pt-2">{tr('Wertung')}</p>
             <div className="grid grid-cols-2 gap-2">
               {(['ok', 'unsauber', 'ersatz', 'sonstiges'] as const).map((r) => {
@@ -506,3 +522,12 @@ function BigStepper({
     </div>
   );
 }
+
+type SetKind = 'normal' | 'warmup' | 'drop' | 'failure';
+const SET_KINDS: { id: SetKind; label: string; short?: string }[] = [
+  { id: 'normal', label: tr('Normal') },
+  { id: 'warmup', label: tr('Aufwärmen'), short: 'W' },
+  { id: 'drop', label: tr('Drop-Satz'), short: 'D' },
+  { id: 'failure', label: tr('Bis Versagen'), short: 'F' },
+];
+const kindOf = (s: SetEntry): SetKind => (s.isWarmup ? 'warmup' : (s.setType ?? 'normal'));

@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { tr, trName } from '../../i18n';
 import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
@@ -6,7 +6,7 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, Link2, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -154,6 +154,8 @@ export function PlanPage() {
                           : undefined
                       }
                       prev={list[i - 1]}
+                      prevName={list[i - 1] ? (slotById(list[i - 1].slotId)?.label ?? exercises?.get(list[i - 1].exerciseId)?.name) : undefined}
+                      inSuperset={!!p.supersetWithPrev || !!list[i + 1]?.supersetWithPrev}
                       muscle={exercises?.get(p.exerciseId)?.muscleGroup}
                       skippedIn={(p.skipGyms ?? []).filter((g) => gymName.has(g)).map((g) => ({ id: g, name: gymName.get(g)! }))}
                     />
@@ -236,6 +238,8 @@ function PdeRow({
   name,
   hint,
   prev,
+  prevName,
+  inSuperset,
   muscle,
   skippedIn,
 }: {
@@ -245,6 +249,9 @@ function PdeRow({
   name: string;
   hint?: string;
   prev?: PlanDayExercise;
+  prevName?: string;
+  /** Teil eines Supersatzes (mit der Übung darüber oder darunter) */
+  inSuperset?: boolean;
   muscle?: string;
   /** Gyms, in denen die Übung nicht gezeigt wird („In X nicht mehr zeigen“ im Training) */
   skippedIn: { id: string; name: string }[];
@@ -258,7 +265,12 @@ function PdeRow({
   const both = partner ? [pde, partner] : [pde];
   const showIn = (gymId: string) => both.forEach((x) => patch('planDayExercises', x.id, { skipGyms: (x.skipGyms ?? []).filter((g) => g !== gymId) }));
   return (
-    <li className="py-2">
+    <li className={`py-2 ${inSuperset ? 'border-l-2 border-amber-400 pl-2' : ''}`}>
+      {pde.supersetWithPrev && (
+        <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+          <Link2 size={12} /> {tr('Supersatz mit der Übung darüber')}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <TechnikTile exercise={{ id: pde.exerciseId, name, muscleGroup: muscle }} />
         <div className="min-w-0 flex-1">
@@ -319,6 +331,17 @@ function PdeRow({
             OK
           </Button>
         </div>
+      )}
+      {edit && prev && (
+        <button
+          type="button"
+          className={`mt-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm ${pde.supersetWithPrev ? 'bg-amber-400/15 text-amber-200' : 'bg-slate-800'}`}
+          onClick={() => both.forEach((x) => patch('planDayExercises', x.id, { supersetWithPrev: !pde.supersetWithPrev || undefined }))}
+        >
+          <Link2 size={16} />
+          <span className="flex-1">{tr('Im Supersatz mit „{0}“ (abwechselnd)', [prevName ? trName(prevName) : ''])}</span>
+          {pde.supersetWithPrev && <Check size={16} />}
+        </button>
       )}
     </li>
   );

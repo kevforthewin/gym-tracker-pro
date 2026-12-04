@@ -133,6 +133,8 @@ export interface PlanDayExercise extends Owned {
   targetDistanceM?: number;
   /** Bewegungsplatz aus einer Vorlage (z. B. „horizontal-push“) – Übung wird je Gym aufgelöst */
   slotId?: string;
+  /** Supersatz: abwechselnd mit der Übung direkt darüber */
+  supersetWithPrev?: boolean;
   /** Gyms, in denen diese Übung nicht angezeigt wird (z. B. weil es dort kein passendes Gerät gibt) */
   skipGyms?: string[];
 }
