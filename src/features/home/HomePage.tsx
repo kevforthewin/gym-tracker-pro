@@ -142,7 +142,7 @@ export function HomePage() {
           <Card className="space-y-4">
             <div>
               <span className="label">Wo trainierst du heute?</span>
-              {gyms && <GymPicker gyms={gyms} value={validGym} onChange={setGymId} />}
+              {gyms && <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />}
             </div>
             <div>
               <span className="label">Was steht an?</span>
@@ -196,10 +196,11 @@ export function HomePage() {
   );
 }
 
-/** Gym-Auswahl als Dropdown (native Auswahl), vorausgewählt: zuletzt genutztes Gym */
-function GymPicker({ gyms, value, onChange }: { gyms: Gym[]; value: string; onChange: (id: string) => void }) {
+/** Gym-Auswahl als Dropdown (native Auswahl), sortiert nach letztem Besuch, vorausgewählt: zuletzt genutztes Gym */
+function GymPicker({ gyms, lastVisit, value, onChange }: { gyms: Gym[]; lastVisit: Map<string, number>; value: string; onChange: (id: string) => void }) {
   const current = gyms.find((g) => g.id === value);
-  const sorted = [...gyms].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  // zuletzt besuchte Gyms zuerst, nie besuchte alphabetisch dahinter
+  const sorted = [...gyms].sort((a, b) => (lastVisit.get(b.id) ?? 0) - (lastVisit.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'de'));
   return (
     <label className="relative flex h-12 w-full cursor-pointer items-center gap-2 rounded-2xl bg-slate-800 px-4 text-base font-semibold">
       <MapPin size={18} className="shrink-0 text-slate-400" />
