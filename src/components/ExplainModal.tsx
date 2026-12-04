@@ -41,7 +41,7 @@ export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; 
       {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (
         <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">Ansicht {movement.view === 'front' ? 'von vorne' : 'von hinten'}</p>
       )}
-      <p className="mt-1 text-center text-[11px] text-slate-500">Orange: Zielmuskel · Braun: hilft mit{is3d ? "" : " · Schatten: Startposition"}</p>
+      <p className="mt-1 text-center text-[11px] text-slate-500">Orange: Zielmuskel · Braun: hilft mit{is3d ? '' : ' · Schatten: Startposition'}</p>
       <p className="mt-3 text-sm text-slate-300">{movement.setup}</p>
       <ol className="mt-3 space-y-2 text-sm">
         {movement.steps.map((s, i) => (
@@ -54,6 +54,7 @@ export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; 
       <p className="mt-3 flex gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {movement.mistake}
       </p>
+      <p className="mt-3 text-center text-[11px] text-slate-500">Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.</p>
     </Modal>
   );
 }

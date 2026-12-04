@@ -1,3 +1,4 @@
+import { HealthNotice } from '../legal/HealthNotice';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
 import { Chip } from '../../components/MuscleAccordion';
@@ -90,6 +91,7 @@ export function HomePage() {
     <>
       <PageHeader title="Training" subtitle={new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} />
       <DemoBanner />
+      <HealthNotice />
       {deload?.active && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm">
           <span className="flex-1 text-sky-200">

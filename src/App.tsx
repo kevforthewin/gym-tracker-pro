@@ -15,6 +15,7 @@ import { TechnikPage } from './features/technik/TechnikPage';
 import { ExerciseCleanupPage } from './features/exercises/ExerciseCleanupPage';
 import { useSyncBootstrap } from './sync/useSync';
 import { PasswordRecovery } from './features/profile/PasswordRecovery';
+import { LegalPage } from './features/legal/LegalPage';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
 const Dev3D = import.meta.env.DEV ? lazy(() => import('./dev/Dev3D')) : null;
@@ -44,6 +45,7 @@ export default function App() {
             }
           />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/rechtliches" element={<LegalPage />} />
           <Route path="/plan-import" element={<PlanImportPage />} />
           <Route path="/setup" element={<SetupPage />} />
           <Route path="/exercises/cleanup" element={<ExerciseCleanupPage />} />
