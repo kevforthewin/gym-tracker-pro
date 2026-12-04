@@ -13,16 +13,14 @@ function GymsVisual() {
   const rows = [
     { gym: 'Studio Ehrenfeld', machine: 'Brustpresse am Fenster', last: '50 kg × 10', active: true },
     { gym: 'Studio Südstadt', machine: 'Brustpresse', last: '45 kg × 12' },
-    { gym: 'Studio Nippes', machine: 'Brustpresse', last: '52,5 kg × 8' },
   ];
   return (
-    <div className="w-full max-w-xs space-y-2.5">
+    <div className="w-full space-y-2.5">
       <p className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Brustpresse · dein letzter Satz</p>
-      {rows.map((r, i) => (
+      {rows.map((r) => (
         <div
           key={r.gym}
-          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${r.active ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,106,44,0.45)]' : 'bg-slate-900'} ${i === 2 ? '[@media(max-height:620px)]:hidden' : ''}`}
-          style={{ transform: `translateX(${i * 6}px)`, opacity: r.active ? 1 : 0.75 - i * 0.12 }}
+          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${r.active ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,106,44,0.45)]' : 'bg-slate-900 opacity-70'}`}
         >
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${r.active ? 'bg-[#ff6a2c] text-black' : 'bg-slate-800 text-slate-400'}`}>
             <MapPin size={17} strokeWidth={2.2} />
@@ -45,7 +43,7 @@ function SetVisual() {
     { n: 3, prev: '50 × 9', kg: '50', reps: '10', done: false },
   ];
   return (
-    <div className="w-full max-w-xs rounded-3xl bg-slate-900 p-4">
+    <div className="w-full rounded-3xl bg-slate-900 p-4">
       <div className="mb-3 flex items-baseline justify-between">
         <span className="font-bold">Brustpresse</span>
         <span className="text-xs text-slate-500">Studio Ehrenfeld</span>
@@ -76,8 +74,8 @@ function SetVisual() {
 
 function ModelVisual() {
   return (
-    <div className="w-full max-w-xs space-y-2">
-      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-80 [@media(max-height:620px)]:hidden">
+    <div className="w-full space-y-2">
+      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-70">
         <span className="block text-xs text-slate-500">Studio Südstadt</span>
         <span className="flex items-baseline justify-between">
           <span className="font-semibold">Brustpresse</span>
@@ -89,13 +87,12 @@ function ModelVisual() {
       </div>
       <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
         <span className="flex items-center justify-between text-xs">
-          <span className="text-slate-400">Studio Nippes · erster Besuch</span>
+          <span className="text-slate-400">Studio Nippes · neu</span>
           <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">wie in Südstadt</span>
         </span>
-        <span className="mt-0.5 block font-semibold">Brustpresse</span>
-        <span className="mt-2 flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-sm [@media(max-height:620px)]:hidden">
-          <span className="text-slate-400">Ziel heute</span>
-          <span className="ml-auto font-semibold tabular-nums">45 kg × 13</span>
+        <span className="mt-0.5 flex items-baseline justify-between">
+          <span className="font-semibold">Brustpresse</span>
+          <span className="text-sm font-semibold tabular-nums">45 kg</span>
         </span>
       </div>
     </div>
@@ -106,10 +103,10 @@ function StartVisual() {
   const steps = [
     { t: 'Gym wählen', d: 'Viele Kölner Studios sind schon drin.' },
     { t: 'Vorlage nehmen', d: 'Upper/Lower, Push/Pull/Legs, Ganzkörper.' },
-    { t: 'Einfach trainieren', d: 'Geräte musst du nicht erfassen – sie entstehen beim Training.' },
+    { t: 'Einfach trainieren', d: 'Geräte entstehen beim Training.' },
   ];
   return (
-    <ol className="w-full max-w-xs space-y-2 text-left">
+    <ol className="w-full space-y-2 text-left">
       {steps.map((s, i) => (
         <li key={s.t} className="flex items-center gap-3 rounded-2xl bg-slate-900 px-4 py-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-black">{i + 1}</span>
@@ -128,19 +125,19 @@ const SLIDES = [
     visual: GymsVisual,
     kicker: 'Trackt deinen Progress über mehrere Studios hinweg',
     title: '50 kg sind nicht überall 50 kg.',
-    text: 'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät – du siehst immer, was du genau dort zuletzt geschafft hast.',
+    text: 'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.',
   },
   {
     visual: ModelVisual,
     kicker: 'Neues Studio, bekannte Maschine',
     title: 'Dieselbe Maschine? Dann kennst du dein Gewicht.',
-    text: 'Erster Satz in Nippes – HopTrack fragt: dieselbe Brustpresse wie in Südstadt? Ja, und du startest mit deinen 45 kg statt zu raten. Nein, dann fängt diese Maschine bei null an und deine Südstadt-Werte bleiben getrennt.',
+    text: 'Erster Besuch in Nippes? Sag einmal „Ja, dieselbe wie in Südstadt“ – und du startest mit deinen 45 kg statt zu raten.',
   },
   {
     visual: SetVisual,
     kicker: 'Im Training',
     title: 'Letztes Mal 10, heute 11.',
-    text: 'Neben jedem Satz steht, was du zuletzt an genau dieser Maschine geschafft hast – das Ziel für heute ist schon eingetragen. Geschafft? Abhaken. Neue Bestwerte markiert HopTrack von selbst.',
+    text: 'Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.',
   },
   {
     visual: StartVisual,
@@ -206,16 +203,20 @@ export function Tour({ onDone }: { onDone: () => void }) {
               className="absolute inset-0 flex flex-col transition-all duration-500 ease-out"
               style={{ opacity: k === i ? 1 : 0, transform: `translateX(${(k - i) * 24}px)`, pointerEvents: k === i ? 'auto' : 'none' }}
             >
-              {/* auf kleinen Bildschirmen (iPhone SE) schrumpft das Bild, damit der Text Platz hat */}
-              <div className="flex min-h-0 flex-1 items-center justify-center py-4">
-                <div className="flex w-full origin-center justify-center [@media(max-height:700px)]:scale-[0.8]">
+              {/* Bildbereich mit fester Höhe, Bild oben bündig: Bild und Text beginnen auf jeder Folie an derselben Stelle */}
+              <div className="flex h-[38vh] shrink-0 items-start pt-8 [@media(max-height:700px)]:h-[41vh] [@media(max-height:700px)]:pt-4 [@media(max-height:620px)]:h-[35vh] [@media(max-height:620px)]:pt-1">
+                <div className="flex w-full origin-top justify-center [@media(max-height:700px)]:scale-[0.85] [@media(max-height:620px)]:scale-[0.72]">
                   <V />
                 </div>
               </div>
-              <div className="pb-5">
+              <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8a50]">{s.kicker}</p>
-                <h1 className="mt-2 text-[1.7rem] font-bold leading-[1.1] tracking-tight [@media(min-height:720px)]:text-[2rem]">{s.title}</h1>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-400 [@media(min-height:720px)]:text-[15px]">{s.text}</p>
+                <h1 className="mt-2 text-[1.7rem] font-bold [@media(max-height:620px)]:text-[1.45rem] leading-[1.1] tracking-tight [@media(min-height:720px)]:text-[2rem]">
+                  {s.title}
+                </h1>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-400 [@media(max-height:620px)]:mt-1.5 [@media(max-height:620px)]:leading-snug [@media(min-height:720px)]:text-[15px]">
+                  {s.text}
+                </p>
               </div>
             </section>
           );
