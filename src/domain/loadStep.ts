@@ -50,7 +50,25 @@ const ISOLATION_IDS = new Set([
   'rotary-torso',
   'pullover',
 ]);
-const LOWER_IDS = new Set(['leg-press', 'hack-squat', 'pendulum-squat', 'belt-squat', 'squat', 'smith-squat', 'romanian-deadlift', 'deadlift', 'hip-thrust', 'lunges']);
+const LOWER_IDS = new Set([
+  'leg-press',
+  'hack-squat',
+  'pendulum-squat',
+  'belt-squat',
+  'squat',
+  'smith-squat',
+  'romanian-deadlift',
+  'deadlift',
+  'hip-thrust',
+  'lunges',
+  'front-squat',
+  'goblet-squat',
+  'bulgarian-split-squat',
+  'db-rdl',
+  'sumo-deadlift',
+  'trap-bar-deadlift',
+  'step-up',
+]);
 
 const ISOLATION_RE =
   /seitheb|curl|trizeps|triceps|fly|butterfly|fliegend|außenrotation|aussenrotation|face ?pull|reverse|beinstrecker|beinbeuger|abdukt|addukt|wade|shrug|crunch|bauch|rückenstreck|rotation|pec deck|pullover/i;

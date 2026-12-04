@@ -20,11 +20,7 @@ describe('metrics', () => {
   });
 
   it('PRs und PR-Daten', () => {
-    const series = [
-      sessionMetrics(1, [{ weightKg: 50, reps: 8 }]),
-      sessionMetrics(2, [{ weightKg: 55, reps: 8 }]),
-      sessionMetrics(3, [{ weightKg: 52.5, reps: 8 }]),
-    ];
+    const series = [sessionMetrics(1, [{ weightKg: 50, reps: 8 }]), sessionMetrics(2, [{ weightKg: 55, reps: 8 }]), sessionMetrics(3, [{ weightKg: 52.5, reps: 8 }])];
     expect(personalRecords(series, ['topWeight'])).toEqual([{ key: 'topWeight', value: 55, date: 2 }]);
     expect([...prDates(series, 'topWeight')]).toEqual([2]);
   });

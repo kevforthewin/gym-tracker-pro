@@ -31,11 +31,16 @@ describe('consistency', () => {
   it('Kalender, letzte 7 Tage, rollierender Schnitt, im Ziel seit', () => {
     const sessions = [
       // KW 48 (23.–29.11.): 2
-      sess('a', day(23), 'push'), sess('b', day(24), 'pull'),
+      sess('a', day(23), 'push'),
+      sess('b', day(24), 'pull'),
       // KW 47: 3
-      sess('c', day(16), 'push'), sess('d', day(18), 'pull'), sess('e', day(20), 'legs'),
+      sess('c', day(16), 'push'),
+      sess('d', day(18), 'pull'),
+      sess('e', day(20), 'legs'),
       // KW 46: 3
-      sess('f', day(9), 'push'), sess('g', day(11), 'pull'), sess('h', day(13), 'legs'),
+      sess('f', day(9), 'push'),
+      sess('g', day(11), 'pull'),
+      sess('h', day(13), 'legs'),
       // KW 45: 1
       sess('i', day(4), 'push'),
     ];
@@ -123,7 +128,11 @@ describe('progressByExercise', () => {
       ['b1', 'bank-iron', day(2) - 7 * 86400000, [[70, 8]]],
       ['b2', 'bank-iron', day(21), [[69.3, 8]]], // -1 %
     ]);
-    const r = progressByExercise(progressRate(sessions, sets, stations, exercises, () => true, { now: NOW }), stations, exercises);
+    const r = progressByExercise(
+      progressRate(sessions, sets, stations, exercises, () => true, { now: NOW }),
+      stations,
+      exercises,
+    );
     expect(r.up).toHaveLength(1);
     expect(r.up[0].name).toBe('Bankdrücken');
     expect(r.up[0].parts.map((p) => p.gymId).sort()).toEqual(['evo', 'iron']);

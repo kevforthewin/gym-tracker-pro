@@ -4,7 +4,12 @@ import { planVolume } from './planVolume';
 describe('Wochenvolumen eines Plans', () => {
   it('Haupt voll, Neben halb, Faktor aus Wochenziel', () => {
     const days = [
-      { items: [{ exerciseId: 'chest-press', muscle: 'Brust', sets: 3 }, { exerciseId: 'butterfly', muscle: 'Brust', sets: 3 }] },
+      {
+        items: [
+          { exerciseId: 'chest-press', muscle: 'Brust', sets: 3 },
+          { exerciseId: 'butterfly', muscle: 'Brust', sets: 3 },
+        ],
+      },
       { items: [{ exerciseId: 'lat-pulldown', muscle: 'Rücken', sets: 3 }] },
     ];
     // 4×/Woche bei 2 Tagen → jeder Tag 2× pro Woche
@@ -23,7 +28,17 @@ describe('Wochenvolumen eines Plans', () => {
   });
 
   it('Synonyme werden zusammengeführt, Cardio ignoriert', () => {
-    const v = planVolume({ days: [{ items: [{ exerciseId: 'x', muscle: 'Beine', sets: 3 }, { exerciseId: 'treadmill', muscle: 'Cardio', sets: 1 }] }], perWeek: 7 });
+    const v = planVolume({
+      days: [
+        {
+          items: [
+            { exerciseId: 'x', muscle: 'Beine', sets: 3 },
+            { exerciseId: 'treadmill', muscle: 'Cardio', sets: 1 },
+          ],
+        },
+      ],
+      perWeek: 7,
+    });
     expect(v.find((x) => x.muscle === 'Quadrizeps')!.sets).toBe(21);
     expect(v.find((x) => x.muscle === 'Quadrizeps')!.status).toBe('high');
   });

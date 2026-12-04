@@ -80,6 +80,47 @@ const EXERCISES: Ex[] = [
   ['rotary-torso', 'Rotationsmaschine', 'weight_reps', 'Bauch', 'other'],
   ['hanging-leg-raise', 'Beinheben hängend', 'bodyweight', 'Bauch', 'other', true],
   ['plank', 'Unterarmstütz', 'time_distance', 'Bauch', 'other', true],
+  // Erweiterung 2026-12: häufige Übungen aus anderen Apps (auch für den Import aus Hevy/Strong)
+  ['smith-bench-press', 'Bankdrücken (Multipresse)', 'weight_reps', 'Brust', 'push'],
+  ['close-grip-bench-press', 'Enges Bankdrücken', 'weight_reps', 'Trizeps', 'push', true],
+  ['decline-bench-press', 'Negativ-Bankdrücken (Langhantel)', 'weight_reps', 'Brust', 'push', true],
+  ['push-up', 'Liegestütze', 'bodyweight', 'Brust', 'push', true],
+  ['db-fly', 'Fliegende (Kurzhantel)', 'weight_reps', 'Brust', 'push', true],
+  ['overhead-press', 'Schulterdrücken stehend (Langhantel)', 'weight_reps', 'Schultern', 'push', true],
+  ['arnold-press', 'Arnold Press', 'weight_reps', 'Schultern', 'push', true],
+  ['smith-shoulder-press', 'Schulterdrücken (Multipresse)', 'weight_reps', 'Schultern', 'push'],
+  ['db-front-raise', 'Frontheben (Kurzhantel)', 'weight_reps', 'Schultern', 'push', true],
+  ['upright-row', 'Aufrechtes Rudern', 'weight_reps', 'Schultern', 'push', true],
+  ['skullcrusher', 'French Press (SZ-Stange)', 'weight_reps', 'Trizeps', 'push', true],
+  ['db-overhead-triceps', 'Trizepsdrücken über Kopf (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true],
+  ['triceps-kickback', 'Trizeps-Kickbacks (Kurzhantel)', 'weight_reps', 'Trizeps', 'push', true],
+  ['bench-dips', 'Dips an der Bank', 'bodyweight', 'Trizeps', 'push', true],
+  ['barbell-row', 'Langhantelrudern', 'weight_reps', 'Rücken', 'pull', true],
+  ['chin-up', 'Klimmzüge (Untergriff)', 'bodyweight', 'Rücken', 'pull', true],
+  ['straight-arm-pulldown', 'Überzüge am Kabel', 'weight_reps', 'Rücken', 'pull'],
+  ['inverted-row', 'Rudern am Körper (Stange)', 'bodyweight', 'Rücken', 'pull', true],
+  ['rear-delt-fly-db', 'Reverse Flys (Kurzhantel)', 'weight_reps', 'Hintere Schulter', 'pull', true],
+  ['barbell-curl', 'Bizepscurl (Langhantel)', 'weight_reps', 'Bizeps', 'pull', true],
+  ['preacher-curl', 'Scott-Curls (SZ-Stange)', 'weight_reps', 'Bizeps', 'pull', true],
+  ['incline-db-curl', 'Schrägbank-Curls (Kurzhantel)', 'weight_reps', 'Bizeps', 'pull', true],
+  ['concentration-curl', 'Konzentrationscurls', 'weight_reps', 'Bizeps', 'pull', true],
+  ['front-squat', 'Frontkniebeuge', 'weight_reps', 'Beine', 'legs', true],
+  ['goblet-squat', 'Goblet Squat', 'weight_reps', 'Beine', 'legs', true],
+  ['bulgarian-split-squat', 'Bulgarische Kniebeuge', 'weight_reps', 'Beine', 'legs', true],
+  ['step-up', 'Step-ups', 'weight_reps', 'Beine', 'legs', true],
+  ['db-rdl', 'Rumänisches Kreuzheben (Kurzhantel)', 'weight_reps', 'Beinbeuger', 'legs', true],
+  ['sumo-deadlift', 'Kreuzheben (Sumo)', 'weight_reps', 'Gesäß', 'legs', true],
+  ['trap-bar-deadlift', 'Kreuzheben (Trap Bar)', 'weight_reps', 'Beine', 'legs', true],
+  ['glute-bridge', 'Glute Bridge', 'bodyweight', 'Gesäß', 'legs', true],
+  ['cable-kickback', 'Gesäß-Kickbacks (Kabel)', 'weight_reps', 'Gesäß', 'legs'],
+  ['kettlebell-swing', 'Kettlebell Swings', 'weight_reps', 'Gesäß', 'legs', true],
+  ['crunch', 'Crunches', 'bodyweight', 'Bauch', 'other', true],
+  ['cable-crunch', 'Crunches (Kabel)', 'weight_reps', 'Bauch', 'other'],
+  ['lying-leg-raise', 'Beinheben liegend', 'bodyweight', 'Bauch', 'other', true],
+  ['captains-chair', 'Beinheben (Dip-Station)', 'bodyweight', 'Bauch', 'other', true],
+  ['ab-wheel', 'Bauchroller', 'bodyweight', 'Bauch', 'other', true],
+  ['russian-twist', 'Russian Twists', 'weight_reps', 'Bauch', 'other', true],
+  ['side-plank', 'Seitstütz', 'time_distance', 'Bauch', 'other', true],
   // Cardio
   ['treadmill', 'Laufband', 'time_distance', 'Cardio', 'other'],
   ['bike', 'Ergometer', 'time_distance', 'Cardio', 'other'],
@@ -163,18 +204,7 @@ const SELECTORIZED_CORE = [
   'back-extension',
   'ab-crunch',
 ];
-const PLATE_LOADED = [
-  'chest-press',
-  'incline-chest-press',
-  'shoulder-press',
-  'lat-pulldown',
-  'seated-row',
-  't-bar-row',
-  'leg-press',
-  'hack-squat',
-  'hip-thrust',
-  'calf-raise',
-];
+const PLATE_LOADED = ['chest-press', 'incline-chest-press', 'shoulder-press', 'lat-pulldown', 'seated-row', 't-bar-row', 'leg-press', 'hack-squat', 'hip-thrust', 'calf-raise'];
 
 /** Noch nicht geprüfte Linien (generiert aus typischen Gerätetypen) – werden nach und nach durch Herstellerdaten ersetzt. */
 const LINES: Line[] = [
@@ -198,7 +228,11 @@ const LINES: Line[] = [
 
 const exName = new Map(EXERCISES.map(([id, name]) => [id, name]));
 
-const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (x: string) =>
+  x
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 const GENERIC_MODELS: EquipmentModel[] = LINES.flatMap((l) =>
   l.exercises.map((ex) => ({

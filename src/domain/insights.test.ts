@@ -17,13 +17,15 @@ describe('Wochen', () => {
 describe('weeklySets', () => {
   it('zählt Arbeitssätze je Muskel, einseitig halb, ohne Warmup', () => {
     const ts = new Date(2026, 10, 18).getTime();
-    const m = weeklySets([
-      { ts, muscleGroup: 'Brust', sided: false, warmup: false },
-      { ts, muscleGroup: 'Brust', sided: false, warmup: true },
-      { ts, muscleGroup: 'Schultern', sided: true, warmup: false },
-      { ts, muscleGroup: 'Schultern', sided: true, warmup: false },
-      { ts },
-    ].map((x) => ({ sided: false, warmup: false, ...x })));
+    const m = weeklySets(
+      [
+        { ts, muscleGroup: 'Brust', sided: false, warmup: false },
+        { ts, muscleGroup: 'Brust', sided: false, warmup: true },
+        { ts, muscleGroup: 'Schultern', sided: true, warmup: false },
+        { ts, muscleGroup: 'Schultern', sided: true, warmup: false },
+        { ts },
+      ].map((x) => ({ sided: false, warmup: false, ...x })),
+    );
     const row = m.get(weekStart(ts))!;
     expect(row.get('Brust')).toBe(1);
     expect(row.get('Schultern')).toBe(1);

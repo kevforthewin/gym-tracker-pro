@@ -41,5 +41,4 @@ describe('summarizeSession', () => {
       ['Laufband', '+0,1 km', '3,1 km'],
     ]);
   });
-
 });

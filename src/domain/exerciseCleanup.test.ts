@@ -24,7 +24,15 @@ describe('Übungen aufräumen', () => {
       ],
       cat,
     );
-    const by = new Map(s.map((x) => [x.from.map((e) => e.id).sort().join(''), x]));
+    const by = new Map(
+      s.map((x) => [
+        x.from
+          .map((e) => e.id)
+          .sort()
+          .join(''),
+        x,
+      ]),
+    );
     expect(by.get('ab')?.target).toEqual({ kind: 'catalog', id: 'cable-lateral-raise' });
     expect(by.get('ab')?.ownName).toBe('Kabel-Seitheben (einseitig)');
     expect(by.get('cd')?.target).toEqual({ kind: 'catalog', id: 'db-incline-press' });
@@ -36,6 +44,11 @@ describe('Übungen aufräumen', () => {
 
 describe('Übungen aufräumen – fertig', () => {
   it('schon zusammengelegte einarmige Übung wird nicht erneut vorgeschlagen', () => {
-    expect(cleanupSuggestions([{ id: 'x', name: 'Kabel-Trizepsdrücken einarmig', type: 'weight_reps' }], [{ id: 'triceps-pushdown', name: 'Trizepsdrücken (Kabel)', type: 'weight_reps' }])).toEqual([]);
+    expect(
+      cleanupSuggestions(
+        [{ id: 'x', name: 'Kabel-Trizepsdrücken einarmig', type: 'weight_reps' }],
+        [{ id: 'triceps-pushdown', name: 'Trizepsdrücken (Kabel)', type: 'weight_reps' }],
+      ),
+    ).toEqual([]);
   });
 });

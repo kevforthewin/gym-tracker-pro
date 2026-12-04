@@ -16,13 +16,7 @@ const set = (sessionId: string, machineId: string | undefined, date: number, wei
   weightKg,
   reps: 10,
 });
-const sets: HistSet[] = [
-  set('s1', 'a1', 1, 50),
-  set('s1', 'a1', 1, 50, 2),
-  set('s2', 'b1', 2, 55),
-  set('s3', 'c1', 3, 70),
-  set('s4', 'c2', 4, 30),
-];
+const sets: HistSet[] = [set('s1', 'a1', 1, 50), set('s1', 'a1', 1, 50, 2), set('s2', 'b1', 2, 55), set('s3', 'c1', 3, 70), set('s4', 'c2', 4, 30)];
 
 describe('historyLevels', () => {
   it('trennt Gerät, gleiches Modell und Übung', () => {
