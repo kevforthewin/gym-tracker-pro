@@ -82,6 +82,7 @@ describe('Zuordnung', () => {
     ['Incline Bench Press (Dumbbell)', 'db-incline-press'],
     ['Bench Press - Close Grip (Barbell)', 'close-grip-bench-press'],
     ['Bench Press (Smith Machine)', 'smith-bench-press'],
+    ['Incline Bench Press (Smith Machine)', 'smith-incline-press'],
     ['Squat (Smith Machine)', 'smith-squat'],
     ['Chest Fly (Machine)', 'butterfly'],
     ['Cable Fly Crossovers', 'cable-fly'],

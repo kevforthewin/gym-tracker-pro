@@ -45,6 +45,7 @@ const SECONDARY: Record<string, string[]> = {
   'shrug-machine': ['Rücken'],
   shrug: ['Rücken'],
   'smith-bench-press': ['Schultern', 'Trizeps'],
+  'smith-incline-press': ['Schultern', 'Trizeps'],
   'close-grip-bench-press': ['Brust', 'Schultern'],
   'decline-bench-press': ['Trizeps', 'Schultern'],
   'push-up': ['Schultern', 'Trizeps', 'Bauch'],

@@ -82,6 +82,7 @@ const EXERCISES: Ex[] = [
   ['plank', 'Unterarmstütz', 'time_distance', 'Bauch', 'other', true],
   // Erweiterung 2026-12: häufige Übungen aus anderen Apps (auch für den Import aus Hevy/Strong)
   ['smith-bench-press', 'Bankdrücken (Multipresse)', 'weight_reps', 'Brust', 'push'],
+  ['smith-incline-press', 'Schrägbankdrücken (Multipresse)', 'weight_reps', 'Brust', 'push'],
   ['close-grip-bench-press', 'Enges Bankdrücken', 'weight_reps', 'Trizeps', 'push', true],
   ['decline-bench-press', 'Negativ-Bankdrücken (Langhantel)', 'weight_reps', 'Brust', 'push', true],
   ['push-up', 'Liegestütze', 'bodyweight', 'Brust', 'push', true],

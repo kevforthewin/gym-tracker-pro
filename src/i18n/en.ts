@@ -107,6 +107,7 @@ export const en: Record<string, string> = {
   'Bankdrücken (Kurzhantel)': 'Bench press (dumbbell)',
   'Bankdrücken (Langhantel)': 'Bench press (barbell)',
   'Bankdrücken (Multipresse)': 'Bench press (Smith machine)',
+  'Schrägbankdrücken (Multipresse)': 'Incline bench press (Smith machine)',
   Bauch: 'Abs',
   'Bauch auf die Bank, Knie knapp über der Kante, Rolle über den Fersen.': 'Stomach on the bench, knees just over the edge, roller above your heels.',
   'Bauch und Gesäß anspannen – Körper bildet eine Linie': 'Brace abs and glutes – your body forms a straight line',

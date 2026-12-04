@@ -1260,6 +1260,7 @@ const BY_EXERCISE: Record<string, string[]> = {
   'chin-up': ['chin-up'],
   'barbell-curl': ['barbell-curl'],
   'smith-bench-press': ['bench'],
+  'smith-incline-press': ['incline-bench'],
   deadlift: ['deadlift'],
   'hip-thrust': ['hip-thrust'],
   'glute-machine': ['glute-kickback'],

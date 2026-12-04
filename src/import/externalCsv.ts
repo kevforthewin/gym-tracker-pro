@@ -382,6 +382,7 @@ const RULES: [RegExp, string][] = [
 
 const SMITH: [RegExp, string][] = [
   [/squat/, 'smith-squat'],
+  [/incline/, 'smith-incline-press'],
   [/bench/, 'smith-bench-press'],
   [/(shoulder|overhead) press/, 'smith-shoulder-press'],
   [/calf/, 'calf-raise'],
