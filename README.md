@@ -34,8 +34,7 @@ npm run build
 1. Auf [supabase.com](https://supabase.com) ein Projekt anlegen (Region: Frankfurt).
 2. **Am einfachsten:** im Dashboard **SQL Editor** den kompletten Inhalt von `supabase/setup_all.sql` einfügen → *Run* (alle Migrationen in richtiger Reihenfolge, mehrfach ausführbar). Einzeln: Inhalt von `supabase/migrations/0001_init.sql` einfügen → *Run*, danach `0005_model_details.sql` und `0008_gym_details.sql`.
    Danach dasselbe mit `0002_seed_catalog.sql` , `0003_feedback.sql`, `0004_cardio_session.sql`, `0006_plan_slots.sql`, `0007_deload.sql` `0009_session_visibility.sql`, `0010_plan_skip_gyms.sql`, `0011_feedback_anon.sql`, `0012_gym_brands.sql`, `0013_machine_link.sql`, `0014_unilateral.sql` und `0015_private_exercises.sql`.
-3. **Authentication → Sign In / Providers → Email** aktiv lassen. Unter **Authentication → Emails → Magic Link**
-   im Text `{{ .Token }}` ergänzen, damit die Mail den 6-stelligen Code enthält (wichtig für die installierte iPhone-App).
+3. **Authentication → Sign In / Providers → Email** aktiv lassen. Angemeldet wird mit E-Mail + Passwort (funktioniert auch in der installierten iPhone-App; Mail-Vorlagen müssen nicht angepasst werden).
 4. **Authentication → URL Configuration:** *Site URL* = `https://<github-name>.github.io/hoptrack/`.
 5. **Project Settings → API:** *Project URL* und *anon public key* kopieren und im GitHub-Repo unter
    **Settings → Secrets and variables → Actions → Variables** als `SUPABASE_URL` und `SUPABASE_ANON_KEY` anlegen.

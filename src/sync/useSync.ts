@@ -119,6 +119,34 @@ export async function verifyEmailCode(email: string, token: string) {
   if (error) throw new Error(error.message);
 }
 
+/** Supabase-Fehlermeldungen verständlich machen */
+function authError(message: string) {
+  if (/invalid login credentials/i.test(message)) return 'E-Mail oder Passwort falsch.';
+  if (/email not confirmed/i.test(message)) return 'Bitte bestätige zuerst deine E-Mail – tippe auf den Link in der Mail, dann hier anmelden.';
+  if (/already registered|already exists/i.test(message)) return 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.';
+  if (/password.*(6|characters)/i.test(message)) return 'Das Passwort braucht mindestens 6 Zeichen.';
+  if (/rate limit|too many/i.test(message)) return 'Zu viele Versuche – bitte kurz warten.';
+  return message;
+}
+
+/** Anmelden mit E-Mail + Passwort (funktioniert auch in der installierten iPhone-App ohne Mail-Link) */
+export async function signInWithPassword(email: string, password: string) {
+  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(authError(error.message));
+}
+
+/** Konto anlegen; liefert true, wenn die E-Mail erst bestätigt werden muss */
+export async function signUpWithPassword(email: string, password: string): Promise<boolean> {
+  if (!supabase) throw new Error('Cloud nicht konfiguriert');
+  const redirect = window.location.origin + window.location.pathname;
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+  if (error) throw new Error(authError(error.message));
+  // Supabase meldet bei schon vorhandener E-Mail keinen Fehler, sondern einen Nutzer ohne Identitäten
+  if (data.user && data.user.identities?.length === 0) throw new Error(authError('already registered'));
+  return !data.session;
+}
+
 export async function signOut() {
   if (!supabase) return;
   await runSync();

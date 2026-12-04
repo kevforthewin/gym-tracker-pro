@@ -5,7 +5,7 @@ import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta } from '../../local/db';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
-import { runSync, signInWithEmail, signOut, useSyncStore, verifyEmailCode } from '../../sync/useSync';
+import { runSync, signInWithPassword, signOut, signUpWithPassword, useSyncStore } from '../../sync/useSync';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
 import { Duplicates } from '../gyms/Duplicates';
@@ -98,9 +98,22 @@ function Account() {
   const rejected = useLiveQuery(async () => (await getMeta<string[]>('syncRejected'))?.length ?? 0, []);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirmSent, setConfirmSent] = useState(false);
   const [err, setErr] = useState('');
+  const valid = /\S+@\S+\.\S+/.test(email) && password.length >= 6;
+  const run = async (f: () => Promise<void>) => {
+    setErr('');
+    setBusy(true);
+    try {
+      await f();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (!cloudEnabled)
     return (
@@ -148,54 +161,35 @@ function Account() {
     <Card className="space-y-2">
       <h2 className="font-semibold">Anmelden</h2>
       <p className="text-sm text-slate-500">Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.</p>
-      {!sent ? (
-        <>
-          <input className="input" type="email" autoComplete="email" placeholder="E-Mail" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button
-            className="w-full"
-            disabled={!/\S+@\S+\.\S+/.test(email)}
-            onClick={async () => {
-              setErr('');
-              try {
-                await signInWithEmail(email.trim());
-                setSent(true);
-              } catch (e) {
-                setErr((e as Error).message);
-              }
-            }}
-          >
-            Code per E-Mail senden
-          </Button>
-        </>
-      ) : (
-        <>
-          <p className="text-sm">Wir haben dir eine E-Mail geschickt. Gib den Code ein – oder tippe auf den Link in der Mail.</p>
-          <input
-            className="input text-center tracking-widest"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="Code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <Button
-            className="w-full"
-            disabled={code.trim().length < 6}
-            onClick={async () => {
-              setErr('');
-              try {
-                await verifyEmailCode(email.trim(), code);
-              } catch (e) {
-                setErr((e as Error).message);
-              }
-            }}
-          >
-            Anmelden
-          </Button>
-          <button type="button" className="w-full text-sm text-slate-500" onClick={() => setSent(false)}>
-            Andere E-Mail
-          </button>
-        </>
+      <input className="input" type="email" autoComplete="email" placeholder="E-Mail" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input
+        className="input"
+        type="password"
+        autoComplete="current-password"
+        placeholder="Passwort (mind. 6 Zeichen)"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <Button className="w-full" disabled={!valid || busy} onClick={() => run(() => signInWithPassword(email.trim(), password))}>
+        Anmelden
+      </Button>
+      <Button
+        variant="secondary"
+        className="w-full"
+        disabled={!valid || busy}
+        onClick={() =>
+          run(async () => {
+            const needsConfirm = await signUpWithPassword(email.trim(), password);
+            setConfirmSent(needsConfirm);
+          })
+        }
+      >
+        Neues Konto erstellen
+      </Button>
+      {confirmSent && (
+        <p className="text-sm text-emerald-300">
+          Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.
+        </p>
       )}
       {err && <p className="text-sm text-red-400">{err}</p>}
     </Card>
