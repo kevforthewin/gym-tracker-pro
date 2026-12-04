@@ -29,8 +29,9 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Supabase (optional) – unter Settings → Secrets and variables → Actions → Variables
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          # öffentliche Werte (Schutz über Row Level Security); Repo-Variablen haben Vorrang
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://leoojyitierwlufnbgzp.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_g-VDRL1DCeVxYHSZyY1-uA_fTiVd1_y' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
