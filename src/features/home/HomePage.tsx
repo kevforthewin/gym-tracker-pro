@@ -45,6 +45,7 @@ export function HomePage() {
   const [tourDone, setTourDone] = useState(false);
   const [gymId, setGymId] = useState('');
   const [dayId, setDayId] = useState('');
+  const [planSel, setPlanSel] = useState('');
   const [nextDayId, setNextDayId] = useState<string | undefined>();
   useEffect(() => {
     (async () => {
@@ -54,6 +55,17 @@ export function HomePage() {
       setDayId(next ?? v?.dayId ?? '');
     })();
   }, []);
+
+  // Mehrere Pläne: nur die Tage eines Plans zeigen, umschalten über eine kleine Auswahl
+  const plans = [...new Map((days ?? []).map((d) => [d.planId, d.planName])).entries()];
+  const planOf = (id?: string) => days?.find((d) => d.id === id)?.planId;
+  const curPlan = planSel || planOf(dayId) || planOf(nextDayId) || plans[0]?.[0] || '';
+  const planDays = days?.filter((d) => d.planId === curPlan);
+  const pickPlan = (id: string) => {
+    setPlanSel(id);
+    const ds = days?.filter((d) => d.planId === id) ?? [];
+    setDayId((ds.find((d) => d.id === nextDayId) ?? ds[0])?.id ?? '');
+  };
 
   const active = sessions?.find((s) => !s.finishedAt && Date.now() - s.startedAt < 6 * 3600_000);
   // vorausgewählt: Gym des letzten Trainings (bis du selbst eins wählst)
@@ -154,12 +166,26 @@ export function HomePage() {
               {gyms && <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />}
             </div>
             <div>
-              <span className="label">{tr('Was steht an?')}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="label">{tr('Was steht an?')}</span>
+                {plans.length > 1 && (
+                  <label className="relative -mt-1 flex min-w-0 items-center gap-1 text-xs font-semibold text-slate-400">
+                    <span className="truncate">{plans.find((x) => x[0] === curPlan)?.[1]}</span>
+                    <ChevronDown size={14} className="shrink-0" />
+                    <select aria-label={tr('Plan wählen')} className="absolute inset-0 opacity-0" value={curPlan} onChange={(e) => pickPlan(e.target.value)}>
+                      {plans.map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
               <div className="flex flex-wrap gap-2">
-                {days?.map((d) => (
+                {planDays?.map((d) => (
                   <Chip key={d.id} on={d.id === dayId} onClick={() => setDayId(d.id)}>
                     {d.name}
-                    {(days?.filter((x) => x.planId !== d.planId).length ?? 0) > 0 && <span className="font-normal opacity-60">{d.planName}</span>}
                     {d.id === nextDayId && <span className={`h-1.5 w-1.5 rounded-full ${d.id === dayId ? 'bg-emerald-600' : 'bg-emerald-400'}`} aria-label={tr('als Nächstes')} />}
                   </Chip>
                 ))}
@@ -167,7 +193,7 @@ export function HomePage() {
                   {tr('Frei')}
                 </Chip>
               </div>
-              {nextDayId && (
+              {nextDayId && planOf(nextDayId) === curPlan && (
                 <p className="mt-1.5 text-xs text-slate-500">
                   <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />
                   {tr('als Nächstes laut Plan')}

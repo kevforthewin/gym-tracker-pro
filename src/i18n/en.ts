@@ -780,6 +780,7 @@ export const en: Record<string, string> = {
   'Plan nicht gefunden': 'Plan not found',
   'Plan teilen': 'Share plan',
   'Plan umbenennen': 'Rename plan',
+  'Plan wählen': 'Choose plan',
   'Plan übernehmen': 'Import plan',
   'Plan „': 'Edit plan “',
   'Plan „{0}“ löschen? Bisherige Trainings bleiben erhalten.': 'Delete plan “{0}”? Previous workouts are kept.',
