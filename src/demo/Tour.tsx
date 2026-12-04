@@ -126,7 +126,7 @@ function StartVisual() {
 const SLIDES = [
   {
     visual: GymsVisual,
-    kicker: 'Für mehrere Studios',
+    kicker: 'Trackt deinen Progress über mehrere Studios hinweg',
     title: '50 kg sind nicht überall 50 kg.',
     text: 'Die Brustpresse in Ehrenfeld zieht anders als die in der Südstadt. Deshalb merkt sich HopTrack deine Gewichte pro Gym und pro Gerät – du siehst immer, was du genau dort zuletzt geschafft hast.',
   },
