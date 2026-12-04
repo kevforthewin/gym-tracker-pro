@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
+import { ChevronDown, Dumbbell, Footprints, HeartPulse, MapPin } from 'lucide-react';
 import { Chip } from '../../components/MuscleAccordion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
@@ -13,6 +13,8 @@ import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plan
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
+import { shortGymName } from '../../domain/gymName';
+import type { Gym, Session } from '../../model/types';
 import { sessionMappingFor } from '../../local/dayPlan';
 
 export function HomePage() {
@@ -139,13 +141,7 @@ export function HomePage() {
           <Card className="space-y-4">
             <div>
               <span className="label">Wo trainierst du heute?</span>
-              <div className="flex flex-wrap gap-2">
-                {gyms?.map((g) => (
-                  <Chip key={g.id} on={g.id === validGym} onClick={() => setGymId(g.id)}>
-                    <MapPin size={14} /> {g.name}
-                  </Chip>
-                ))}
-              </div>
+              {gyms && <GymPicker gyms={gyms} sessions={sessions ?? []} value={validGym} onChange={setGymId} />}
             </div>
             <div>
               <span className="label">Was steht an?</span>
@@ -168,7 +164,16 @@ export function HomePage() {
                 </p>
               )}
             </div>
-            {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} gymName={gyms?.find((g) => g.id === validGym)?.name ?? ''} />}
+            {dayId && validGym && days?.some((d) => d.id === dayId) && (
+              <DayPreview
+                dayId={dayId}
+                gymId={validGym}
+                gymName={(() => {
+                  const g = gyms?.find((x) => x.id === validGym);
+                  return g ? shortGymName(g) : '';
+                })()}
+              />
+            )}
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {days?.find((d) => d.id === dayId)?.name ?? 'Freies Training'} starten
             </Button>
@@ -187,5 +192,50 @@ export function HomePage() {
 
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
     </>
+  );
+}
+
+/** Häufigste Gyms der letzten 90 Tage als Chips, der Rest hinter „Weitere“ (native Auswahl) */
+function GymPicker({ gyms, sessions, value, onChange }: { gyms: Gym[]; sessions: Session[]; value: string; onChange: (id: string) => void }) {
+  const TOP = 3;
+  const since = Date.now() - 90 * 86400000;
+  const use = new Map<string, { n: number; last: number }>();
+  for (const x of sessions) {
+    const u = use.get(x.gymId) ?? { n: 0, last: 0 };
+    if (x.startedAt >= since) u.n++;
+    u.last = Math.max(u.last, x.startedAt);
+    use.set(x.gymId, u);
+  }
+  const ranked = [...gyms].sort(
+    (a, b) => (use.get(b.id)?.n ?? 0) - (use.get(a.id)?.n ?? 0) || (use.get(b.id)?.last ?? 0) - (use.get(a.id)?.last ?? 0) || a.name.localeCompare(b.name, 'de'),
+  );
+  // bis 4 Gyms alle zeigen; sonst die Top 3 – ein gewähltes Gym von weiter unten ersetzt den dritten Platz
+  let shown = ranked.length <= TOP + 1 ? ranked : ranked.slice(0, TOP);
+  if (!shown.some((g) => g.id === value)) {
+    const sel = ranked.find((g) => g.id === value);
+    if (sel) shown = [...shown.slice(0, TOP - 1), sel];
+  }
+  const rest = ranked.filter((g) => !shown.includes(g)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return (
+    <div className="flex flex-wrap gap-2">
+      {shown.map((g) => (
+        <Chip key={g.id} on={g.id === value} onClick={() => onChange(g.id)}>
+          <MapPin size={14} /> {shortGymName(g)}
+        </Chip>
+      ))}
+      {rest.length > 0 && (
+        <label className="relative flex cursor-pointer items-center gap-1 rounded-full bg-slate-800 px-3 py-1 text-sm font-semibold text-slate-200">
+          Weitere ({rest.length}) <ChevronDown size={14} />
+          <select aria-label="Weiteres Gym wählen" className="absolute inset-0 cursor-pointer opacity-0" value="" onChange={(e) => e.target.value && onChange(e.target.value)}>
+            <option value="">Gym wählen …</option>
+            {rest.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
   );
 }
