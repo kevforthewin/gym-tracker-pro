@@ -13,6 +13,7 @@ import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
 import { fmtDate, fmtNumber } from '../../domain/units';
 import { isCardioExercise, type SetEntry } from '../../model/types';
 import { CardioRow } from '../cardio/CardioSheet';
+import { importedTitle } from '../progress/progressData';
 
 const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weightKg, reps, durationSec, distanceM });
 
@@ -76,7 +77,16 @@ export function SummaryPage() {
         extras.push({ exerciseId: exId, name: ex.name, sets: Math.min(5, Math.max(2, ex.unilateral ? Math.round(n / 2) : n)) });
       }
     }
-    return { extras, planCount, planDayId: day?.id, session, gymName: gym?.name ?? '', dayName: day?.name ?? tr('Freies Training'), summary: summarizeSession(items), cardio };
+    return {
+      extras,
+      planCount,
+      planDayId: day?.id,
+      session,
+      gymName: gym?.name ?? '',
+      dayName: day?.name ?? importedTitle(session) ?? tr('Freies Training'),
+      summary: summarizeSession(items),
+      cardio,
+    };
   }, [id]);
 
   if (data === undefined) return null;
